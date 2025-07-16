@@ -54,7 +54,7 @@ class BaseModel(nn.Module):
         
         x_s = torch.sum(x_s,1) # simple: get sum of class probabilities along vehicle storage
 
-        x = torch.concat([x_v,x_p,x_s,x_a],axis=1)
+        x = torch.cat([x_v,x_p,x_s,x_a],dim=1)
         return x
 
 class ActorCritic(nn.Module):
