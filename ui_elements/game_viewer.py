@@ -3,11 +3,11 @@ import tkinter as tk
 
 from os.path import join
 from PIL import ImageTk, Image
-
+from config import BORDER_COLOR
 
 class GameViewer(object):
     def __init__(self, root, w, h, data_fp, humanoid):
-        self.canvas = tk.Canvas(root, width=math.floor(0.5 * w), height=math.floor(0.75 * h))
+        self.canvas = tk.Canvas(root, width=math.floor(0.5 * w), height=math.floor(0.75 * h), bg=BORDER_COLOR, highlightbackground=BORDER_COLOR, bd=2)
         self.canvas.place(x=300, y=100)
         self.canvas.update()
 
