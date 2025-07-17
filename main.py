@@ -49,20 +49,45 @@ class Main(object):
             print(self.scorekeeper.get_score())
         elif mode == 'train':  # RL training script
             env = TrainInterface(None, None, None, self.data_parser, self.scorekeeper, display=False,)
-            train(env)
+            train(visualize=True)
         elif mode == 'infer':  # RL training script
-            simon = InferInterface(None, None, None, self.data_parser, self.scorekeeper, display=False,)
-            while len(simon.data_parser.unvisited) > 0:
-                if simon.scorekeeper.remaining_time <= 0:
-                    break
-                else:
+            import tkinter as tk
+            # import time  # No longer needed for fast inference
+            root = tk.Tk()
+            w, h = 800, 600
+            simon = InferInterface(root, w, h, self.data_parser, self.scorekeeper, display=True,)
+            # Add 'q' key binding to exit
+            def quit_app(event=None):
+                root.destroy()
+                exit()
+            root.bind('q', quit_app)
+            step_count = 0
+            try:
+                while True:  # Run indefinitely
+                    if len(simon.data_parser.unvisited) == 0 or simon.scorekeeper.remaining_time <= 0:
+                        # Reset environment for continuous play
+                        simon.data_parser.reset()
+                        simon.scorekeeper.reset()
                     humanoid = self.data_parser.get_random()
                     simon.act(humanoid)
+                    root.update()  # Update the GUI after each action
+                    step_count += 1
+                    print(f"Inference step: {step_count}")
+                    if log:
+                        self.scorekeeper.save_log()  # Autosave after every action
+                    # time.sleep(0.7)  # Commented out for fast inference. Add back for slower play.
+            except KeyboardInterrupt:
+                print("Interrupted! Autosaving log...")
+                if log:
+                    self.scorekeeper.save_log()
+                root.destroy()
+                exit()
             self.scorekeeper = simon.scorekeeper
             if log:
                 self.scorekeeper.save_log()
             print("RL equiv reward:",self.scorekeeper.get_cumulative_reward())
             print(self.scorekeeper.get_score())
+            root.mainloop()  # Keep the window open at the end
         else: # Launch UI gameplay
             self.ui = UI(self.data_parser, self.scorekeeper, self.data_fp, log = log, suggest = False)
 

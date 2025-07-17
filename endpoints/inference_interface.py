@@ -2,7 +2,7 @@ import os
 import math
 import random
 import tkinter as tk
-from PIL import Image
+from PIL import Image, ImageTk
 import torch
 import numpy as np
 from torchvision import transforms
@@ -83,13 +83,17 @@ class InferInterface(Env):
         self.reset()
 
         if self.display:
-            self.canvas = tk.Canvas(root, width=math.floor(0.2 * w), height=math.floor(0.1 * h))
-            self.canvas.place(x=math.floor(0.75 * w), y=math.floor(0.75 * h))
-            self.label = tk.Label(self.canvas, text="Simon says...", font=("Arial", 20))
-            self.label.pack(side=tk.TOP)
-
-            self.suggestion = tk.Label(self.canvas, text=self.text, font=("Arial", 20))
-            self.suggestion.pack(side=tk.TOP)
+            # Set full screen
+            root.attributes('-fullscreen', True)
+            screen_w = root.winfo_screenwidth()
+            screen_h = root.winfo_screenheight()
+            self.canvas = tk.Canvas(root, width=screen_w, height=screen_h)
+            self.canvas.place(x=0, y=0)
+            self.canvas.update()
+            self.photo = None
+            self.humanoid_img_id = None
+            self.action_text_id = None
+            # Removed 'Simon says' and suggestion labels
             
     def reset(self):
         """
@@ -117,6 +121,24 @@ class InferInterface(Env):
         self.observation_space["doable_actions"] = self.scorekeeper.available_action_space()
         return self.observation_space
     
+    def draw_state(self, humanoid, action=None):
+        if not self.display:
+            return
+        # Remove previous image and action text
+        self.canvas.delete('photo')
+        self.canvas.delete('action_text')
+        # Load and display the current humanoid image
+        img_path = os.path.join(self.img_data_root, humanoid.fp)
+        img = Image.open(img_path)
+        w, h = self.canvas.winfo_width(), self.canvas.winfo_height()
+        resized = img.resize((w, h), Image.LANCZOS)
+        self.photo = ImageTk.PhotoImage(resized)
+        self.humanoid_img_id = self.canvas.create_image(0, 0, anchor=tk.NW, image=self.photo, tags='photo')
+        # Display the current action as overlay text (if provided)
+        if action is not None:
+            self.action_text_id = self.canvas.create_text(
+                20, 40, anchor=tk.NW, text=f"Action: {action}", font=("Arial", 40), fill="yellow", tags='action_text')
+
     def act(self, humanoid):
         """
         Acts on the environment according the the humanoid given and its observation state
@@ -135,6 +157,9 @@ class InferInterface(Env):
             self.observation_space["vehicle_storage_class_probs"][self.scorekeeper.get_current_capacity()-1] = humanoid_probs
         elif action == "scram":
             self.observation_space["vehicle_storage_class_probs"] = np.zeros((self.environment_params['car_capacity'],self.environment_params['num_classes']))
+        if self.display:
+            self.draw_state(humanoid, action=action)
+        return action
     
     def suggest(self, humanoid):
         """

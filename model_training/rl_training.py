@@ -11,6 +11,18 @@ from stable_baselines3.common.vec_env import SubprocVecEnv
 from endpoints.training_interface import TrainInterface
 from endpoints.data_parser import DataParser
 from gameplay.scorekeeper import ScoreKeeper
+import threading
+import sys
+
+stop_training = False
+
+def listen_for_quit():
+    global stop_training
+    while True:
+        if sys.stdin.read(1) == 'q':
+            print('Stopping training...')
+            stop_training = True
+            break
 
 def make_env(idx, w=800, h=600, data_fp='data', metadata_fn='consolidated_metadata.csv', shift_len=100, capacity=3):
     def _init():
@@ -24,7 +36,7 @@ def make_env(idx, w=800, h=600, data_fp='data', metadata_fn='consolidated_metada
         return env
     return _init
 
-def train():
+def train(visualize=False):
     print("============================================================================================")
 
     env_name = "RL-logs"
@@ -34,7 +46,9 @@ def train():
 
     print_freq = max_ep_len * 10        # print avg reward in the interval (in num timesteps)
     log_freq = max_ep_len * 2           # log avg reward in the interval (in num timesteps)
-    save_model_freq = int(1e5)          # save model frequency (in num timesteps)
+    save_model_freq = 100000  # Save every 100,000 steps
+    timesteps = 0
+    step_count = 0
 
     ################ PPO hyperparameters ################
     K_epochs = 80               # update policy for K epochs in one PPO update
@@ -98,11 +112,29 @@ def train():
 
     ################# training procedure ################
 
-    NUM_ENVS = 4  # Number of parallel environments
-    env_fns = [make_env(i) for i in range(NUM_ENVS)]
-    env = SubprocVecEnv(env_fns)
+    # Start background thread to listen for 'q' key
+    listener = threading.Thread(target=listen_for_quit, daemon=True)
+    listener.start()
 
+    if visualize:
+        # Single environment with display=True
+        import tkinter as tk
+        from endpoints.data_parser import DataParser
+        from gameplay.scorekeeper import ScoreKeeper
+        from endpoints.training_interface import TrainInterface
+        root = tk.Tk()
+        data_parser = DataParser('data', 'consolidated_metadata.csv')
+        scorekeeper = ScoreKeeper(100, 3)
+        env = TrainInterface(root, 800, 600, data_parser, scorekeeper, display=True)
+    else:
+        # Parallel environments, all headless
+        NUM_ENVS = 16  # Increased from 4 for faster parallel training
+        env_fns = [make_env(i) for i in range(NUM_ENVS)]
+        from stable_baselines3.common.vec_env import SubprocVecEnv
+        env = SubprocVecEnv(env_fns)
     # Initialize PPO agent with CNN policy for image observations
+    import torch
+    device = 'cuda' if torch.cuda.is_available() else 'cpu'
     model = PPO(
         "CnnPolicy",
         env,
@@ -110,7 +142,8 @@ def train():
         gamma=gamma,
         n_epochs=K_epochs,
         clip_range=eps_clip,
-        verbose=1
+        verbose=1,
+        device=device
     )
 
     # track total training time
@@ -119,8 +152,15 @@ def train():
 
     print("============================================================================================")
 
-    # Train the model
-    model.learn(total_timesteps=max_training_timesteps)
+    # Train the model with stop flag check
+    while not stop_training:
+        model.learn(total_timesteps=1000, reset_num_timesteps=False)
+        timesteps += 1000
+        step_count += 1000
+        print(f"Training step: {step_count}")
+        if timesteps % save_model_freq == 0:
+            model.save(f"{checkpoint_path}_step{timesteps}")
+            print(f"Model autosaved at {timesteps} steps.")
 
     # Save the model
     model.save(checkpoint_path)
