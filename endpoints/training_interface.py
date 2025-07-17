@@ -35,6 +35,7 @@ class TrainInterface(gym.Env):
         self.humanoid_class_probs = None
         self.doable_actions = None
         self.variables = None
+        self.episode_count = 0
 
         self.predictor = Predictor(model_file=classifier_model_file)
         self.reset()
@@ -89,6 +90,7 @@ class TrainInterface(gym.Env):
         pass  # Optional: implement if needed
 
     def step(self, action_idx):
+        print(f"Action index: {action_idx}, Action: {ScoreKeeper.get_action_string(action_idx)}")
         action = ScoreKeeper.get_action_string(action_idx)
         reward = 0
         terminated = False
@@ -103,6 +105,8 @@ class TrainInterface(gym.Env):
             reward -= 0.5
         if self.scorekeeper.remaining_time <= 0:
             terminated = True
+            self.episode_count += 1
+            print(f"[Episode {self.episode_count}] Cumulative reward: {self.scorekeeper.get_cumulative_reward()}")
             self.reset()
         done = terminated or truncated
         return self.humanoid_tensor.cpu().numpy(), reward, done, {}

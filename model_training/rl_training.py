@@ -154,6 +154,16 @@ def train(visualize=False):
 
     # Train the model with stop flag check
     while not stop_training:
+        # Add logging for action selection
+        old_predict = model.policy_old.predict if hasattr(model.policy_old, 'predict') else model.predict
+        def logging_predict(*args, **kwargs):
+            obs = args[0]
+            action, _ = old_predict(*args, **kwargs)
+            # Print action index and string
+            from gameplay.scorekeeper import ScoreKeeper
+            print(f"Action index: {action}, Action: {ScoreKeeper.get_action_string(int(action))}")
+            return action, _
+        model.predict = logging_predict
         model.learn(total_timesteps=1000, reset_num_timesteps=False)
         timesteps += 1000
         step_count += 1000
