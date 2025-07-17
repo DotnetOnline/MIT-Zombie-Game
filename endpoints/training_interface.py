@@ -6,47 +6,37 @@ from PIL import Image
 import torch
 import numpy as np
 from torchvision import transforms
+import gym
+from endpoints.image_loader import load_image_as_tensor
 
 from gameplay.enums import ActionCost, State
 from gameplay.scorekeeper import ScoreKeeper
 from gameplay.humanoid import Humanoid
 from models.DefaultCNN import DefaultCNN
 from endpoints.heuristic_interface import Predictor
-
-from gym import Env, spaces
 from endpoints.data_parser import DataParser
 
 
-class TrainInterface(Env):
+class TrainInterface(gym.Env):
     def __init__(self, root, w, h, data_parser, scorekeeper, classifier_model_file=os.path.join('models', 'baseline.pth'), img_data_root='data', display=False, ):
-        """
-        initializes RL training interface
-        
-        dataparser : stores humanoid information needed to retreive humanoid images and rewards
-        scorekeeper : keeps track of actions being done on humanoids, score, and is needed for reward calculations
-        classifier_model_file : backbone model weights used in RL observation state
-        """
         self.img_data_root = img_data_root
         self.data_parser = data_parser
         self.scorekeeper = scorekeeper
         self.display = display
 
-        self.environment_params = {
-            "car_capacity" : self.scorekeeper.capacity,
-            "num_classes" : len(Humanoid.get_all_states()),
-            "num_actions" : self.scorekeeper.actions,
-        }
-        self.observation_space = {"variables": np.zeros(3),
-                                  "vehicle_storage_class_probs" : np.zeros((self.environment_params['car_capacity'],self.environment_params['num_classes'])),
-                                    "humanoid_class_probs":np.zeros(self.environment_params['num_classes']),
-                                    "doable_actions":np.ones(self.environment_params['num_actions'],np.int64),
-                                    }
+        # Set observation_space for image input (3, 224, 224), uint8
+        self.observation_space = gym.spaces.Box(
+            low=0, high=255, shape=(3, 224, 224), dtype=np.uint8
+        )
+        self.action_space = gym.spaces.Discrete(4)  # 4 actions
 
-        self.action_space = spaces.Discrete(self.environment_params['num_actions'],)
-        
-        self.predictor = Predictor(classifier_model_file)
-        
-        #helper variables
+        # Store any extra info as instance variables, not in observation_space
+        self.vehicle_storage_class_probs = None
+        self.humanoid_class_probs = None
+        self.doable_actions = None
+        self.variables = None
+
+        self.predictor = Predictor(model_file=classifier_model_file)
         self.reset()
 
         if self.display:
@@ -55,71 +45,64 @@ class TrainInterface(Env):
             self.label = tk.Label(self.canvas, text="Simon says...", font=("Arial", 20))
             self.label.pack(side=tk.TOP)
 
-            self.suggestion = tk.Label(self.canvas, text=self.text, font=("Arial", 20))
-            self.suggestion.pack(side=tk.TOP)
-            
     def reset(self):
-        """
-        resets game for a new episode to run.
-        returns observation space
-        """
-        self.observation_space = {"variables": np.zeros(3),
-                                  "vehicle_storage_class_probs" : np.zeros((self.environment_params['car_capacity'],self.environment_params['num_classes'])),
-                                    "humanoid_class_probs":np.zeros(self.environment_params['num_classes']),
-                                    "doable_actions":np.ones(self.environment_params['num_actions'],np.int64),
-                                    }
         self.previous_cum_reward = 0
         self.data_parser.reset()
         self.scorekeeper.reset()
         self.get_humanoid()
-        return self.observation_space
-    
+        return self.humanoid_tensor.cpu().numpy()
+
     def get_humanoid(self):
-        """
-        gets a random humanoid from the dataparser
-        """
         self.humanoid = self.data_parser.get_random()
-        img_ = Image.open(os.path.join(self.img_data_root, self.humanoid.fp))
-        self.humanoid_probs = self.predictor.get_probs(img_) 
-    
+        img_path = os.path.join(self.img_data_root, self.humanoid.fp)
+        self.humanoid_tensor = load_image_as_tensor(img_path)
+        img_ = Image.open(img_path)
+        self.humanoid_class_probs = self.predictor.get_probs(img_)
+        # You can update other instance variables here as needed
+
+    def get_canvas_image(self):
+        """
+        Captures the current canvas as an 84x84 RGB numpy array.
+        """
+        if self.display:
+            self.root.update()
+            x = self.canvas.winfo_rootx()
+            y = self.canvas.winfo_rooty()
+            x1 = x + self.canvas.winfo_width()
+            y1 = y + self.canvas.winfo_height()
+
+            image = Image.open(self.canvas.winfo_rootx(), self.canvas.winfo_rooty(), self.canvas.winfo_width(), self.canvas.winfo_height()).convert('RGB')
+        else:
+            # If no display, create a dummy black image or implement alternative rendering here
+            image = Image.new('RGB', (84, 84), (0, 0, 0))
+
+        image = image.resize((84, 84))
+        image = image.convert('RGB')
+        image_array = np.array(image, dtype=np.uint8)
+        return image_array
+
     def get_observation_space(self):
         """
-        updates the observation space
+        Updates internal observation variables (not currently used by PPO).
+        Can be extended if you want to feed additional info beyond images.
         """
-        self.observation_space['variables'] = np.array([self.scorekeeper.remaining_time, 
-                                                        self.previous_cum_reward,
-                                                        sum(self.scorekeeper.ambulance.values()),
-                                                        ])
-        self.observation_space["doable_actions"] = self.scorekeeper.available_action_space()
-        self.observation_space["humanoid_class_probs"] = self.humanoid_probs
-        
+        pass  # Optional: implement if needed
+
     def step(self, action_idx):
-        """
-        Acts on the environment and returns the observation state, reward, etc.
-        
-        action_idx : the index of the action being taken
-        """
         action = ScoreKeeper.get_action_string(action_idx)
-        
-        reward=0
-        finished = False # is game over
-        
+        reward = 0
+        terminated = False
+        truncated = False
         action_executed = self.scorekeeper.map_do_action(action_idx, self.humanoid)
-        
         if action_executed:
             reward = self.scorekeeper.get_cumulative_reward() - self.previous_cum_reward
             self.previous_cum_reward = self.scorekeeper.get_cumulative_reward()
-            if action == "save":
-                self.observation_space["vehicle_storage_class_probs"][self.scorekeeper.get_current_capacity()-1] = self.humanoid_probs
-            elif action == "scram":
-                self.observation_space["vehicle_storage_class_probs"] = np.zeros((self.environment_params['car_capacity'],self.environment_params['num_classes']))
+            # If you need to update vehicle_storage_class_probs, do it here as an instance variable
             self.get_humanoid()
         else:
-            reward-=0.5
-        
+            reward -= 0.5
         if self.scorekeeper.remaining_time <= 0:
-            finished=True
+            terminated = True
             self.reset()
-            
-        self.get_observation_space()
-        return self.observation_space, reward, finished, False, {} #self.observation_space, reward, finished, False, {} 
+        done = terminated or truncated
+        return self.humanoid_tensor.cpu().numpy(), reward, done, {}
