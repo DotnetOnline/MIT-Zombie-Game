@@ -41,7 +41,7 @@ class Clock(object):
         return
 
     def update_time(self, h, m):
-        now = (h * 5, m)
+        now = (h * 5 + m / 12, m)
         # Changing Stick Coordinates
         for n, i in enumerate(now):
             x, y = self.canvas.coords(self.sticks[n])[0:2]
