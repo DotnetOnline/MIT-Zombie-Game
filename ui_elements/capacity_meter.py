@@ -1,10 +1,11 @@
 import math
 import tkinter as tk
 
+from config import BG_COLOR, FG_COLOR, BORDER_COLOR
 
 class CapacityMeter(object):
     def __init__(self, root, w, h, max_cap):
-        self.canvas = tk.Canvas(root, width=math.floor(0.2 * w), height=math.floor(0.3 * h))
+        self.canvas = tk.Canvas(root, width=math.floor(0.2 * w), height=math.floor(0.3 * h), bg=BG_COLOR, bd=2, highlightbackground=BORDER_COLOR)
         self.canvas.place(x=math.floor(0.75 * w), y=math.floor(0.4 * h))
         self.__units = []
         self.unit_size = 40
@@ -12,7 +13,7 @@ class CapacityMeter(object):
         self.render(max_cap, self.unit_size)
 
     def render(self, max_cap, size):
-        tk.Label(self.canvas, text="Capacity", font=("Arial", 15)).place(x=100, y=0)
+        tk.Label(self.canvas, text="Capacity", font=("Arial", 15), bg=BG_COLOR, fg=FG_COLOR).place(x=100, y=0)
 
         x = 3
         y = 50
@@ -32,4 +33,4 @@ class CapacityMeter(object):
 
 
 def create_unit(canvas, x, y, size):
-    return canvas.create_rectangle(x, y, x+size, y+size, fill='midnightblue', stipple="gray25")
+    return canvas.create_rectangle(x, y, x+size, y+size, fill=BORDER_COLOR, stipple="gray25")

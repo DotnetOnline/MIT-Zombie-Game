@@ -1,12 +1,13 @@
 import tkinter as tk
 import os
 import math
+from config import BG_COLOR, FG_COLOR, BORDER_COLOR
 
 
 # class
 class Clock(object):
     def __init__(self, root, w, h, init_h, init_m):
-        self.canvas = tk.Canvas(root, width=math.floor(0.2 * w), height=math.floor(0.3 * h))
+        self.canvas = tk.Canvas(root, width=math.floor(0.2 * w), height=math.floor(0.3 * h), bg=BG_COLOR, bd=2, highlightbackground=BORDER_COLOR)
         self.canvas.place(x=math.floor(0.75 * w), y=50)
         self.sticks = None
         self.image = None
@@ -20,7 +21,7 @@ class Clock(object):
         self.update_time(init_h, init_m)
 
     def render(self):
-        tk.Label(self.canvas, text="Remaining time", font=("Arial", 15)).place(x=80, y=30)
+        tk.Label(self.canvas, text="Remaining time", font=("Arial", 15), bg=BG_COLOR, fg=FG_COLOR).place(x=80, y=30)
         self.generate_bg()
         self.generate_clock_hands()
         return

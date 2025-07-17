@@ -7,7 +7,7 @@ from endpoints.heuristic_interface import HeuristicInterface
 from ui_elements.game_viewer import GameViewer
 from ui_elements.machine_menu import MachineMenu
 from os.path import join
-
+from config import BG_COLOR, FG_COLOR
 
 class UI(object):
     def __init__(self, data_parser, scorekeeper, data_fp, suggest, log):
@@ -18,6 +18,7 @@ class UI(object):
         self.root.title("Beaverworks SGAI 2023 - Dead or Alive")
         self.root.geometry(str(w) + 'x' + str(h))
         self.root.resizable(False, False)
+        self.root.configure(bg=BG_COLOR)
 
         self.humanoid = data_parser.get_random()
         
