@@ -4,7 +4,7 @@ from PIL import ImageTk, Image
 
 from gameplay.enums import ActionCost
 
-from config import BG_COLOR, FG_COLOR, BORDER_COLOR
+from config import BG_COLOR, FG_COLOR, BORDER_COLOR, logo_filename
 
 class ButtonMenu(object):
     def __init__(self, root, items):
@@ -40,7 +40,8 @@ def create_buttons(canvas, items):
 
 
 def create_menu(buttons):
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'graphics', 'logo.png')
+    global logo_filename
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'graphics', logo_filename)
     logo = ImageTk.PhotoImage(Image.open(path).resize((300, 50), Image.LANCZOS))
     label = tk.Label(image=logo, bg=BG_COLOR, fg=FG_COLOR)
     label.image = logo
