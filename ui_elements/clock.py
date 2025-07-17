@@ -11,7 +11,8 @@ class Clock(object):
         self.canvas.place(x=math.floor(0.75 * w), y=50)
         self.sticks = None
         self.image = None
-        self.x = 150  # Center Point x
+        self.x_offset = 5
+        self.x = math.floor(0.2 * w) / 2 + self.x_offset # Center Point x
         self.y = 150  # Center Point
         self.length = [30, 55]  # Stick Length
         self.width = [3, 6]
@@ -21,7 +22,7 @@ class Clock(object):
         self.update_time(init_h, init_m)
 
     def render(self):
-        tk.Label(self.canvas, text="Remaining time", font=("Arial", 15), bg=BG_COLOR, fg=FG_COLOR).place(x=80, y=30)
+        tk.Label(self.canvas, text="Remaining time", font=("Arial", 15), bg=BG_COLOR, fg=FG_COLOR).place(x=self.x/2 - 9 + self.x_offset, y=30)
         self.generate_bg()
         self.generate_clock_hands()
         return

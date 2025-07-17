@@ -13,15 +13,15 @@ class CapacityMeter(object):
         self.render(max_cap, self.unit_size)
 
     def render(self, max_cap, size):
-        tk.Label(self.canvas, text="Capacity", font=("Arial", 15), bg=BG_COLOR, fg=FG_COLOR).place(x=100, y=0)
+        tk.Label(self.canvas, text="Capacity", font=("Arial", 15), bg=BG_COLOR, fg=FG_COLOR).place(x=86, y=0)
 
-        x = 3
+        x = 20
         y = 50
         for i in range(0, max_cap):
             self.__units.append(create_unit(self.canvas, x, y, size))
             x += size * 1.5
             if (x + size * 1.5) > self.canvas.winfo_width():
-                x = 3
+                x = 20
                 y += size * 1.5
 
     def update_fill(self, index):
