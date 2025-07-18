@@ -8,7 +8,7 @@ from config import BG_COLOR, FG_COLOR, BORDER_COLOR
 class Clock(object):
     def __init__(self, root, w, h, init_h, init_m):
         self.canvas = tk.Canvas(root, width=math.floor(0.2 * w), height=math.floor(0.3 * h), bg=BG_COLOR, bd=2, highlightbackground=BORDER_COLOR)
-        self.canvas.place(x=math.floor(0.75 * w), y=50)
+        self.canvas.place(x=math.floor(0.75 * w), y=150)
         self.sticks = None
         self.image = None
         self.x_offset = 5

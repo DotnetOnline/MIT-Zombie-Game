@@ -9,7 +9,7 @@ from config import BG_COLOR, FG_COLOR, BORDER_COLOR, logo_filename
 class ButtonMenu(object):
     def __init__(self, root, items):
         self.canvas = tk.Canvas(root, width=500, height=80, bg=BG_COLOR, highlightbackground=BORDER_COLOR, bd=2)
-        self.canvas.place(x=100, y=150)
+        self.canvas.place(x=100, y=250)
         self.buttons = create_buttons(self.canvas, items)
         create_menu(self.buttons)
 
@@ -35,7 +35,7 @@ def create_buttons(canvas, items):
     for item in items:
         (text, action) = item
         buttons.append(tk.Button(canvas, text=text, height=2, width=15,
-                                 command=action, bg=BG_COLOR, fg=FG_COLOR))
+                                 command=action, bg=BG_COLOR, fg=FG_COLOR, relief="flat"))
     return buttons
 
 
