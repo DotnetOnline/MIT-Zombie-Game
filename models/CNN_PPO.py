@@ -126,11 +126,6 @@ class CNN_PPO:
                     dn
                 ])  # type: ignore
                 # Print detailed info for each env
-                print(f"[Env {env_idx}] Action: {act}, Reward: {rew:.2f}, Reason: {info_dict.get('reward_reason', '')}, Streak: {info_dict.get('streak', 0)}, Capacity: {info_dict.get('capacity', 0)}")
-                # Track episode stats for averages
-                if dn:
-                    episode_lengths.append(info_dict.get('episode_length', 0))
-                    episode_rewards.append(info_dict.get('episode_reward', rew))
 
             obs = next_obs
             step_counter += self.num_envs
@@ -138,27 +133,22 @@ class CNN_PPO:
             # Every 5,000 steps, do a learning update
             if step_counter % 5000 == 0 or step_counter >= total_steps:
                 print(f"Learning at step {step_counter}")
-                # Print and log running averages
+                self.model.learn(total_timesteps=5000, reset_num_timesteps=False)
+                # Compute averages after learning
                 if episode_lengths and episode_rewards:
                     avg_len = sum(episode_lengths) / len(episode_lengths)
                     avg_rew = sum(episode_rewards) / len(episode_rewards)
-                    print(f"-------------------------------")
-                    print(f"| avg_moves_per_episode | {avg_len:.2f} | avg_score_per_episode | {avg_rew:.2f} |")
-                    print(f"-------------------------------")
-                    # Log to SB3 logger if available
-                    if hasattr(self.model, "logger") and self.model.logger is not None:
-                        self.model.logger.record("rollout/avg_moves_per_episode", avg_len)
-                        self.model.logger.record("rollout/avg_score_per_episode", avg_rew)
-                        self.model.logger.dump(step=step_counter)
-                    episode_lengths.clear()
-                    episode_rewards.clear()
                 else:
-                    # Log N/A if no episodes finished
-                    if hasattr(self.model, "logger") and self.model.logger is not None:
-                        self.model.logger.record("rollout/avg_moves_per_episode", float('nan'))
-                        self.model.logger.record("rollout/avg_score_per_episode", float('nan'))
-                        self.model.logger.dump(step=step_counter)
-                self.model.learn(total_timesteps=5000, reset_num_timesteps=False)
+                    print("WARNING: No episodes finished in this interval. Consider lowering max episode length or increasing number of envs.")
+                    avg_len = float('nan')
+                    avg_rew = float('nan')
+                # Log to SB3 logger if available
+                if hasattr(self.model, "logger") and self.model.logger is not None:
+                    self.model.logger.record("rollout/avg_moves_per_episode", avg_len)
+                    self.model.logger.record("rollout/avg_score_per_episode", avg_rew)
+                    self.model.logger.dump(step=step_counter)
+                episode_lengths.clear()
+                episode_rewards.clear()
                 self.model.save(self.model_path)
 
         csv_file.close()

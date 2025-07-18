@@ -43,6 +43,8 @@ class TrainInterface(gym.Env):
         self.mistake_streak = 0
         self.last_n_actions = []
         self.N = 5  # For exploration bonus
+        self.minutes_per_action = 5  # Set this to the correct value for your game
+        # Remove self.max_steps and self.current_step for time-based episode ending
 
         self.predictor = Predictor(model_file=classifier_model_file)
         self.reset()
@@ -59,7 +61,7 @@ class TrainInterface(gym.Env):
             np.random.seed(seed)
         self.previous_cum_reward = 0
         self.data_parser.reset()
-        self.scorekeeper.reset()
+        self.scorekeeper.reset()  # This resets remaining_time to 720
         self.get_humanoid()
         img = self.humanoid_tensor.cpu().numpy()
         if img.shape == (3, 224, 224):
@@ -105,7 +107,6 @@ class TrainInterface(gym.Env):
         pass  # Optional: implement if needed
 
     def step(self, action_idx):
-        print(f"Action index: {action_idx}, Action: {ScoreKeeper.get_action_string(action_idx)}")
         action = ScoreKeeper.get_action_string(action_idx)
         reward = 0.1  # Survival bonus
         terminated = False
@@ -133,8 +134,8 @@ class TrainInterface(gym.Env):
         elif action == 'skip':
             reward -= 0.2
             info['reward_reason'] = 'Skip penalty'
-        elif action == 'scram' and self.scorekeeper.remaining_time > 30:
-            reward -= 0.5
+        elif action == 'scram' and self.scorekeeper.remaining_time > 100:
+            reward -= -50
             info['reward_reason'] = 'Scram penalty'
         else:
             info['reward_reason'] = 'Unknown action'
@@ -174,12 +175,13 @@ class TrainInterface(gym.Env):
             reward -= 0.1
             info['reward_reason'] += ', unnecessary skip penalty'
 
-        # Set termination/truncation flags
+        # Perform the action using ScoreKeeper (deducts correct time)
+        action_success = self.scorekeeper.map_do_action(action_idx, self.humanoid)
+
+        # Strictly enforce time limit after action
         if self.scorekeeper.remaining_time <= 0:
-            terminated = True
-            self.episode_count += 1
-            print(f"[Episode {self.episode_count}] Cumulative reward: {self.scorekeeper.get_cumulative_reward()}")
-            self.reset()
+            truncated = True
+
         img = self.humanoid_tensor.cpu().numpy()
         if img.shape == (3, 224, 224):
             img = np.transpose(img, (1, 2, 0))
