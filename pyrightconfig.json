@@ -1,6 +1,0 @@
-{
-  "venvPath": "/home/aklinux/anaconda3/envs",
-  "venv": "BWSI_2025",
-  "pythonVersion": "3.9",  // Or whatever your version is
-  "include": ["."]
-}
