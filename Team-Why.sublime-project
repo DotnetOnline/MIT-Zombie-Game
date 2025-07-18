@@ -1,0 +1,16 @@
+{
+	"folders":
+	[
+		{
+			"path": "."
+		}
+	], 
+	"settings": {
+		"LSP" : {
+			"enabled":true,
+			"settings":{
+				"python.pythonPath": "/home/aklinux/anaconda3/envs/BWSI_2025/bin/python"
+			}
+		}
+	}
+}

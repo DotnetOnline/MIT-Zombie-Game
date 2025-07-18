@@ -6,7 +6,7 @@ from config import BG_COLOR, FG_COLOR, BORDER_COLOR
 class CapacityMeter(object):
     def __init__(self, root, w, h, max_cap):
         self.canvas = tk.Canvas(root, width=math.floor(0.2 * w), height=math.floor(0.3 * h), bg=BG_COLOR, bd=2, highlightbackground=BORDER_COLOR)
-        self.canvas.place(x=math.floor(0.75 * w), y=math.floor(0.4 * h))
+        self.canvas.place(x=math.floor(0.75 * w), y=math.floor(0.4 * h)+140)  # Adjusted y coordinate to align with other elements
         self.__units = []
         self.unit_size = 40
         self.canvas.update()
