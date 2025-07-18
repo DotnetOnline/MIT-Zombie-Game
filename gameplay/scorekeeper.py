@@ -61,8 +61,9 @@ class ScoreKeeper(object):
             log = pd.DataFrame(log)
             log['local_run_id'] = i
             logs.append(log)
-        logs = pd.DataFrame(logs)
-        logs.to_csv('log.csv')
+        if logs:  # Only if there is at least one log
+            logs = pd.concat(logs, ignore_index=True)
+            logs.to_csv('log.csv')
         
 
     def save(self, humanoid):
