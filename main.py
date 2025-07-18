@@ -10,7 +10,6 @@ from gameplay.ui import UI
 from gameplay.enums import ActionCost
 from model_training.rl_training import train
 
-
 class Main(object):
     """
     Base class for the SGAI 2023 game
@@ -24,7 +23,6 @@ class Main(object):
         self.scorekeeper = ScoreKeeper(shift_length, capacity)
 
         if mode == 'heuristic':   # Run in background until all humanoids are processed
-            # TODO investigate why this just kills everything (follow humanoid to prediction to actions to scorekeeper)
             simon = HeuristicInterface(None, None, None, display = False)
             while len(self.data_parser.unvisited) > 0:
                 if self.scorekeeper.remaining_time <= 0:
@@ -45,39 +43,76 @@ class Main(object):
                         raise ValueError("Invalid action suggested")
             if log:
                 self.scorekeeper.save_log()
-            print("RL equiv reward:",self.scorekeeper.get_cumulative_reward())
+            print("RL equiv reward:", self.scorekeeper.get_cumulative_reward())
             print(self.scorekeeper.get_score())
         elif mode == 'train':  # RL training script
-            env = TrainInterface(None, None, None, self.data_parser, self.scorekeeper, display=False,)
-            train(visualize=True)
-        elif mode == 'infer':  # RL training script
+            from models.CNN_PPO import CNN_PPO
+            agent = CNN_PPO(test=False, total_timesteps=1000000)  # 1M steps for proper training
+        elif mode == 'infer':  # RL inference script
             import tkinter as tk
-            # import time  # No longer needed for fast inference
             root = tk.Tk()
             w, h = 800, 600
-            simon = InferInterface(root, w, h, self.data_parser, self.scorekeeper, display=True,)
-            # Add 'q' key binding to exit
+            simon = InferInterface(root, w, h, self.data_parser, self.scorekeeper, display=True)
             def quit_app(event=None):
                 root.destroy()
                 exit()
             root.bind('q', quit_app)
             step_count = 0
+            correct_actions = 0
+            total_actions = 0
+            def calculate_accuracy():
+                nonlocal correct_actions, total_actions
+                if total_actions > 0:
+                    accuracy = (correct_actions / total_actions) * 100
+                    print(f"📊 Overall Accuracy: {correct_actions}/{total_actions} = {accuracy:.1f}%")
+                    if simon.scorekeeper.logger:
+                        breakdown = {}
+                        for log_entry in simon.scorekeeper.logger:
+                            humanoid_type = log_entry.get('humanoid_class', 'unknown')
+                            action = log_entry.get('action', 'unknown')
+                            correct = log_entry.get('correct_action', False)
+                            if humanoid_type not in breakdown:
+                                breakdown[humanoid_type] = {'correct': 0, 'total': 0, 'actions': {}}
+                            breakdown[humanoid_type]['total'] += 1
+                            if correct:
+                                breakdown[humanoid_type]['correct'] += 1
+                            if action not in breakdown[humanoid_type]['actions']:
+                                breakdown[humanoid_type]['actions'][action] = 0
+                            breakdown[humanoid_type]['actions'][action] += 1
+                        print("📈 Detailed Breakdown:")
+                        for humanoid_type, stats in breakdown.items():
+                            type_accuracy = (stats['correct'] / stats['total']) * 100 if stats['total'] > 0 else 0
+                            print(f"   {humanoid_type}: {stats['correct']}/{stats['total']} = {type_accuracy:.1f}%")
+                            print(f"     Actions: {dict(stats['actions'])}")
+                else:
+                    print("📊 No actions taken yet")
             try:
-                while True:  # Run indefinitely
+                while True:
                     if len(simon.data_parser.unvisited) == 0 or simon.scorekeeper.remaining_time <= 0:
-                        # Reset environment for continuous play
                         simon.data_parser.reset()
                         simon.scorekeeper.reset()
+                        calculate_accuracy()
+                        print("🔄 Resetting environment...")
+                        correct_actions = 0
+                        total_actions = 0
                     humanoid = self.data_parser.get_random()
                     simon.act(humanoid)
-                    root.update()  # Update the GUI after each action
+                    root.update()
                     step_count += 1
-                    print(f"Inference step: {step_count}")
+                    total_actions += 1
+                    if simon.scorekeeper.logger and len(simon.scorekeeper.logger) > 0:
+                        last_action = simon.scorekeeper.logger[-1]
+                        if last_action.get('correct_action', False):
+                            correct_actions += 1
+                    if step_count % 10 == 0 and total_actions > 0:
+                        print(f"📊 Step {step_count} | Overall Accuracy: {correct_actions}/{total_actions} = {(correct_actions/total_actions*100):.1f}%")
+                    else:
+                        print(f"Inference step: {step_count}")
                     if log:
-                        self.scorekeeper.save_log()  # Autosave after every action
-                    # time.sleep(0.7)  # Commented out for fast inference. Add back for slower play.
+                        self.scorekeeper.save_log()
             except KeyboardInterrupt:
                 print("Interrupted! Autosaving log...")
+                calculate_accuracy()
                 if log:
                     self.scorekeeper.save_log()
                 root.destroy()
@@ -85,12 +120,11 @@ class Main(object):
             self.scorekeeper = simon.scorekeeper
             if log:
                 self.scorekeeper.save_log()
-            print("RL equiv reward:",self.scorekeeper.get_cumulative_reward())
+            print("RL equiv reward:", self.scorekeeper.get_cumulative_reward())
             print(self.scorekeeper.get_score())
-            root.mainloop()  # Keep the window open at the end
+            root.mainloop()
         else: # Launch UI gameplay
-            self.ui = UI(self.data_parser, self.scorekeeper, self.data_fp, log = log, suggest = False)
-
+            self.ui = UI(self.data_parser, self.scorekeeper, self.data_fp, log=log, suggest=False)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
@@ -99,8 +133,5 @@ if __name__ == "__main__":
         epilog='Text at the bottom of help')
     parser.add_argument('-m', '--mode', type=str, default = 'user', choices = ['user','heuristic','train','infer'],)
     parser.add_argument('-l', '--log', type=bool, default = False)
-    # parser.add_argument('-a', '--automode', action='store_true', help='No UI, run autonomously with model suggestions')
-    # parser.add_argument('-d', '--disable', action='store_true', help='Disable model help')
-
     args = parser.parse_args()
     Main(args.mode, args.log)
