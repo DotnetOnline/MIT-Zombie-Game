@@ -57,7 +57,7 @@ last_names = [
 
 full_names = [f"{random.choice(first_names)} {random.choice(last_names)}" for _ in range(1000)]
 
-file_path = "data/full_names.txt"
+file_path = "data/full_names.csv"
 with open(file_path, "w") as f:
     for i, name in enumerate(full_names, 1):
         f.write(f"{i}. {name}\n")
