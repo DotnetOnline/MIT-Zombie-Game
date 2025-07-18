@@ -35,7 +35,7 @@ def create_buttons(canvas, items):
     for item in items:
         (text, action) = item
         buttons.append(tk.Button(canvas, text=text, height=2, width=15,
-                                 command=action, bg=BG_COLOR, fg=FG_COLOR))
+                                 command=action, bg=BG_COLOR, fg=FG_COLOR, relief="flat"))
     return buttons
 
 
