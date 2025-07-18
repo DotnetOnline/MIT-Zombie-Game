@@ -15,7 +15,7 @@ class UI(object):
         capacity = 10
         w, h = 1280, 800
         self.root = tk.Tk()
-        self.root.title("Beaverworks SGAI 2023 - Dead or Alive")
+        self.root.title("Beaverworks SGAI 2025 - Dead or Alive")
         self.root.geometry(str(w) + 'x' + str(h))
         self.root.resizable(False, False)
         self.root.configure(bg=BG_COLOR)
@@ -68,8 +68,8 @@ class UI(object):
         self.root.bind("<Delete>", self.game_viewer.delete_photo)
 
         # Display the countdown
-        init_h = (12 - (math.floor(scorekeeper.remaining_time / 60.0)))
-        init_m = 60 - (scorekeeper.remaining_time % 60)
+        init_h = -1 * (math.floor(scorekeeper.remaining_time / 60.0))
+        init_m = -1 * (scorekeeper.remaining_time % 60)
         self.clock = Clock(self.root, w, h, init_h, init_m)
 
         # Display ambulance capacity
@@ -78,8 +78,8 @@ class UI(object):
         self.root.mainloop()
 
     def update_ui(self, scorekeeper):
-        h = (12 - (math.floor(scorekeeper.remaining_time / 60.0)))
-        m = 60 - (scorekeeper.remaining_time % 60)
+        h = -1 * (math.floor(scorekeeper.remaining_time / 60.0))
+        m = -1 * (scorekeeper.remaining_time % 60)
         self.clock.update_time(h, m)
 
         self.capacity_meter.update_fill(scorekeeper.get_current_capacity())
