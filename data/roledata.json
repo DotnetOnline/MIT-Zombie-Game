@@ -1,0 +1,69 @@
+{
+    "jobless": {
+        "id": 0,
+        "name": "Jobless",
+        "preferred_stat": "none",
+        "role_type": "none"
+    },
+    "doctor": {
+        "id": 1,
+        "name": "Doctor",
+        "preferred_stat": "medicine",
+        "role_type": "percentage"
+    },
+    "therapist": {
+        "id": 2,
+        "name": "Therapist",
+        "preferred_stat": "morale",
+        "role_type": "percentage"
+    },
+    "farmer": {
+        "id": 3,
+        "name": "Farmer",
+        "preferred_stat": "agriculture",
+        "role_type": "percentage"
+    },
+    "technician": {
+        "id": 4,
+        "name": "Technician",
+        "preferred_stat": "technology",
+        "role_type": "percentage"
+    },
+    "officer": {
+        "id": 5,
+        "name": "Police Officer",
+        "preferred_stat": "defense",
+        "role_type": "percentage"
+    },
+    "fireman": {
+        "id": 6,
+        "name": "Fireman",
+        "preferred_stat": "medicine",
+        "role_type": "preventative"
+    },
+    "performer": {
+        "id": 7,
+        "name": "Performer",
+        "preferred_stat": "morale",
+        "role_type": "preventative"
+    },
+    "scientist": {
+        "id": 8,
+        "name": "Scientist",
+        "preferred_stat": "agriculture",
+        "role_type": "preventative"
+    },
+    "repairman": {
+        "id": 9,
+        "name": "Repairman",
+        "preferred_stat": "technology",
+        "role_type": "preventative"
+    },
+    "boxer": {
+        "id": 10,
+        "name": "Boxer",
+        "preferred_stat": "defense",
+        "role_type": "preventative"
+    }
+    
+}
