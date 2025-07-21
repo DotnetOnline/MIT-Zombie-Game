@@ -28,5 +28,3 @@ def generate_stats(role, day):
         else:
             char_dict[choice(char_keys)] += 1 # selects a random stat and adds one of the points
     return char_dict
-
-print(generate_stats("doctor",2))
