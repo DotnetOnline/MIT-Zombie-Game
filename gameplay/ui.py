@@ -8,6 +8,7 @@ from ui_elements.game_viewer import GameViewer
 from ui_elements.machine_menu import MachineMenu
 from os.path import join
 from config import BG_COLOR, FG_COLOR
+from ui_elements.managment import Managment
 
 class UI(object):
     def __init__(self, data_parser, scorekeeper, data_fp, suggest, log):
@@ -20,11 +21,16 @@ class UI(object):
         self.root.resizable(False, False)
         self.root.configure(bg=BG_COLOR)
 
+        self.main_frame = tk.Frame(self.root, bg=BG_COLOR)
+        self.main_frame.pack(fill="both", expand=True)
+        self.management_frame = tk.Frame(self.root, bg=BG_COLOR)
+        self.managment = Managment(self.management_frame, self.show_main)
+
         self.humanoid = data_parser.get_random()
         
         self.log = log
         if suggest:
-            self.machine_interface = HeuristicInterface(self.root, w, h)
+            self.machine_interface = HeuristicInterface(self.main_frame, w, h)
 
         #  Add buttons and logo
         user_buttons = [("Skip", lambda: [scorekeeper.skip(self.humanoid),
@@ -45,13 +51,8 @@ class UI(object):
                                               data_fp,
                                               data_parser,
                                               scorekeeper)]),
-                        ("Scram", lambda: [scorekeeper.scram(self.humanoid),
-                                           self.update_ui(scorekeeper),
-                                           self.get_next(
-                                               data_fp,
-                                               data_parser,
-                                               scorekeeper)])]
-        self.button_menu = ButtonMenu(self.root, user_buttons)
+                        ("Scram", self.show_management)]
+        self.button_menu = ButtonMenu(self.main_frame, user_buttons)
 
         if suggest:
             machine_buttons = [("Suggest", lambda: [self.machine_interface.suggest(self.humanoid)]),
@@ -61,19 +62,19 @@ class UI(object):
                                                     data_fp,
                                                     data_parser,
                                                     scorekeeper)])]
-            self.machine_menu = MachineMenu(self.root, machine_buttons)
+            self.machine_menu = MachineMenu(self.main_frame, machine_buttons)
 
         #  Display central photo
-        self.game_viewer = GameViewer(self.root, w, h, data_fp, self.humanoid)
-        self.root.bind("<Delete>", self.game_viewer.delete_photo)
+        self.game_viewer = GameViewer(self.main_frame, w, h, data_fp, self.humanoid)
+        self.main_frame.bind("<Delete>", self.game_viewer.delete_photo)
 
         # Display the countdown
         init_h = -1 * (math.floor(scorekeeper.remaining_time / 60.0))
         init_m = -1 * (scorekeeper.remaining_time % 60)
-        self.clock = Clock(self.root, w, h, init_h, init_m)
+        self.clock = Clock(self.main_frame, w, h, init_h, init_m)
 
         # Display ambulance capacity
-        self.capacity_meter = CapacityMeter(self.root, w, h, capacity)
+        self.capacity_meter = CapacityMeter(self.main_frame, w, h, capacity)
 
         self.root.mainloop()
 
@@ -88,6 +89,16 @@ class UI(object):
         w, h = 0.6 * self.root.winfo_width(), 0.7 * self.root.winfo_height()
         self.game_viewer.canvas.config(width=w, height=h)
 
+    def show_management(self):
+        self.main_frame.pack_forget()
+        self.management_frame.pack(fill="both", expand=True)
+        self.root.update_idletasks()  # Force UI update
+
+    def show_main(self):
+        self.management_frame.pack_forget()
+        self.main_frame.pack(fill="both", expand=True)
+        self.root.update_idletasks()  # Force UI update
+
     def get_next(self, data_fp, data_parser, scorekeeper):
         remaining = len(data_parser.unvisited)
 
@@ -98,6 +109,7 @@ class UI(object):
             self.capacity_meter.update_fill(0)
             self.game_viewer.delete_photo(None)
             self.game_viewer.display_score(scorekeeper.get_score())
+            self.show_management()  # Show management page when time runs out
         else:
             humanoid = data_parser.get_random()
             # Update visual display
