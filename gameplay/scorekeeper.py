@@ -1,4 +1,7 @@
 from gameplay.enums import ActionCost, ActionState
+from gameplay.role_stats import generate_stats
+from gameplay.survivors import Survivor, survivor_list
+
 import pandas as pd
 
 MAP_ACTION_STR_TO_INT = {s.value:i for i,s in enumerate(ActionState)}
@@ -14,7 +17,9 @@ class ScoreKeeper(object):
         
         self.logger = []
         self.all_logs = []
+        self.survivor_list = []
         
+        self.day = 0
         self.reset()
         
     def reset(self):
@@ -48,6 +53,10 @@ class ScoreKeeper(object):
                             "remaining_time":self.remaining_time,
                             "capacity":self.get_current_capacity(),
                             })
+        if action == 'save':
+            char_dict = generate_stats(humanoid.role, self.day)
+            new_survivor = Survivor(role=humanoid.role, medicine=char_dict["medicine"], morale=char_dict["morale"], agriculture=char_dict["agriculture"], technology=char_dict["technology"], defense=char_dict["defense"])
+            survivor_list.append(new_survivor)
         
     def save_log(self,):
         """
@@ -61,8 +70,9 @@ class ScoreKeeper(object):
             log = pd.DataFrame(log)
             log['local_run_id'] = i
             logs.append(log)
-        logs = pd.DataFrame(logs)
-        logs.to_csv('log.csv')
+        if logs:  # Only if there is at least one log
+            logs = pd.concat(logs, ignore_index=True)
+            logs.to_csv('log.csv')
         
 
     def save(self, humanoid):
