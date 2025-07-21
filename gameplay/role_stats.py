@@ -17,13 +17,16 @@ def generate_stats(role, day):
                  "agriculture": 0,
                  "technology": 0,
                  "defense": 0}
+    
     char = read_character_data(role)
     stat_total = randint(RANDOM_STAT_LOWER_BOUND,RANDOM_STAT_UPPER_BOUND) + day
     char_dict[char["preferred_stat"]] = 2
     char_keys = list(char_dict.keys())
     for stat in range (stat_total):
-        if randint(1,10) > 7:
-            char_dict[char["preferred_stat"]] += 1
+        if randint(1,10) <= 3: # determines whether the next stat will go directly into the main stat or be randomly assigned
+            char_dict[char["preferred_stat"]] += 1 # selects the preferred stat and adds one of the points
         else:
-            char_dict[choice(char_keys)] += 1
+            char_dict[choice(char_keys)] += 1 # selects a random stat and adds one of the points
     return char_dict
+
+print(generate_stats("doctor",2))
