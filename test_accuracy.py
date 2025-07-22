@@ -36,13 +36,13 @@ def test_accuracy_tracking():
     correct_actions = 0
     total_actions = 0
     
-    print("🎯 Running 20 test actions...")
+    print("Running 20 test actions...")
     
     for step in range(20):
         if len(simon.data_parser.unvisited) == 0:
             simon.data_parser.reset()
             simon.scorekeeper.reset()
-            print("🔄 Reset environment")
+            print("Reset environment")
         
         humanoid = data_parser.get_random()
         action = simon.act(humanoid)
@@ -57,12 +57,12 @@ def test_accuracy_tracking():
         # Show progress every 5 steps
         if (step + 1) % 5 == 0:
             accuracy = (correct_actions / total_actions) * 100
-            print(f"📊 Step {step + 1} | Accuracy: {correct_actions}/{total_actions} = {accuracy:.1f}%")
+            print(f"Step {step + 1} | Accuracy: {correct_actions}/{total_actions} = {accuracy:.1f}%")
     
     # Final accuracy
     final_accuracy = (correct_actions / total_actions) * 100 if total_actions > 0 else 0
-    print(f"\n🎉 Final Results:")
-    print(f"📊 Overall Accuracy: {correct_actions}/{total_actions} = {final_accuracy:.1f}%")
+    print(f"\nFinal Results:")
+    print(f"Overall Accuracy: {correct_actions}/{total_actions} = {final_accuracy:.1f}%")
     
     # Detailed breakdown
     if simon.scorekeeper.logger:
@@ -83,7 +83,7 @@ def test_accuracy_tracking():
                 breakdown[humanoid_type]['actions'][action] = 0
             breakdown[humanoid_type]['actions'][action] += 1
         
-        print("📈 Detailed Breakdown:")
+        print("Detailed Breakdown:")
         for humanoid_type, stats in breakdown.items():
             type_accuracy = (stats['correct'] / stats['total']) * 100 if stats['total'] > 0 else 0
             print(f"   {humanoid_type}: {stats['correct']}/{stats['total']} = {type_accuracy:.1f}%")
@@ -94,4 +94,4 @@ def test_accuracy_tracking():
 
 if __name__ == "__main__":
     accuracy = test_accuracy_tracking()
-    print(f"\n✅ Accuracy tracking test completed! Final accuracy: {accuracy:.1f}%") 
+    print(f"\nAccuracy tracking test completed! Final accuracy: {accuracy:.1f}%") 
