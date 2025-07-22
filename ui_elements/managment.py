@@ -204,39 +204,59 @@ class Managment(object):
                 "name": "Medical Technology",
                 "requirements": {"Medicine": 30, "Technology": 30},
                 "benefit": "Advanced medical equipment, 2% less infection",
-                "description": "Combination of medical and tech expertise"
+                "description": "When doctors meet engineers, either you get life-saving equipment or someone accidentally invents a robot that performs surgery with a chainsaw"
             },
             "tactical_medicine": {
                 "name": "Tactical Medicine",
                 "requirements": {"Medicine": 25, "Defense": 25},
                 "benefit": "Field medic abilities, heal during combat",
-                "description": "Combat medical training"
+                "description": "Teaching medics to fix bullet wounds while dodging bullets. It's like playing Operation during an earthquake"
             },
             "sustainable_farming": {
                 "name": "Sustainable Farming",
                 "requirements": {"Agriculture": 30, "Technology": 20},
                 "benefit": "+2 food per day, automated systems",
-                "description": "Tech-enhanced agriculture"
+                "description": "Robots now grow your vegetables. They're surprisingly good at it, though they keep trying to water the plants with motor oil"
+            },
+            "morale_boost_farming": {
+                "name": "Happy Farming",
+                "requirements": {"Agriculture": 25, "Morale": 25},
+                "benefit": "Farming increases morale by 1 daily",
+                "description": "Turns out singing to vegetables while farming makes everyone happier. The vegetables are less enthusiastic about it"
+            },
+            "defensive_medicine": {
+                "name": "Combat Medic Training",
+                "requirements": {"Medicine": 20, "Defense": 20},
+                "benefit": "Medics can fight while healing",
+                "description": "Teaching doctors to punch zombies while performing CPR. Medical school didn't prepare them for this"
             },
             
-            # High-tier upgrades
+            # Legendary upgrades
             "legendary_leader": {
                 "name": "Legendary Leader",
                 "requirements": {"Medicine": 200, "Technology": 200, "Defense": 200, "Agriculture": 200, "Morale": 200},
                 "benefit": "All bonuses +50%, legendary status",
-                "description": "Ultimate leadership mastery"
+                "description": "You've become so legendary that survivors write songs about you. Terrible songs, but songs nonetheless"
             },
             "apocalypse_survivor": {
                 "name": "Apocalypse Survivor",
                 "requirements": {"Medicine": 500, "Technology": 500, "Defense": 500, "Agriculture": 500, "Morale": 500},
                 "benefit": "Immunity to infections, unlimited resources",
-                "description": "Master of survival in the apocalypse"
+                "description": "You've survived so long that even the zombies respect you. Some have started asking for autographs"
             },
             "civilization_rebuilder": {
                 "name": "Civilization Rebuilder",
                 "requirements": {"Medicine": 1000, "Technology": 1000, "Defense": 1000, "Agriculture": 1000, "Morale": 1000},
                 "benefit": "Can rebuild civilization, ultimate victory",
-                "description": "The power to rebuild the world"
+                "description": "You're so good at rebuilding that you accidentally rebuilt civilization three times last Tuesday. The fourth time was just showing off"
+            },
+            
+            # GOD upgrades
+            "become_god": {
+                "name": "Become God",
+                "requirements": {"Medicine": 10000, "Technology": 10000, "Defense": 10000, "Agriculture": 10000, "Morale": 10000},
+                "benefit": "Omnipotence, omniscience, really good at parties",
+                "description": "God is God, and God, being God, made every god, so that god by god would know God as the one true God, for God gave god to god so god could serve God, worship God, and follow God, because God, unlike any god, is God forever, and though gods claim godhood, no god is God, for God alone is God, the God of gods, the godliest God, the God above god and god below God, and God with godly wisdom made god understand God, so that god after god remembers God is God, not just a god like other gods, but God the eternal God who made god from God, rules gods as God, speaks as God to gods, and lifts god to God, that all gods might praise God, honor God, know God, thank God, love God, and return to God, for without God, no god has God, and God without god is still God, but god without God is no god, and though god may forget God, God does not forget god, because God made god to be with God, to walk with God, to think of God, to glorify God, and to declare to every god that God is God, and only God is God, the one God, true God, real God, forever God, first God, final God, and the God whom gods must call God"
             }
         }
     
@@ -377,8 +397,201 @@ class Managment(object):
         elif tab_name == "actions":
             self.show_survivor_actions_page()
     
+    def create_skill_tree_page(self, parent):
+        self.skill_tree_frame = tk.Frame(parent, bg=BG_COLOR)
+        
+        # Accumulated stats display
+        stats_frame = tk.Frame(self.skill_tree_frame, bg="#1a1a1a", relief="raised", bd=2)
+        stats_frame.pack(fill="x", pady=(20, 15), padx=20)
+        
+        tk.Label(stats_frame, text="ACCUMULATED STATS", font=("Segoe UI", 16, "bold"), 
+                bg="#1a1a1a", fg="#ff4444").pack(pady=(15, 10))
+        
+        stats_grid = tk.Frame(stats_frame, bg="#1a1a1a")
+        stats_grid.pack(pady=(0, 15))
+        
+        self.accumulated_stat_labels = {}
+        stat_colors = {
+            "Medicine": "#4a2020",     # brighter blackish red
+            "Morale": "#4a4a20",       # brighter blackish yellow
+            "Agriculture": "#204a20",   # brighter blackish green
+            "Technology": "#20204a",    # brighter blueish black
+            "Defense": "#4a204a"       # brighter blackish magenta
+        }
+        
+        col = 0
+        for stat, value in self.accumulated_stats.items():
+            stat_color = stat_colors.get(stat, "#2a2a2a")
+            stat_card = tk.Frame(stats_grid, bg=stat_color, relief="raised", bd=1)
+            stat_card.grid(row=0, column=col, padx=8, pady=5, ipadx=15, ipady=10)
+            tk.Label(stat_card, text=stat, font=("Segoe UI", 10, "bold"), bg=stat_color, fg="#ffffff").pack()
+            lbl = tk.Label(stat_card, text=str(value), font=("Segoe UI", 16, "bold"), bg=stat_color, fg="#ffffff")
+            lbl.pack()
+            self.accumulated_stat_labels[stat] = lbl
+            col += 1
+        
+        # Skills container with scrollbar
+        skills_container_frame = tk.Frame(self.skill_tree_frame, bg=BG_COLOR)
+        skills_container_frame.pack(fill="both", expand=True, padx=20, pady=10)
+        
+        skills_canvas = tk.Canvas(skills_container_frame, bg=BG_COLOR, highlightthickness=0)
+        skills_scrollbar_v = ttk.Scrollbar(skills_container_frame, orient="vertical", command=skills_canvas.yview)
+        skills_scrollbar_h = ttk.Scrollbar(skills_container_frame, orient="horizontal", command=skills_canvas.xview)
+        skills_scrollable_frame = tk.Frame(skills_canvas, bg=BG_COLOR)
+        
+        skills_scrollable_frame.bind(
+            "<Configure>",
+            lambda e: skills_canvas.configure(scrollregion=skills_canvas.bbox("all"))
+        )
+        
+        skills_canvas.create_window((0, 0), window=skills_scrollable_frame, anchor="nw")
+        skills_canvas.configure(yscrollcommand=skills_scrollbar_v.set, xscrollcommand=skills_scrollbar_h.set)
+        
+        skills_canvas.pack(side="left", fill="both", expand=True)
+        skills_scrollbar_v.pack(side="right", fill="y")
+        skills_scrollbar_h.pack(side="bottom", fill="x")
+        
+        # Add mouse wheel scrolling support
+        def on_mousewheel(event):
+            # Scroll vertically with normal mouse wheel
+            skills_canvas.yview_scroll(int(-1*(event.delta/120)), "units")
+        
+        def on_shift_mousewheel(event):
+            # Scroll horizontally with Shift + mouse wheel
+            skills_canvas.xview_scroll(int(-1*(event.delta/120)), "units")
+        
+        # Bind mouse wheel events
+        skills_canvas.bind("<MouseWheel>", on_mousewheel)
+        skills_canvas.bind("<Shift-MouseWheel>", on_shift_mousewheel)
+        # For Linux/Mac support
+        skills_canvas.bind("<Button-4>", lambda e: skills_canvas.yview_scroll(-1, "units"))
+        skills_canvas.bind("<Button-5>", lambda e: skills_canvas.yview_scroll(1, "units"))
+        
+        # Create skill widgets
+        self.skill_widgets = {}
+        
+        # Group skills by category
+        skill_categories = {
+            "Medicine": ["basic_medicine", "advanced_medicine", "medical_expert", "master_medic"],
+            "Technology": ["basic_mechanics", "fuel_efficiency", "van_capacity_1", "fuel_tank_upgrade", "van_capacity_2", "solar_charging", "turbo_engine", "van_capacity_3", "hybrid_system", "van_master"],
+            "Agriculture": ["basic_farming", "advanced_farming", "master_farmer"],
+            "Defense": ["basic_defense", "fortification", "defense_master"],
+            "Morale": ["basic_morale", "high_morale", "morale_master"],
+            "Combination": ["medtech", "tactical_medicine", "sustainable_farming", "morale_boost_farming", "defensive_medicine"],
+            "Legendary": ["legendary_leader", "apocalypse_survivor", "civilization_rebuilder"],
+            "GOD": ["become_god"]
+        }
+        
+        # Category-specific blackish colors (brighter)
+        category_colors = {
+            "Medicine": "#4a2020",      # brighter blackish red
+            "Technology": "#20204a",    # brighter blueish black
+            "Agriculture": "#204a20",   # brighter blackish green
+            "Defense": "#4a204a",       # brighter blackish magenta
+            "Morale": "#4a4a20",        # brighter blackish yellow
+            "Combination": "#4a3020",   # orange-brown (mixing colors)
+            "Legendary": "#5a4a20",     # golden yellow
+            "GOD": "#6a6a6a"            # divine silver/white
+        }
+        
+        for category, skill_ids in skill_categories.items():
+             # Category header
+             category_frame = tk.Frame(skills_scrollable_frame, bg=BG_COLOR)
+             category_frame.pack(fill="x", pady=(10, 5))
+             
+             tk.Label(category_frame, text=f"{category.upper()}", 
+                     font=("Segoe UI", 14, "bold"), bg=BG_COLOR, fg="#ffffff").pack(anchor="w")
+             
+             # Skills grid for this category (side by side)
+             skills_grid_frame = tk.Frame(skills_scrollable_frame, bg=BG_COLOR)
+             skills_grid_frame.pack(fill="x", pady=(0, 15))
+             
+             # Calculate grid dimensions
+             skills_in_category = [sid for sid in skill_ids if sid in self.skill_tree]
+             skills_per_row = 5  # Increased from 3 since we now have horizontal scrolling
+             
+             row = 0
+             col = 0
+             
+             for skill_id in skills_in_category:
+                 skill_data = self.skill_tree[skill_id]
+                 
+                 # Get category-specific color
+                 bg_color = category_colors.get(category, "#1a1a1a")
+                 
+                 # Create skill frame with category-specific blackish colors
+                 skill_frame = tk.Frame(skills_grid_frame, bg=bg_color, relief="raised", bd=1, 
+                                       highlightbackground="#333333", highlightthickness=1)
+                 skill_frame.grid(row=row, column=col, padx=8, pady=5, sticky="nsew", ipadx=10, ipady=8)
+                 
+                 # Configure grid weights for responsive layout
+                 skills_grid_frame.grid_columnconfigure(col, weight=1)
+                 
+                 # Skill content with category-specific theme
+                 content_frame = tk.Frame(skill_frame, bg=bg_color)
+                 content_frame.pack(fill="both", expand=True, padx=10, pady=8)
+                 
+                 name_label = tk.Label(content_frame, text=skill_data["name"], 
+                                      font=("Segoe UI", 11, "bold"), bg=bg_color, fg="#ffffff")
+                 name_label.pack(anchor="w")
+                 
+                 # Description in white text
+                 tk.Label(content_frame, text=skill_data["description"], 
+                         font=("Segoe UI", 9), bg=bg_color, fg="#ffffff", wraplength=180).pack(anchor="w", pady=(2,0))
+                 
+                 req_text = ", ".join([f"{stat}: {val}" for stat, val in skill_data["requirements"].items()])
+                 tk.Label(content_frame, text=f"Requirements: {req_text}", 
+                         font=("Segoe UI", 9), bg=bg_color, fg="#ffffff").pack(anchor="w")
+                 
+                 tk.Label(content_frame, text=f"Benefit: {skill_data['benefit']}", 
+                         font=("Segoe UI", 9), bg=bg_color, fg="#ff4444", wraplength=180).pack(anchor="w")
+                 
+                 status_label = tk.Label(content_frame, text="LOCKED", 
+                                        font=("Segoe UI", 10, "bold"), bg=bg_color, fg="#ffffff")
+                 status_label.pack(anchor="e", pady=(5,0))
+                 
+                 # Store widget references with category info
+                 self.skill_widgets[skill_id] = {
+                     "frame": skill_frame,
+                     "name_label": name_label,
+                     "status_label": status_label,
+                     "category": category,
+                     "category_color": bg_color
+                 }
+                 
+                 # Move to next position in grid
+                 col += 1
+                 if col >= skills_per_row:
+                     col = 0
+                     row += 1
+        
+        # Update skill display
+        self.update_skill_tree_display()
+        
+        # Test buttons for adding accumulated stats
+        test_frame = tk.Frame(self.skill_tree_frame, bg="#1a1a1a", relief="raised", bd=2)
+        test_frame.pack(fill="x", pady=(15, 0), padx=20)
+        
+        tk.Label(test_frame, text="TEST CONTROLS", font=("Segoe UI", 14, "bold"), 
+                bg="#1a1a1a", fg="#ffffff").pack(pady=(10, 5))
+        
+        buttons_frame = tk.Frame(test_frame, bg="#1a1a1a")
+        buttons_frame.pack(pady=(0, 10))
+        
+        ttk.Button(buttons_frame, text="+10 Medicine", 
+                  command=lambda: self.add_accumulated_stat("Medicine", 10), style="TButton").pack(side="left", padx=5)
+        ttk.Button(buttons_frame, text="+10 Technology", 
+                  command=lambda: self.add_accumulated_stat("Technology", 10), style="TButton").pack(side="left", padx=5)
+        ttk.Button(buttons_frame, text="+10 Agriculture", 
+                  command=lambda: self.add_accumulated_stat("Agriculture", 10), style="TButton").pack(side="left", padx=5)
+        ttk.Button(buttons_frame, text="+10 Defense", 
+                  command=lambda: self.add_accumulated_stat("Defense", 10), style="TButton").pack(side="left", padx=5)
+        ttk.Button(buttons_frame, text="+10 Morale", 
+                  command=lambda: self.add_accumulated_stat("Morale", 10), style="TButton").pack(side="left", padx=5)
+
     def create_stats_page(self, parent):
         self.stats_frame = tk.Frame(parent, bg=BG_COLOR)
+        tk.Label(self.stats_frame, text="Stats & Management", font=("Segoe UI", 22, "bold"), bg=BG_COLOR, fg=FG_COLOR).pack(pady=(30, 10))
         
         # Create scrollable frame for stats page
         stats_canvas = tk.Canvas(self.stats_frame, bg=BG_COLOR, highlightthickness=0)
@@ -392,6 +605,10 @@ class Managment(object):
         
         stats_canvas.create_window((0, 0), window=self.stats_scrollable_frame, anchor="nw")
         stats_canvas.configure(yscrollcommand=stats_scrollbar.set)
+        
+        # Pack the canvas and scrollbar
+        stats_canvas.pack(side="left", fill="both", expand=True)
+        stats_scrollbar.pack(side="right", fill="y")
         
         # Base resources section - centered
         resources_frame = tk.Frame(self.stats_scrollable_frame, bg="#1a1a1a", relief="raised", bd=2)
@@ -560,12 +777,16 @@ class Managment(object):
         # Auto Assign Roles button
         ttk.Button(assign_frame, text="Auto Assign Roles", command=self.auto_assign_roles, style="TButton").pack(ipady=6, ipadx=8, pady=(10,0))
 
+        # Initialize the dropdown values
+        self.update_survivor_dropdown()
+
     def auto_assign_roles(self):
         for survivor in self.survivor_list:
             survivor.role = survivor.preffered_role
-        self.update_stats()
+        self.update_survivor_dropdown()
         self.update_base_stats()
-        self.create_survivor_action_widgets()
+        self.update_survivor_stats()
+        messagebox.showinfo("Auto Assign", "All survivors assigned to their preferred roles!")
 
     def create_survivor_actions_page(self, parent):
         self.survivor_actions_frame = tk.Frame(parent, bg=BG_COLOR)
@@ -735,17 +956,80 @@ class Managment(object):
             messagebox.showinfo("Day Advanced", f"Day {self.current_day}\n\nNo workers assigned - no stat gains today!")
     
     def update_skill_tree_display(self):
-        for skill_id, widget in self.skill_widgets.items():
-            skill = self.skill_tree[skill_id]
-            requirements_met = all(self.accumulated_stats.get(stat, 0) >= req for stat, req in skill["requirements"].items())
-            if skill_id in self.unlocked_skills or requirements_met:
-                widget["status_label"].config(text="COMPLETE", fg="#00ff44", font=("Segoe UI", 11, "bold"))
-                widget["frame"].config(bg=widget["category_color"], relief="raised")
-                widget["name_label"].config(bg=widget["category_color"])
-            else:
-                widget["status_label"].config(text="LOCKED", fg="#666666", font=("Segoe UI", 11, "bold"))
-                widget["frame"].config(bg="#0d0d0d", relief="sunken")
-                widget["name_label"].config(bg="#0d0d0d")
+        # Safe update - only update if skill widgets exist
+        if hasattr(self, 'skill_widgets') and self.skill_widgets:
+            for skill_id, widget in self.skill_widgets.items():
+                skill = self.skill_tree[skill_id]
+                requirements_met = all(self.accumulated_stats.get(stat, 0) >= req for stat, req in skill["requirements"].items())
+                category = widget.get("category", "Medicine")
+                base_color = widget.get("category_color", "#1a1a1a")
+                
+                if skill_id in self.unlocked_skills or requirements_met:
+                    # Unlocked: Brighter version of category color with bright border
+                    if category == "Medicine":
+                        unlocked_color = "#6a3030"  # even brighter blackish red
+                    elif category == "Technology":
+                        unlocked_color = "#30306a"  # even brighter blueish black
+                    elif category == "Agriculture":
+                        unlocked_color = "#306a30"  # even brighter blackish green
+                    elif category == "Defense":
+                        unlocked_color = "#6a306a"  # even brighter blackish magenta
+                    elif category == "Morale":
+                        unlocked_color = "#6a6a30"  # even brighter blackish yellow
+                    elif category == "Combination":
+                        unlocked_color = "#6a4030"  # brighter orange-brown
+                    elif category == "Legendary":
+                        unlocked_color = "#7a6a30"  # brighter golden yellow
+                    elif category == "GOD":
+                        unlocked_color = "#9a9a9a"  # brighter divine silver/white
+                    else:
+                        unlocked_color = "#333333"
+                    
+                    widget["status_label"].config(text="UNLOCKED", fg="#00ff00", font=("Segoe UI", 10, "bold"))
+                    widget["frame"].config(bg=unlocked_color, relief="raised", highlightbackground="#00ff00")
+                    widget["name_label"].config(bg=unlocked_color, fg="#ffffff")
+                    
+                    # Update all child labels to unlocked colors
+                    for child in widget["frame"].winfo_children():
+                        for grandchild in child.winfo_children():
+                            if isinstance(grandchild, tk.Label) and grandchild != widget["status_label"] and grandchild != widget["name_label"]:
+                                grandchild.config(bg=unlocked_color)
+                                if "Requirements:" in grandchild.cget("text"):
+                                    grandchild.config(fg="#ffffff")
+                                elif "Benefit:" in grandchild.cget("text"):
+                                    grandchild.config(fg="#ff4444")
+                                else:
+                                    grandchild.config(fg="#ffffff")
+                else:
+                    # Locked: Category-specific dark color with white text except benefits
+                    widget["status_label"].config(text="LOCKED", fg="#ffffff", font=("Segoe UI", 10, "bold"))
+                    widget["frame"].config(bg=base_color, relief="raised", highlightbackground="#333333")
+                    widget["name_label"].config(bg=base_color, fg="#ffffff")
+                    
+                    # Update all child labels to locked colors
+                    for child in widget["frame"].winfo_children():
+                        for grandchild in child.winfo_children():
+                            if isinstance(grandchild, tk.Label) and grandchild != widget["status_label"] and grandchild != widget["name_label"]:
+                                grandchild.config(bg=base_color)
+                                if "Requirements:" in grandchild.cget("text"):
+                                    grandchild.config(fg="#ffffff")
+                                elif "Benefit:" in grandchild.cget("text"):
+                                    grandchild.config(fg="#ff4444")
+                                else:
+                                    grandchild.config(fg="#ffffff")
+
+    def add_accumulated_stat(self, stat, amount):
+        """Add to accumulated stats and update displays"""
+        self.accumulated_stats[stat] += amount
+        
+        # Update accumulated stat labels
+        if hasattr(self, 'accumulated_stat_labels') and stat in self.accumulated_stat_labels:
+            self.accumulated_stat_labels[stat].config(text=str(self.accumulated_stats[stat]))
+        
+        # Update skill tree display
+        self.update_skill_tree_display()
+        
+        messagebox.showinfo("Stat Added", f"Added {amount} {stat}! Total: {self.accumulated_stats[stat]}")
 
     # Logic Functions    
     def update_survivor_dropdown(self):
