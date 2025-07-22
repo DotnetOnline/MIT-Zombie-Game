@@ -8,6 +8,7 @@ from ui_elements.game_viewer import GameViewer
 from ui_elements.machine_menu import MachineMenu
 from os.path import join
 from config import BG_COLOR, FG_COLOR
+from ui_elements.colony_stats import ColonyStats
 
 class UI(object):
     def __init__(self, data_parser, scorekeeper, data_fp, suggest, log):
@@ -72,6 +73,9 @@ class UI(object):
         init_m = -1 * (scorekeeper.remaining_time % 60)
         self.clock = Clock(self.root, w, h, init_h, init_m)
 
+        # Display colony stats
+        self.colony_stats = ColonyStats(self.root, w, h)
+
         # Display ambulance capacity
         self.capacity_meter = CapacityMeter(self.root, w, h, capacity)
 
@@ -83,6 +87,10 @@ class UI(object):
         self.clock.update_time(h, m)
 
         self.capacity_meter.update_fill(scorekeeper.get_current_capacity())
+        
+        # This is a placeholder for the actual stats
+        dummy_stats = [0.8, 0.5, 0.9, 0.7, 0.6]
+        self.colony_stats.update_stats(dummy_stats)
 
     def on_resize(self, event):
         w, h = 0.6 * self.root.winfo_width(), 0.7 * self.root.winfo_height()

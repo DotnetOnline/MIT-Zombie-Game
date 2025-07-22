@@ -8,7 +8,7 @@ from config import BORDER_COLOR
 class GameViewer(object):
     def __init__(self, root, w, h, data_fp, humanoid):
         self.canvas = tk.Canvas(root, width=math.floor(0.5 * w), height=math.floor(0.75 * h), bg=BORDER_COLOR, highlightbackground=BORDER_COLOR, bd=2)
-        self.canvas.place(x=300, y=100)
+        self.canvas.place(x=20, y=20)
         self.canvas.update()
 
         self.photo = None
@@ -23,14 +23,15 @@ class GameViewer(object):
         self.canvas.create_image(0, 0, anchor=tk.NW, image=self.photo, tags='photo')
 
     def display_score(self, score):
-        tk.Label(self.canvas, text="FINAL SCORE", font=("Arial", 30)).pack(anchor=tk.NW)
-        tk.Label(self.canvas, text="Killed {}".format(score["killed"]), font=("Arial", 15)).pack(anchor=tk.NW)
-        tk.Label(self.canvas, text="Saved {}".format(score["saved"]), font=("Arial", 15)).pack(anchor=tk.NW)
+        self.delete_photo()
+        self.canvas.create_text(10, 10, anchor=tk.NW, text="FINAL SCORE", font=("Arial", 30), fill="white")
+        self.canvas.create_text(10, 50, anchor=tk.NW, text=f"Killed {score['killed']}", font=("Arial", 15), fill="white")
+        self.canvas.create_text(10, 75, anchor=tk.NW, text=f"Saved {score['saved']}", font=("Arial", 15), fill="white")
 
 
 def display_photo(img_path, w, h):
     img = Image.open(img_path)
-    resized = img.resize((w, h), Image.LANCZOS)
+    resized = img.resize((w, h), Image.Resampling.LANCZOS)
 
     tk_img = ImageTk.PhotoImage(resized)
     return tk_img

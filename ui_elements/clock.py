@@ -8,12 +8,12 @@ from config import BG_COLOR, FG_COLOR, BORDER_COLOR
 class Clock(object):
     def __init__(self, root, w, h, init_h, init_m):
         self.canvas = tk.Canvas(root, width=math.floor(0.2 * w), height=math.floor(0.3 * h), bg=BG_COLOR, bd=2, highlightbackground=BORDER_COLOR)
-        self.canvas.place(x=math.floor(0.75 * w), y=100) # Adjusted y coordinate to align with other elements
+        self.canvas.place(x=math.floor(0.6 * w) + 40, y=20)
         self.sticks = None
         self.image = None
         self.x_offset = 5
         self.x = math.floor(0.2 * w) / 2 + self.x_offset # Center Point x
-        self.y = 150  # Center Point
+        self.y = math.floor(0.3*h) / 2  # Center Point
         self.length = [30, 55]  # Stick Length
         self.width = [3, 6]
         self.fill = ['red', 'midnight blue']
@@ -22,7 +22,7 @@ class Clock(object):
         self.update_time(init_h, init_m)
 
     def render(self):
-        tk.Label(self.canvas, text="Remaining time", font=("Arial", 15), bg=BG_COLOR, fg=FG_COLOR).place(x=self.x/2 - 9 + self.x_offset, y=30)
+        tk.Label(self.canvas, text="Remaining time", font=("Arial", 15), bg=BG_COLOR, fg=FG_COLOR).place(x=self.x/2 - 9 + self.x_offset, y=10)
         self.generate_bg()
         self.generate_clock_hands()
         return
