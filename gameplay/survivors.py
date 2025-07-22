@@ -1,7 +1,7 @@
-from role_stats import generate_stats
+from gameplay.role_stats import generate_stats
 from random import choice
 class Survivor():
-    def __init__(self, role, medicine, morale, agriculture, technology, defense):
+    def __init__(self,name, role, medicine, morale, agriculture, technology, defense):
         
         self.role = role
         self.medicine = medicine
@@ -9,7 +9,7 @@ class Survivor():
         self.agriculture = agriculture
         self.technology = technology
         self.defense = defense
-        self.name = choice(["John Doe", "Jane Doe", "Foo Bar", "Charles Babbage"]) # TODO: replace with actual name function
+        self.name = name
 
 survivor_list = []
 

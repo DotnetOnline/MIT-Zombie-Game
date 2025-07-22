@@ -24,7 +24,7 @@ class UI(object):
         self.main_frame = tk.Frame(self.root, bg=BG_COLOR)
         self.main_frame.pack(fill="both", expand=True)
         self.management_frame = tk.Frame(self.root, bg=BG_COLOR)
-        self.managment = Managment(self.management_frame, self.show_main)
+        self.managment = Managment(self.root, self.main_frame, self.management_frame, self.show_main)
 
         self.humanoid = data_parser.get_random()
         
