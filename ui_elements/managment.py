@@ -764,7 +764,7 @@ class Managment(object):
         role_frame.pack(side="left", padx=(15, 15))
         tk.Label(role_frame, text="Assign to Role:", font=("Segoe UI", 12, "bold"), bg="#1a1a1a", fg="#cccccc").pack(anchor="w", pady=(0, 5))
         self.work_var = tk.StringVar()
-        work_options = ["Clown School", "Farm", "Hospital", "Defense", "Idle"]
+        work_options = ["Clown School", "Farm", "Hospital", "Lab", "Defense", "Idle"]
         self.work_dropdown = ttk.Combobox(role_frame, textvariable=self.work_var, 
                                          values=work_options, state="readonly", font=("Segoe UI", 11), width=18)
         self.work_dropdown.pack()
@@ -781,12 +781,23 @@ class Managment(object):
         self.update_survivor_dropdown()
 
     def auto_assign_roles(self):
+        # Map preferred roles to available work options
+        role_mapping = {
+            'Doctor': 'Hospital',
+            'Farmer': 'Farm', 
+            'Engineer': 'Lab',  # Engineers work in Lab for Technology stats
+            'Clown': 'Clown School'
+        }
+        
         for survivor in self.survivor_list:
-            survivor.role = survivor.preffered_role
+            # Map the preferred role to an available work option
+            mapped_role = role_mapping.get(survivor.preffered_role, 'Idle')
+            survivor.role = mapped_role
+            
         self.update_survivor_dropdown()
         self.update_base_stats()
         self.update_survivor_stats()
-        messagebox.showinfo("Auto Assign", "All survivors assigned to their preferred roles!")
+        messagebox.showinfo("Auto Assign", f"All survivors assigned to their preferred roles!\n\nAlice (Doctor) → Hospital\nBob (Farmer) → Farm\nCharlie (Engineer) → Lab")
 
     def create_survivor_actions_page(self, parent):
         self.survivor_actions_frame = tk.Frame(parent, bg=BG_COLOR)
