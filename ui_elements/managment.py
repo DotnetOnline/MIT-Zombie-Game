@@ -2,6 +2,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from config import BG_COLOR, FG_COLOR
 from gameplay.survivors import Survivor
+import re
 
 class Managment(object):
     def __init__(self, root, main_frame, management_frame, show_main_callback):
@@ -10,9 +11,9 @@ class Managment(object):
         self.management_frame = management_frame
         self.show_main_callback = show_main_callback
         self.survivor_list = [
-            Survivor("Alice", "Idle", 8, 7, 3, 6, 4),
-            Survivor("Bob", "Idle", 4, 5, 9, 2, 3),
-            Survivor("Charlie", "Idle", 5, 6, 4, 9, 5),
+            Survivor("Alice", 'Doctor',"Idle", 8, 7, 3, 6, 4),
+            Survivor("Bob", 'Farmer', "Idle", 4, 5, 9, 2, 3),
+            Survivor("Charlie",'Engineer', "Idle", 5, 6, 4, 9, 5),
         ]
 
         # Style
@@ -27,7 +28,7 @@ class Managment(object):
 
         tk.Label(container, text="Survivor Management", font=("Segoe UI", 26, "bold"), bg=BG_COLOR, fg=FG_COLOR).pack(pady=(0, 30))
 
-        # --- Base Stats ---
+        # Base Stats    
         base_stats_frame = tk.LabelFrame(container, text="Base Stats", font=("Segoe UI", 15, "bold"), bg=BG_COLOR, fg=FG_COLOR, bd=3, relief="ridge", labelanchor="n")
         base_stats_frame.pack(pady=(0, 25), fill="x", padx=10)
         self.base_stat_labels = {}
@@ -37,7 +38,7 @@ class Managment(object):
             lbl.grid(row=i, column=1, sticky="e", padx=10, pady=4)
             self.base_stat_labels[label] = lbl
 
-        # --- Dropdown + Assignment ---
+        # Dropdown + Assignment    
         selection_frame = tk.Frame(container, bg=BG_COLOR)
         selection_frame.pack(pady=10, fill="x")
 
@@ -55,7 +56,7 @@ class Managment(object):
 
         ttk.Button(selection_frame, text="Assign Work", command=self.assign_work).grid(row=2, column=0, columnspan=2, pady=10, sticky="ew")
 
-        # --- Survivor Stats ---
+        # Survivor Stats    
         stats_frame = tk.LabelFrame(container, text="Survivor Stats", font=("Segoe UI", 15, "bold"), bg=BG_COLOR, fg=FG_COLOR, bd=2, relief="groove", labelanchor="n")
         stats_frame.pack(pady=(0, 20), fill="x", padx=10)
         self.stat_labels = {}
@@ -67,9 +68,10 @@ class Managment(object):
 
         ttk.Button(container, text="Back to Main", command=self.show_main_callback).pack(pady=(30, 0), anchor="center")
 
-    # --- Logic Functions ---
+    # Logic Functions    
     def update_survivor_dropdown(self):
-        self.survivor_names = [f"{s.name} - {s.role}" for s in self.survivor_list]
+        # Show: Name (PreferredRole) - CurrentRole
+        self.survivor_names = [f"{s.name} ({s.preffered_role}) - {s.role}" for s in self.survivor_list]
 
     def assign_work(self):
         selected_survivor = self.survivor_var.get()
@@ -77,16 +79,21 @@ class Managment(object):
         if not selected_survivor or not selected_work:
             messagebox.showwarning("Missing Selection", "Please select both a survivor and a work assignment.")
             return
-        name = selected_survivor.split(" - ")[0]
+        # Parse name and preferred role from dropdown string
+        match = re.match(r"(.+?) \((.+?)\) - (.+)", selected_survivor)
+        if not match:
+            messagebox.showerror("Error", "Could not parse survivor selection.")
+            return
+        name, preffered_role, _ = match.groups()
         for s in self.survivor_list:
-            if s.name == name:
+            if s.name == name and s.preffered_role == preffered_role:
                 s.role = selected_work
                 break
         self.update_survivor_dropdown()
         self.survivor_dropdown.config(values=self.survivor_names)
         self.update_stats()
         self.update_base_stats()
-        messagebox.showinfo("Assignment", f"Assigned {name} to {selected_work}")
+        messagebox.showinfo("Assignment", f"Assigned {name} ({preffered_role}) to {selected_work}")
 
     def get_survivor_stats(self):
         return {
@@ -116,3 +123,20 @@ class Managment(object):
         for label, value in self.get_base_stats().items():
             if label in self.base_stat_labels:
                 self.base_stat_labels[label].config(text=str(value))
+    def get_preffered_roles_by_idle_survivors(self):
+        return {s.name: s. preffered_role for s in self.survivor_list if s.role == "Idle"}
+
+    def get_preffered_roles_by_farm_survivors(self):
+        return {s.name: s. preffered_role for s in self.survivor_list if s.role == "Farm"}
+
+    def get_preffered_roles_by_hospital_survivors(self):
+        return {s.name: s. preffered_role for s in self.survivor_list if s.role == "Hospital"}
+
+    def get_preffered_roles_by_defense_survivors(self):
+        return {s.name: s. preffered_role for s in self.survivor_list if s.role == "Defense"}
+
+    def get_preffered_roles_by_clown_school_survivors(self):
+        return {s.name: s. preffered_role for s in self.survivor_list if s.role == "Clown School"}
+
+    def get_preffered_roles_by_lab_survivors(self):
+        return {s.name: s. preffered_role for s in self.survivor_list if s.role == "Lab"}
