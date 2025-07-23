@@ -5,6 +5,7 @@ FG_COLOR = "#FFFFFF" # changes "foreground" (text) color
 BORDER_COLOR = "#FF0000" # changes border color
 LOGO_COLOR = "white" # changes logo color
 
+DAYS = 7 # changes total number of days
 
 
 
