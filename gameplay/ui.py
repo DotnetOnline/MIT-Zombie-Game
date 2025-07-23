@@ -52,7 +52,8 @@ class UI(object):
                                               data_fp,
                                               data_parser,
                                               scorekeeper)], {'fg': FG_COLOR, 'bg': BUTTON_BG_COLOR}),
-                        ("Return to Base", self.show_management, {'fg': FG_COLOR, 'bg': BUTTON_BG_COLOR})]
+                        ("Return to Base", lambda: [scorekeeper.scram(self.humanoid),
+                                          self.show_management()], {'fg': FG_COLOR, 'bg': BUTTON_BG_COLOR})]
         self.button_menu = ButtonMenu(self.main_frame, user_buttons)
 
         if suggest:

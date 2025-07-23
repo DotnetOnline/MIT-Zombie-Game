@@ -1,4 +1,4 @@
-Class,Injured,Occupation,IconPath,Filename
+Class,Injured,Role,IconPath,Filename
 "Human","False","fireman","DataFolder/icons/icon_00000.png","DataFolder/recruitment/test_00000.png"
 "Human","False","boxer","DataFolder/icons/icon_00001.png","DataFolder/recruitment/test_00001.png"
 "Human","False","officer","DataFolder/icons/icon_00002.png","DataFolder/recruitment/test_00002.png"

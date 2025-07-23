@@ -10,8 +10,6 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import numpy as np
 from PIL import Image, ImageTk
 import os
-from skill_benefits import apply_skill_benefit
-from gameplay.scorekeeper import GameState
 import numpy as np
 import matplotlib.pyplot as plt
 from PIL import Image, ImageTk
@@ -19,7 +17,7 @@ import io
 import json
 
 # Load rolestats.json
-ROLES_PATH = os.path.join('data', 'rolestats.json')
+ROLES_PATH = os.path.join('data', 'roledata.json')
 with open(ROLES_PATH) as f:
     ROLE_STATS = json.load(f)
 
@@ -58,8 +56,6 @@ class Managment(object):
         
         # Initialize UI
         self.create_ui()
-        
-        self.game_state = GameState()
 
     def create_skill_tree(self):
         """Define the skill tree with requirements and benefits"""
@@ -676,7 +672,7 @@ class Managment(object):
             extra_grid.grid_columnconfigure(i, weight=1)
 
         # Survivor count
-        survivor_count = len(self.survivor_list)
+        survivor_count = len(survivor_list)
         survivor_card = tk.Frame(extra_grid, bg="#1a2e2e", relief="raised", bd=1, width=180, height=80)
         survivor_card.grid(row=0, column=0, padx=12, pady=8, ipadx=10, ipady=10, sticky="nsew")
         survivor_card.pack_propagate(False)
@@ -706,7 +702,7 @@ class Managment(object):
         roster_frame = tk.Frame(main_container, bg="#181818", relief="ridge", bd=2)
         roster_frame.pack(fill="x", pady=(0, 20))
         tk.Label(roster_frame, text="Survivor Roster", font=("Segoe UI", 16, "bold"), bg="#181818", fg="#ffffff").pack(pady=(10, 5))
-        for survivor in self.survivor_list:
+        for survivor in survivor_list:
             info = f"{survivor.name}  |  {getattr(survivor, 'profession', 'Unknown')}  |  Role: {survivor.role}"
             tk.Label(roster_frame, text=info, font=("Segoe UI", 12), bg="#181818", fg="#e0e0e0", anchor="w").pack(fill="x", padx=20, pady=2)
 
@@ -769,7 +765,7 @@ class Managment(object):
             'Repairman': 'Lab',  # Technology focus
             'Boxer': 'Defense'  # Defense focus
         }
-        for survivor in self.survivor_list:
+        for survivor in survivor_list:
             # Use profession attribute to determine job assignment
             if hasattr(survivor, 'profession') and survivor.profession in profession_to_job:
                 survivor.role = profession_to_job[survivor.profession]
@@ -930,12 +926,12 @@ class Managment(object):
             messagebox.showwarning("Not Enough Food", "You need at least 10 food to feed a survivor!")
     
     def feed_all_survivors(self):
-        total_cost = len(self.survivor_list) * 10
+        total_cost = len(survivor_list) * 10
         if self.total_food_storage >= total_cost:
             self.total_food_storage -= total_cost
             self.food_label.config(text=str(self.total_food_storage))
             fed_count = 0
-            for survivor in self.survivor_list:
+            for survivor in survivor_list:
                 survivor.morale += 2
                 if survivor.morale > 20:  # Cap at reasonable level
                     survivor.morale = 20
@@ -961,7 +957,7 @@ class Managment(object):
             'Boxer': 'Defense'  # Defense focus
         }
         assigned_count = 0
-        for survivor in self.survivor_list:
+        for survivor in survivor_list:
             if survivor.role == "Idle":
                 # First check if we can restore their profession-based job
                 # (This assumes they had a profession before being set to Idle)
@@ -1187,7 +1183,7 @@ class Managment(object):
     # Logic Functions    
     def update_survivor_dropdown(self):
         # Show: Name (Profession) - CurrentJob
-        self.survivor_names = [f"{s.name} ({getattr(s, 'profession', 'Unknown')}) - {s.role}" for s in self.survivor_list]
+        self.survivor_names = [f"{s.name} ({getattr(s, 'profession', 'Unknown')}) - {s.role}" for s in survivor_list]
         if hasattr(self, 'survivor_dropdown') and self.survivor_dropdown:
             self.survivor_dropdown.config(values=self.survivor_names)
             if self.survivor_names:
@@ -1246,22 +1242,22 @@ class Managment(object):
         self.draw_base_radar_chart()
         self.update_skill_tree_display()
     def get_preffered_roles_by_idle_survivors(self):
-        return {s.name: s. role for s in self.survivor_list if s.role == "Idle"}
+        return {s.name: s. role for s in survivor_list if s.role == "Idle"}
 
     def get_preffered_roles_by_farm_survivors(self):
-        return {s.name: s. role for s in self.survivor_list if s.role == "Farm"}
+        return {s.name: s. role for s in survivor_list if s.role == "Farm"}
 
     def get_preffered_roles_by_hospital_survivors(self):
-        return {s.name: s. role for s in self.survivor_list if s.role == "Hospital"}
+        return {s.name: s. role for s in survivor_list if s.role == "Hospital"}
 
     def get_preffered_roles_by_defense_survivors(self):
-        return {s.name: s. role for s in self.survivor_list if s.role == "Defense"}
+        return {s.name: s. role for s in survivor_list if s.role == "Defense"}
 
     def get_preffered_roles_by_clown_school_survivors(self):
-        return {s.name: s. role for s in self.survivor_list if s.role == "Clown School"}
+        return {s.name: s. role for s in survivor_list if s.role == "Clown School"}
 
     def get_preffered_roles_by_lab_survivors(self):
-        return {s.name: s. role for s in self.survivor_list if s.role == "Lab"}
+        return {s.name: s. role for s in survivor_list if s.role == "Lab"}
 
     def draw_base_radar_chart(self):
         stats = self.get_base_stats()
@@ -1274,7 +1270,7 @@ class Managment(object):
         survivor = None
         if hasattr(self, 'survivor_var') and self.survivor_var.get():
             name = self.survivor_var.get().split(' - ')[0]
-            for s in self.survivor_list:
+            for s in survivor_list:
                 if s.name == name:
                     survivor = s
                     break
@@ -1325,21 +1321,3 @@ class Managment(object):
         canvas.delete("all")
         canvas.create_image(180, 180, image=tk_img)
         plt.close(fig)
-
-    def check_and_apply_skill_benefits(self):
-        # Check for newly unlocked skills and apply their benefits
-        newly_unlocked = []
-        benefit_messages = []
-        for skill_id, skill_data in self.skill_tree.items():
-            requirements = skill_data.get('requirements', {})
-            if skill_id not in self.unlocked_skills and all(self.accumulated_stats.get(stat, 0) >= req for stat, req in requirements.items()):
-                self.unlocked_skills.add(skill_id)
-                newly_unlocked.append(skill_id)
-        for skill_id in newly_unlocked:
-            apply_skill_benefit(skill_id, self.game_state)
-            benefit = self.skill_tree[skill_id].get('benefit', 'Special bonus!')
-            name = self.skill_tree[skill_id].get('name', skill_id)
-            benefit_messages.append(f"{name}: {benefit}")
-        if benefit_messages:
-            import tkinter.messagebox as messagebox
-            messagebox.showinfo("Skill Unlocked!", "You unlocked the following skills and received these benefits:\n\n" + "\n".join(benefit_messages))

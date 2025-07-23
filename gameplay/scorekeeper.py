@@ -17,8 +17,7 @@ class ScoreKeeper(object):
         
         self.logger = []
         self.all_logs = []
-        self.survivor_list = []
-        
+        self.van_list = []
         self.day = 0
         self.reset()
         
@@ -59,7 +58,8 @@ class ScoreKeeper(object):
                                   medicine=char_dict["medicine"], morale=char_dict["morale"], 
                                   agriculture=char_dict["agriculture"], technology=char_dict["technology"], 
                                   defense=char_dict["defense"], icon_path = humanoid.icon)
-            survivor_list.append(new_survivor)
+            self.van_list.append(new_survivor)
+            print(self.van_list)
         
     def save_log(self,):
         """
@@ -120,15 +120,19 @@ class ScoreKeeper(object):
         scrams
         updates scorekeeper
         """
+        print("he ain't lyin")
+        print(self.van_list)
         if humanoid:
             self.log(humanoid, 'scram')
         
         self.remaining_time -= ActionCost.SCRAM.value
         if self.ambulance["zombie"] > 0:
             self.scorekeeper["killed"] += self.ambulance["injured"] + self.ambulance["healthy"]
+            self.van_list = []
         else:
             self.scorekeeper["saved"] += self.ambulance["injured"] + self.ambulance["healthy"]
-
+        survivor_list.extend(self.van_list)
+        self.van_list = []
         self.ambulance["zombie"] = 0
         self.ambulance["injured"] = 0
         self.ambulance["healthy"] = 0
