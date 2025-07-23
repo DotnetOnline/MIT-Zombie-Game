@@ -14,10 +14,10 @@ class Main(object):
     """
     Base class for the SGAI 2023 game
     """
-    def __init__(self, mode, log, days):
+    def __init__(self, mode, log):
         self.data_fp = os.getenv("SGAI_DATA", default='data')
         self.data_parser = DataParser(self.data_fp)
-        self.days = days
+
         shift_length = 720
         capacity = 10
         self.scorekeeper = ScoreKeeper(shift_length, capacity)
@@ -124,8 +124,7 @@ class Main(object):
             print(self.scorekeeper.get_score())
             root.mainloop()
         else: # Launch UI gameplay
-            self.ui = UI(self.data_parser, self.scorekeeper, self.data_fp, log=log, suggest=False, days=self.days)
-
+            self.ui = UI(self.data_parser, self.scorekeeper, self.data_fp, log=log, suggest=False)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
@@ -134,6 +133,5 @@ if __name__ == "__main__":
         epilog='Text at the bottom of help')
     parser.add_argument('-m', '--mode', type=str, default = 'user', choices = ['user','heuristic','train','infer'],)
     parser.add_argument('-l', '--log', type=bool, default = False)
-    parser.add_argument('-d', '--days', type=int, default=7)
     args = parser.parse_args()
-    Main(args.mode, args.log, args.days)
+    Main(args.mode, args.log) #I am not being held hostage by this comment, I am free to run my code
