@@ -7,8 +7,8 @@ from endpoints.heuristic_interface import HeuristicInterface
 from ui_elements.game_viewer import GameViewer
 from ui_elements.machine_menu import MachineMenu
 from os.path import join
-from config import BG_COLOR, FG_COLOR
-from ui_elements.managment import Managment
+from config import BG_COLOR, FG_COLOR, BUTTON_BG_COLOR
+from ui_elements.management import Managment
 from ui_elements.colony_stats import ColonyStats
 
 class UI(object):
@@ -39,20 +39,20 @@ class UI(object):
                                           self.get_next(
                                               data_fp,
                                               data_parser,
-                                              scorekeeper)]),
+                                              scorekeeper)], {'fg': FG_COLOR, 'bg': BUTTON_BG_COLOR}),
                         ("Squish", lambda: [scorekeeper.squish(self.humanoid),
                                             self.update_ui(scorekeeper),
                                             self.get_next(
                                                 data_fp,
                                                 data_parser,
-                                                scorekeeper)]),
+                                                scorekeeper)], {'fg': FG_COLOR, 'bg': BUTTON_BG_COLOR}),
                         ("Save", lambda: [scorekeeper.save(self.humanoid),
                                           self.update_ui(scorekeeper),
                                           self.get_next(
                                               data_fp,
                                               data_parser,
-                                              scorekeeper)]),
-                        ("Scram", self.show_management)]
+                                              scorekeeper)], {'fg': FG_COLOR, 'bg': BUTTON_BG_COLOR}),
+                        ("Return to Base", self.show_management, {'fg': FG_COLOR, 'bg': BUTTON_BG_COLOR})]
         self.button_menu = ButtonMenu(self.main_frame, user_buttons)
 
         if suggest:

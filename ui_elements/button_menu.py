@@ -33,9 +33,15 @@ class ButtonMenu(object):
 def create_buttons(canvas, items):
     buttons = []
     for item in items:
-        (text, action) = item
-        buttons.append(tk.Button(canvas, text=text, height=2, width=15,
-                                 command=action, bg=BG_COLOR, fg=FG_COLOR, relief="raised", borderwidth=2))
+        # Support both (text, action) and (text, action, options) formats
+        if len(item) == 3:
+            text, action, options = item
+        else:
+            text, action = item
+            options = {}
+        button = tk.Button(canvas, text=text, height=2, width=15,
+                           command=action, bg=BG_COLOR, fg=options.get('fg', FG_COLOR), relief="raised", borderwidth=2)
+        buttons.append(button)
     return buttons
 
 def create_menu(buttons):

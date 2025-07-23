@@ -134,4 +134,4 @@ if __name__ == "__main__":
     parser.add_argument('-m', '--mode', type=str, default = 'user', choices = ['user','heuristic','train','infer'],)
     parser.add_argument('-l', '--log', type=bool, default = False)
     args = parser.parse_args()
-    Main(args.mode, args.log) #this will run the main game loop
+    Main(args.mode, args.log) #I am not being held hostage by this comment, I am free to run my code
