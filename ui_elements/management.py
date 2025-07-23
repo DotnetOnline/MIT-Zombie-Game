@@ -54,7 +54,7 @@ class Managment(object):
         self.create_ui()
         
     def create_skill_tree(self):
-        """Define the skill tree with requirements and benefits"""
+        """Ai Generated all the names and stuff cause im legally lazy"""
         return {
             # Medicine upgrades
             "basic_medicine": {
@@ -235,6 +235,48 @@ class Managment(object):
                 "benefit": "Medics can fight while healing",
                 "description": "Teaching doctors to punch zombies while performing CPR. Medical school didn't prepare them for this"
             },
+            "zombie_law_firm": {
+                "name": "Zombie Law Firm",
+                "requirements": {"Morale": 60, "Defense": 60},
+                "benefit": "Reduce roadblock event chance by 10%. Zombies now fear legal action.",
+                "description": "When morale is high and defense is strong, you can finally file a class-action lawsuit against the undead. Court is now in session—on wheels!"
+            },
+            "biofuel_brewery": {
+                "name": "Biofuel Brewery",
+                "requirements": {"Agriculture": 70, "Technology": 70},
+                "benefit": "Van uses 1.1x less fuel. May cause the van to smell like corn chips.",
+                "description": "Why just eat your crops when you can drive them? May cause unexpected pit stops and snack cravings."
+            },
+            "clown_ops": {
+                "name": "Clown Carpool",
+                "requirements": {"Morale": 80, "Defense": 80},
+                "benefit": "Van capacity +2. Honk for morale boost.",
+                "description": "How many clowns can you fit in a van? More than you think. Honking the horn increases morale."
+            },
+            "tractor_beam": {
+                "name": "Tractor Beam",
+                "requirements": {"Agriculture": 60, "Technology": 90},
+                "benefit": "Teleport van past 1 obstacle per day.",
+                "description": "Finally, a use for all those crop circles. Warning: may attract actual aliens or traffic cops."
+            },
+            "zombie_influencer": {
+                "name": "Zombie Influencer",
+                "requirements": {"Morale": 100, "Medicine": 60},
+                "benefit": "1.05x to all stats while driving. Zombies occasionally clear the road for you.",
+                "description": "With enough morale and a healthy glow, you can start the next big undead trend. #BrainsOnTheGo"
+            },
+            "farm_to_tablet": {
+                "name": "Farm to Tablet",
+                "requirements": {"Agriculture": 80, "Technology": 80},
+                "benefit": "Order van repairs and snacks online, delivered by drone.",
+                "description": "The freshest produce and the fastest repairs, now with 100% more propellers. Watch out for low-flying wrenches."
+            },
+            "panic_room_studio": {
+                "name": "Panic Room Studio",
+                "requirements": {"Morale": 70, "Technology": 70},
+                "benefit": "1.1x morale while driving. Stream your panic live for bonus buffs.",
+                "description": "Nothing brings people together like a good old-fashioned group panic—now available in the van, live!"
+            },
             
             # Legendary upgrades
             "legendary_leader": {
@@ -408,7 +450,7 @@ class Managment(object):
         # Accumulated stats display (unchanged)
         stats_frame = tk.Frame(self.skill_tree_frame, bg="#1a1a1a", relief="raised", bd=2)
         stats_frame.pack(fill="x", pady=(20, 15), padx=20)
-        tk.Label(stats_frame, text="ACCUMULATED STATS", font=("Segoe UI", 16, "bold"), 
+        tk.Label(stats_frame, text="ACCUMULATED STATS (Click To Filter)", font=("Segoe UI", 16, "bold"), 
                 bg="#1a1a1a", fg="#ff4444").pack(pady=(15, 10))
         stats_grid = tk.Frame(stats_frame, bg="#1a1a1a")
         stats_grid.pack(pady=(0, 15))
@@ -421,14 +463,21 @@ class Managment(object):
             "Defense": "#4a204a"
         }
         col = 0
+        self.active_stat_filters = set(self.accumulated_stats.keys())
+        self.accumulated_stat_cards = {}
         for stat, value in self.accumulated_stats.items():
             stat_color = stat_colors.get(stat, "#2a2a2a")
-            stat_card = tk.Frame(stats_grid, bg=stat_color, relief="raised", bd=1)
+            stat_card = tk.Frame(stats_grid, bg=stat_color, relief="raised", bd=1, cursor="hand2")
             stat_card.grid(row=0, column=col, padx=8, pady=5, ipadx=15, ipady=10)
-            tk.Label(stat_card, text=stat, font=("Segoe UI", 10, "bold"), bg=stat_color, fg="#ffffff").pack()
+            stat_card.bind("<Button-1>", lambda e, s=stat: self.toggle_stat_filter(s))
+            label = tk.Label(stat_card, text=stat, font=("Segoe UI", 10, "bold"), bg=stat_color, fg="#ffffff")
+            label.pack()
+            label.bind("<Button-1>", lambda e, s=stat: self.toggle_stat_filter(s))
             lbl = tk.Label(stat_card, text=str(value), font=("Segoe UI", 16, "bold"), bg=stat_color, fg="#ffffff")
             lbl.pack()
+            lbl.bind("<Button-1>", lambda e, s=stat: self.toggle_stat_filter(s))
             self.accumulated_stat_labels[stat] = lbl
+            self.accumulated_stat_cards[stat] = stat_card
             col += 1
     #Ethan wants to add a skill tree page so ig imma do it
         self.skill_tiers = [
@@ -488,7 +537,7 @@ class Managment(object):
             "Agriculture": ["basic_farming", "advanced_farming", "master_farmer"],
             "Defense": ["basic_defense", "fortification", "defense_master"],
             "Morale": ["basic_morale", "high_morale", "morale_master"],
-            "Combination": ["medtech", "tactical_medicine", "sustainable_farming", "morale_boost_farming", "defensive_medicine"],
+            "Combination": ["medtech", "tactical_medicine", "sustainable_farming", "morale_boost_farming", "defensive_medicine", "zombie_law_firm", "biofuel_brewery", "clown_ops", "tractor_beam", "zombie_influencer", "farm_to_tablet", "panic_room_studio"],
             "Legendary": ["legendary_leader", "apocalypse_survivor", "civilization_rebuilder"],
             "GOD": ["become_god"]
         }
@@ -499,7 +548,7 @@ class Managment(object):
             "Defense": "#4a204a",
             "Morale": "#4a4a20",
             "Combination": "#4a3020",
-            "Legendary": "#5a4a20",
+            "Legendary": "#b5891c",
             "GOD": "#6a6a6a"
         }
         for category, skill_ids in self.skill_categories.items():
@@ -513,37 +562,69 @@ class Managment(object):
             skills_grid_frame.pack(fill="x", pady=(0, 15))
             row = 0
             col = 0
-            # Set skills per row: 2 for Legendary, 4 for Combination, 5 for others
+            # Set skills per row: 3 for Legendary, 4 for Combination, 5 for Technology and others
             if category == "Legendary":
-                skills_per_row = 2
+                skills_per_row = 3
             elif category == "Combination":
+                skills_per_row = 3
+            elif category == "Technology":
                 skills_per_row = 4
             else:
-                skills_per_row = 5
+                skills_per_row = 4
             for skill_id in skill_ids:
                 if skill_id not in self.skill_tree:
                     continue
                 skill_data = self.skill_tree[skill_id]
-                bg_color = self.category_colors.get(category, "#1a1a1a")
-                skill_frame = tk.Frame(skills_grid_frame, bg=bg_color, relief="raised", bd=1, highlightbackground="#333333", highlightthickness=1)
-                skill_frame.grid(row=row, column=col, padx=8, pady=5, sticky="nsew", ipadx=10, ipady=8)
-                content_frame = tk.Frame(skill_frame, bg=bg_color)
-                content_frame.pack(fill="both", expand=True, padx=10, pady=8)
-                name_label = tk.Label(content_frame, text=skill_data["name"], font=("Segoe UI", 11, "bold"), bg=bg_color, fg="#ffffff")
-                name_label.pack(anchor="w")
-                tk.Label(content_frame, text=skill_data["description"], font=("Segoe UI", 9), bg=bg_color, fg="#ffffff", wraplength=180).pack(anchor="w", pady=(2,0))
-                req_text = ", ".join([f"{stat}: {val}" for stat, val in skill_data["requirements"].items()])
-                tk.Label(content_frame, text=f"Requirements: {req_text}", font=("Segoe UI", 9), bg=bg_color, fg="#ffffff").pack(anchor="w")
-                tk.Label(content_frame, text=f"Benefit: {skill_data['benefit']}", font=("Segoe UI", 9), bg=bg_color, fg="#ff4444", wraplength=180).pack(anchor="w")
-                status_label = tk.Label(content_frame, text="LOCKED", font=("Segoe UI", 10, "bold"), bg=bg_color, fg="#ffffff")
-                status_label.pack(anchor="e", pady=(5,0))
-                self.skill_widgets[skill_id] = {
-                    "frame": skill_frame,
-                    "name_label": name_label,
-                    "status_label": status_label,
-                    "category": category,
-                    "category_color": bg_color
-                }
+                # Set color for Combination and Legendary
+                if category == "Combination":
+                    bg_color = "#7a4a20"  # brownish
+                elif category == "Legendary":
+                    bg_color = "#7a5c13"  # semi-blackish gold for Legendary
+                else:
+                    bg_color = self.category_colors.get(category, "#1a1a1a")
+                # Special width for 'become_god' skill js cause 
+                if skill_id == "become_god":
+                    # Try to fill the available area (e.g., 1200px max)
+                    skill_frame = tk.Frame(skills_grid_frame, bg=bg_color, relief="raised", bd=1, highlightbackground="#333333", highlightthickness=1, width=1200, height=80)
+                    skill_frame.grid(row=row, column=col, columnspan=skills_per_row, padx=8, pady=5, sticky="nsew", ipadx=10, ipady=8)
+                    content_frame = tk.Frame(skill_frame, bg=bg_color, width=1200, height=80)
+                    content_frame.pack(fill="both", expand=True, padx=10, pady=8)
+                    name_label = tk.Label(content_frame, text=skill_data["name"], font=("Segoe UI", 11, "bold"), bg=bg_color, fg="#ffffff")
+                    name_label.pack(anchor="w", fill="x", expand=True)
+                    tk.Label(content_frame, text=skill_data["description"], font=("Segoe UI", 9), bg=bg_color, fg="#ffffff", wraplength=1100, justify="left").pack(fill="x", expand=True, padx=5, pady=(2,0))
+                    req_text = ", ".join([f"{stat}: {val}" for stat, val in skill_data["requirements"].items()])
+                    tk.Label(content_frame, text=f"Requirements: {req_text}", font=("Segoe UI", 9), bg=bg_color, fg="#ffffff", wraplength=1100, justify="left").pack(fill="x", expand=True, padx=5)
+                    tk.Label(content_frame, text=f"Benefit: {skill_data['benefit']}", font=("Segoe UI", 9), bg=bg_color, fg="#ff4444", wraplength=1100, justify="left").pack(fill="x", expand=True, padx=5)
+                    status_label = tk.Label(content_frame, text="LOCKED", font=("Segoe UI", 10, "bold"), bg=bg_color, fg="#ffffff")
+                    status_label.pack(anchor="e", pady=(5,0))
+                    self.skill_widgets[skill_id] = {
+                        "frame": skill_frame,
+                        "name_label": name_label,
+                        "status_label": status_label,
+                        "category": category,
+                        "category_color": bg_color
+                    }
+                    col += skills_per_row - 1
+                else:
+                    skill_frame = tk.Frame(skills_grid_frame, bg=bg_color, relief="raised", bd=1, highlightbackground="#333333", highlightthickness=1)
+                    skill_frame.grid(row=row, column=col, padx=8, pady=5, sticky="nsew", ipadx=10, ipady=8)
+                    content_frame = tk.Frame(skill_frame, bg=bg_color)
+                    content_frame.pack(fill="both", expand=True, padx=10, pady=8)
+                    name_label = tk.Label(content_frame, text=skill_data["name"], font=("Segoe UI", 11, "bold"), bg=bg_color, fg="#ffffff")
+                    name_label.pack(anchor="w", fill="x", expand=True)
+                    tk.Label(content_frame, text=skill_data["description"], font=("Segoe UI", 9), bg=bg_color, fg="#ffffff", wraplength=280, justify="left").pack(fill="x", expand=True, padx=5, pady=(2,0))
+                    req_text = ", ".join([f"{stat}: {val}" for stat, val in skill_data["requirements"].items()])
+                    tk.Label(content_frame, text=f"Requirements: {req_text}", font=("Segoe UI", 9), bg=bg_color, fg="#ffffff", wraplength=280, justify="left").pack(fill="x", expand=True, padx=5)
+                    tk.Label(content_frame, text=f"Benefit: {skill_data['benefit']}", font=("Segoe UI", 9), bg=bg_color, fg="#ff4444", wraplength=280, justify="left").pack(fill="x", expand=True, padx=5)
+                    status_label = tk.Label(content_frame, text="LOCKED", font=("Segoe UI", 10, "bold"), bg=bg_color, fg="#ffffff")
+                    status_label.pack(anchor="e", pady=(5,0))
+                    self.skill_widgets[skill_id] = {
+                        "frame": skill_frame,
+                        "name_label": name_label,
+                        "status_label": status_label,
+                        "category": category,
+                        "category_color": bg_color
+                    }
                 col += 1
                 if col >= skills_per_row:
                     col = 0
@@ -556,7 +637,6 @@ class Managment(object):
             self.skills_canvas.yview_moveto(header.winfo_y() / max(1, self.skills_scrollable_frame.winfo_height()))
 
     def _lighten_color(self, hex_color, amount=0.2):
-        # Utility to lighten a hex color for hover effect
         hex_color = hex_color.lstrip('#')
         r, g, b = tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
         r = int(r + (255 - r) * amount)
@@ -572,7 +652,7 @@ class Managment(object):
         # Main container (gray box) for all stats, charts, etc.
         main_container = tk.Frame(self.stats_page_frame, bg="#1a1a1a", relief="raised", bd=2)
         main_container.pack(side="left", fill="both", expand=True, padx=(0, 0), pady=0)
-        main_container.config(width=900)
+        main_container.config(width=500)
         main_container.pack_propagate(False)
         tk.Label(main_container, text="Stats & Management", font=("Segoe UI", 22, "bold"), bg="#1a1a1a", fg=FG_COLOR).pack(pady=(30, 10))
 
@@ -593,24 +673,22 @@ class Managment(object):
         stats_canvas.pack(side="left", fill="both", expand=True)
         stats_scrollbar.pack(side="right", fill="y")
         
-        # Base resources section - centered
         resources_frame = tk.Frame(self.stats_scrollable_frame, bg="#1a1a1a", relief="raised", bd=2)
         resources_frame.pack(fill="x", pady=(0, 15))
         
         tk.Label(resources_frame, text="BASE RESOURCES", font=("Segoe UI", 16, "bold"), 
                 bg="#1a1a1a", fg="#ffffff").pack(pady=(15, 10))
         
-        # Resource grid - centered with subtle color tints
         resource_grid = tk.Frame(resources_frame, bg="#1a1a1a")
         resource_grid.pack(pady=(0, 15))
 
-        # Probability boxes frame (right, in the empty area)
+        # Probability boxes frame 
         self.prob_side_frame = tk.Frame(self.stats_page_frame, bg=BG_COLOR)
         self.prob_side_frame.pack(side="left", fill="both", expand=True)
         prob_center_frame = tk.Frame(self.prob_side_frame, bg=BG_COLOR)
         prob_center_frame.pack(expand=True)
 
-        # Stat probability logic
+        # Stat probability logic (kinda gotta do)
         stat_defs = [
             ("Morale", "#4a4a20"),
             ("Technology", "#20204a"),
@@ -653,7 +731,6 @@ class Managment(object):
                                   font=("Segoe UI", 16, "bold"), bg="#1a2e1a", fg="#ffffff")
         self.food_label.pack(pady=5)
         
-        # Technology bar - dark blue tint
         tech_card = tk.Frame(resource_grid, bg="#1a1a2e", relief="raised", bd=1)
         tech_card.grid(row=0, column=1, padx=8, pady=5, ipadx=20, ipady=15)
         tk.Label(tech_card, text="TECH", font=("Segoe UI", 12, "bold"), bg="#1a1a2e", fg="#ffffff").pack()
@@ -662,7 +739,6 @@ class Managment(object):
                                       font=("Segoe UI", 16, "bold"), bg="#1a1a2e", fg="#ffffff")
         self.tech_bar_label.pack(pady=5)
         
-        # Checkpoint counter - dark yellow tint
         checkpoint_card = tk.Frame(resource_grid, bg="#2e2e1a", relief="raised", bd=1)
         checkpoint_card.grid(row=0, column=2, padx=8, pady=5, ipadx=20, ipady=15)
         tk.Label(checkpoint_card, text="GOALS", font=("Segoe UI", 12, "bold"), bg="#2e2e1a", fg="#ffffff").pack()
@@ -671,7 +747,6 @@ class Managment(object):
                                         font=("Segoe UI", 16, "bold"), bg="#2e2e1a", fg="#ffffff")
         self.checkpoint_label.pack(pady=5)
         
-        # Day counter - dark purple tint
         day_card = tk.Frame(resource_grid, bg="#2e1a2e", relief="raised", bd=1)
         day_card.grid(row=0, column=3, padx=8, pady=5, ipadx=20, ipady=15)
         tk.Label(day_card, text="DAY", font=("Segoe UI", 12, "bold"), bg="#2e1a2e", fg="#ffffff").pack()
@@ -680,7 +755,6 @@ class Managment(object):
                                  font=("Segoe UI", 16, "bold"), bg="#2e1a2e", fg="#ffffff")
         self.day_label.pack(pady=5)
         
-        # Main content container - properly centered
         main_content = tk.Frame(self.stats_scrollable_frame, bg=BG_COLOR)
         main_content.pack(expand=True, fill="both", pady=10)
         
@@ -692,7 +766,6 @@ class Managment(object):
         top_row = tk.Frame(centered_container, bg=BG_COLOR)
         top_row.pack(expand=True, fill="both", pady=(0, 15))
         
-        # Left column - Charts
         charts_column = tk.Frame(top_row, bg=BG_COLOR)
         charts_column.pack(side="left", fill="both", expand=True, padx=(0, 15))
         
@@ -749,14 +822,14 @@ class Managment(object):
             self.survivor_stat_labels[label] = lbl
         self.draw_survivor_radar_chart()
 
-        # Assignment control section - full width below charts
+        # Assignment control section 
         assignment_frame = tk.Frame(charts_column, bg="#1a1a1a", relief="raised", bd=2)
         assignment_frame.pack(fill="x", pady=(10, 0))
         
         tk.Label(assignment_frame, text="ASSIGNMENT CONTROL", font=("Segoe UI", 16, "bold"), 
                 bg="#1a1a1a", fg="#ffffff").pack(pady=(20, 15))
         
-        # Assignment controls in horizontal layout - centered
+        # Assignment controls in horizontal layout
         controls_container = tk.Frame(assignment_frame, bg="#1a1a1a")
         controls_container.pack(expand=True, padx=30, pady=(0, 20))
         
@@ -805,23 +878,8 @@ class Managment(object):
         self.update_survivor_dropdown()
 
     def auto_assign_roles(self):
-        # Map preferred roles to available work options
-        role_mapping = {
-            'Doctor': 'Hospital',
-            'Farmer': 'Farm', 
-            'Engineer': 'Lab',  # Engineers work in Lab for Technology stats
-            'Clown': 'Clown School'
-        }
-        
-        for survivor in self.survivor_list:
-            # Map the preferred role to an available work option
-            mapped_role = role_mapping.get(survivor.preffered_role, 'Idle')
-            survivor.role = mapped_role
-            
-        self.update_survivor_dropdown()
-        self.update_base_stats()
-        self.update_survivor_stats()
-        messagebox.showinfo("Auto Assign", f"All survivors assigned to their preferred roles!\n\nAlice (Doctor) → Hospital\nBob (Farmer) → Farm\nCharlie (Engineer) → Lab")
+        # Deprecated: Use auto_assign_idle_roles instead
+        self.auto_assign_idle_roles()
 
     def create_survivor_actions_page(self, parent):
         self.survivor_actions_frame = tk.Frame(parent, bg=BG_COLOR)
@@ -832,8 +890,19 @@ class Managment(object):
         header_frame.pack_propagate(False)
         tk.Label(header_frame, text="MANAGE SURVIVORS", font=("Segoe UI", 18, "bold"), 
                 bg="#1a1a1a", fg="#ffffff").pack(expand=True)
+
+        # Themed action buttons
+        actions_frame = tk.Frame(self.survivor_actions_frame, bg=BG_COLOR)
+        actions_frame.pack(fill="x", pady=(0, 10))
+        style = ttk.Style()
+        style.configure("Themed.TButton", font=("Segoe UI", 12, "bold"), foreground=FG_COLOR, background=BG_COLOR, padding=10, borderwidth=2, relief="raised")
+        style.map("Themed.TButton", background=[("active", BG_COLOR)], foreground=[("active", FG_COLOR)])
+        style.configure("Themed.TButton", bordercolor="#ffffff")
+        actions_inner = tk.Frame(actions_frame, bg=BG_COLOR)
+        actions_inner.pack(anchor="center")
+        ttk.Button(actions_inner, text="Feed All Survivors", command=self.feed_all_survivors, style="Themed.TButton").pack(side="left", padx=10, ipadx=10, ipady=6)
+        ttk.Button(actions_inner, text="Auto Assign Idle Roles", command=self.auto_assign_idle_roles, style="Themed.TButton").pack(side="left", padx=10, ipadx=10, ipady=6)
         
-        # Survivor list with actions - centered
         survivors_canvas = tk.Canvas(self.survivor_actions_frame, bg="#0d0d0d", highlightthickness=0)
         survivors_scrollbar = ttk.Scrollbar(self.survivor_actions_frame, orient="vertical", command=survivors_canvas.yview)
         self.survivors_scrollable_frame = tk.Frame(survivors_canvas, bg="#0d0d0d")
@@ -850,6 +919,37 @@ class Managment(object):
         survivors_scrollbar.pack(side="right", fill="y", pady=15)
         
         self.create_survivor_action_widgets()
+
+    def feed_all_survivors(self):
+        fed_count = 0
+        for survivor in self.survivor_list:
+            if self.total_food_storage >= 10:
+                self.total_food_storage -= 10
+                survivor.morale = min(survivor.morale + 2, 20)
+                fed_count += 1
+        self.food_label.config(text=str(self.total_food_storage))
+        self.create_survivor_action_widgets()
+        self.update_base_stats()
+        messagebox.showinfo("Feed All", f"Fed {fed_count} survivors! Used {fed_count*10} food.")
+
+    def auto_assign_idle_roles(self):
+        # Only assign roles to survivors who are currently Idle
+        role_mapping = {
+            'Doctor': 'Hospital',
+            'Farmer': 'Farm',
+            'Engineer': 'Lab',
+            'Clown': 'Clown School',
+            'Defense': 'Defense'
+        }
+        changed = 0
+        for survivor in self.survivor_list:
+            if survivor.role == "Idle":
+                mapped_role = role_mapping.get(survivor.preffered_role, 'Idle')
+                survivor.role = mapped_role
+                changed += 1
+        self.create_survivor_action_widgets()
+        self.update_base_stats()
+        messagebox.showinfo("Auto Assign Idle", f"Auto-assigned roles to {changed} idle survivors.")
     
     def create_survivor_action_widgets(self):
         # Clear existing widgets
@@ -939,7 +1039,7 @@ class Managment(object):
         if self.total_food_storage >= 10:
             self.total_food_storage -= 10
             self.food_label.config(text=str(self.total_food_storage))
-            # Add health/morale boost (simulate by increasing morale)
+            # Add health/morale boost 
             survivor.morale += 2
             if survivor.morale > 20:  # Cap at reasonable level
                 survivor.morale = 20
@@ -1053,67 +1153,19 @@ class Managment(object):
             messagebox.showinfo("Day Advanced", f"Day {self.current_day}\n\nNo workers assigned - no stat gains today!")
     
     def update_skill_tree_display(self):
-        # Safe update - only update if skill widgets exist
         if hasattr(self, 'skill_widgets') and self.skill_widgets:
             for skill_id, widget in self.skill_widgets.items():
                 skill = self.skill_tree[skill_id]
-                requirements_met = all(self.accumulated_stats.get(stat, 0) >= req for stat, req in skill["requirements"].items())
-                category = widget.get("category", "Medicine")
-                base_color = widget.get("category_color", "#1a1a1a")
-                
-                if skill_id in self.unlocked_skills or requirements_met:
-                    # Unlocked: Brighter version of category color with bright border
-                    if category == "Medicine":
-                        unlocked_color = "#6a3030"  # even brighter blackish red
-                    elif category == "Technology":
-                        unlocked_color = "#30306a"  # even brighter blueish black
-                    elif category == "Agriculture":
-                        unlocked_color = "#306a30"  # even brighter blackish green
-                    elif category == "Defense":
-                        unlocked_color = "#6a306a"  # even brighter blackish magenta
-                    elif category == "Morale":
-                        unlocked_color = "#6a6a30"  # even brighter blackish yellow
-                    elif category == "Combination":
-                        unlocked_color = "#6a4030"  # brighter orange-brown
-                    elif category == "Legendary":
-                        unlocked_color = "#7a6a30"  # brighter golden yellow
-                    elif category == "GOD":
-                        unlocked_color = "#9a9a9a"  # brighter divine silver/white
-                    else:
-                        unlocked_color = "#333333"
-                    
-                    widget["status_label"].config(text="UNLOCKED", fg="#00ff00", font=("Segoe UI", 10, "bold"))
-                    widget["frame"].config(bg=unlocked_color, relief="raised", highlightbackground="#00ff00")
-                    widget["name_label"].config(bg=unlocked_color, fg="#ffffff")
-                    
-                    # Update all child labels to unlocked colors
-                    for child in widget["frame"].winfo_children():
-                        for grandchild in child.winfo_children():
-                            if isinstance(grandchild, tk.Label) and grandchild != widget["status_label"] and grandchild != widget["name_label"]:
-                                grandchild.config(bg=unlocked_color)
-                                if "Requirements:" in grandchild.cget("text"):
-                                    grandchild.config(fg="#ffffff")
-                                elif "Benefit:" in grandchild.cget("text"):
-                                    grandchild.config(fg="#ff4444")
-                                else:
-                                    grandchild.config(fg="#ffffff")
+                requirements = skill.get("requirements", {})
+                # Hide skills that do not use any enabled stat
+                matches_filter = (
+                    not self.active_stat_filters or
+                    any(stat.lower() in [k.lower() for k in requirements] for stat in self.active_stat_filters)
+                )
+                if matches_filter:
+                    widget["frame"].grid()  # Show skill
                 else:
-                    # Locked: Category-specific dark color with white text except benefits
-                    widget["status_label"].config(text="LOCKED", fg="#ffffff", font=("Segoe UI", 10, "bold"))
-                    widget["frame"].config(bg=base_color, relief="raised", highlightbackground="#333333")
-                    widget["name_label"].config(bg=base_color, fg="#ffffff")
-                    
-                    # Update all child labels to locked colors
-                    for child in widget["frame"].winfo_children():
-                        for grandchild in child.winfo_children():
-                            if isinstance(grandchild, tk.Label) and grandchild != widget["status_label"] and grandchild != widget["name_label"]:
-                                grandchild.config(bg=base_color)
-                                if "Requirements:" in grandchild.cget("text"):
-                                    grandchild.config(fg="#ffffff")
-                                elif "Benefit:" in grandchild.cget("text"):
-                                    grandchild.config(fg="#ff4444")
-                                else:
-                                    grandchild.config(fg="#ffffff")
+                    widget["frame"].grid_remove()  # Hide skill
 
     def add_accumulated_stat(self, stat, amount):
         """Add to accumulated stats and update displays"""
@@ -1187,23 +1239,6 @@ class Managment(object):
                 self.base_stat_labels[label].config(text=str(value))
         self.draw_base_radar_chart()
         self.update_skill_tree_display()
-    def get_preffered_roles_by_idle_survivors(self):
-        return {s.name: s. preffered_role for s in self.survivor_list if s.role == "Idle"}
-
-    def get_preffered_roles_by_farm_survivors(self):
-        return {s.name: s. preffered_role for s in self.survivor_list if s.role == "Farm"}
-
-    def get_preffered_roles_by_hospital_survivors(self):
-        return {s.name: s. preffered_role for s in self.survivor_list if s.role == "Hospital"}
-
-    def get_preffered_roles_by_defense_survivors(self):
-        return {s.name: s. preffered_role for s in self.survivor_list if s.role == "Defense"}
-
-    def get_preffered_roles_by_clown_school_survivors(self):
-        return {s.name: s. preffered_role for s in self.survivor_list if s.role == "Clown School"}
-
-    def get_preffered_roles_by_lab_survivors(self):
-        return {s.name: s. preffered_role for s in self.survivor_list if s.role == "Lab"}
 
     def draw_base_radar_chart(self):
         stats = self.get_base_stats()
@@ -1244,11 +1279,11 @@ class Managment(object):
         values += values[:1]  # close the loop
         angles = np.linspace(0, 2 * np.pi, N, endpoint=False).tolist()
         angles += angles[:1]
-        fig = plt.figure(figsize=(4.5,4.5), dpi=100)  # 3x previous size
+        fig = plt.figure(figsize=(4.5,4.5), dpi=100)
         ax = fig.add_subplot(111, polar=True)
         ax.plot(angles, values, color='#ff4444', linewidth=2)
         ax.fill(angles, values, color='#ff4444', alpha=0.4)
-        ax.set_xticks(angles[:-1])  # Only the original N angles
+        ax.set_xticks(angles[:-1])
         ax.set_xticklabels(labels, fontsize=16, color='#f0f0f0')
         ax.set_yticklabels([])
         ax.set_title(title, fontsize=18, color='#f0f0f0', pad=18)
@@ -1271,3 +1306,47 @@ class Managment(object):
         canvas.delete("all")
         canvas.create_image(180, 180, image=tk_img)
         plt.close(fig)
+    def _create_gradient_image(self, color1, color2, width, height):
+        from PIL import Image, ImageTk
+        img = Image.new("RGB", (width, height), color1)
+        for x in range(width):
+            r1, g1, b1 = self._hex_to_rgb(color1)
+            r2, g2, b2 = self._hex_to_rgb(color2)
+            r = int(r1 + (r2 - r1) * x / width)
+            g = int(g1 + (g2 - g1) * x / width)
+            b = int(b1 + (b2 - b1) * x / width)
+            for y in range(height):
+                img.putpixel((x, y), (r, g, b))
+        return ImageTk.PhotoImage(img)
+
+    def _hex_to_rgb(self, hex_color):
+        hex_color = hex_color.lstrip('#')
+        return tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
+
+    def toggle_stat_filter(self, stat):
+        if stat in self.active_stat_filters:
+            self.active_stat_filters.remove(stat)
+        else:
+            self.active_stat_filters.add(stat)
+        self.update_stat_card_appearance()
+        self.update_skill_tree_display()
+
+    def update_stat_card_appearance(self):
+        stat_colors = {
+            "Medicine": "#4a2020",
+            "Morale": "#4a4a20",
+            "Agriculture": "#204a20",
+            "Technology": "#20204a",
+            "Defense": "#4a204a"
+        }
+        for stat, card in self.accumulated_stat_cards.items():
+            color = stat_colors.get(stat, "#2a2a2a")
+            if stat in self.active_stat_filters:
+                card.config(bg=color)
+                for child in card.winfo_children():
+                    child.config(bg=color, fg="#ffffff")
+            else:
+                card.config(bg="#222222")
+                for child in card.winfo_children():
+                    child.config(bg="#222222", fg="#888888")
+

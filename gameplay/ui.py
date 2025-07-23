@@ -12,7 +12,7 @@ from ui_elements.management import Managment
 from ui_elements.colony_stats import ColonyStats
 
 class UI(object):
-    def __init__(self, data_parser, scorekeeper, data_fp, suggest, log):
+    def __init__(self, data_parser, scorekeeper, data_fp, suggest, log, days=7):
         #  Base window setup
         capacity = 10
         w, h = 1280, 800
