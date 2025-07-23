@@ -55,7 +55,12 @@ class ScoreKeeper(object):
                             })
         if action == 'save':
             char_dict = generate_stats(humanoid.role, self.day)
-            new_survivor = Survivor(role=humanoid.role, medicine=char_dict["medicine"], morale=char_dict["morale"], agriculture=char_dict["agriculture"], technology=char_dict["technology"], defense=char_dict["defense"])
+            new_survivor = Survivor(name=humanoid.name, preffered_role=humanoid.role, role="Idle", 
+                                  medicine=char_dict["medicine"], morale=char_dict["morale"], 
+                                  agriculture=char_dict["agriculture"], technology=char_dict["technology"], 
+                                  defense=char_dict["defense"])
+            # Store the image file path for later display
+            new_survivor.image_path = humanoid.fp
             survivor_list.append(new_survivor)
         
     def save_log(self,):

@@ -1,13 +1,15 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 from config import BG_COLOR, FG_COLOR
-from gameplay.survivors import Survivor
+from gameplay.survivors import Survivor, survivor_list
 import re
 import matplotlib
 matplotlib.use('Agg')  #Agg for life
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import numpy as np
+from PIL import Image, ImageTk
+import os
 
 class Managment(object):
     def __init__(self, root, main_frame, management_frame, show_main_callback):
@@ -15,8 +17,9 @@ class Managment(object):
         self.main_frame = main_frame
         self.management_frame = management_frame
         self.show_main_callback = show_main_callback
-        self.survivor_list = [
-            Survivor("Alice", 'Doctor',"Idle", 8, 7, 3, 6, 4), #(name, preffered_role, role, medicine, morale, agriculture, technology, defense)
+        # Use the global survivor list from gameplay, but add some defaults if empty
+        self.survivor_list = survivor_list if survivor_list else [
+            Survivor("Alice", 'Doctor',"Idle", 8, 7, 3, 6, 4),
             Survivor("Bob", 'Farmer', "Idle", 4, 5, 9, 2, 3),
             Survivor("Charlie",'Engineer', "Idle", 5, 6, 4, 9, 5),
         ]
@@ -838,22 +841,79 @@ class Managment(object):
             col = i % columns
             survivor_frame = tk.Frame(self.survivors_scrollable_frame, bg="#1a1a1a", relief="raised", bd=2)
             survivor_frame.grid(row=row, column=col, padx=15, pady=8, sticky="n")
-            info_frame = tk.Frame(survivor_frame, bg="#1a1a1a")
-            info_frame.pack(side="top", fill="both", expand=True, padx=20, pady=15)
-            info_container = tk.Frame(info_frame, bg="#1a1a1a")
-            info_container.pack(expand=True, fill="both")
+            
+            # Create a main container with image on left and info on right
+            main_container = tk.Frame(survivor_frame, bg="#1a1a1a")
+            main_container.pack(fill="both", expand=True, padx=15, pady=15)
+            
+            # Add survivor image if available
+            image_frame = tk.Frame(main_container, bg="#1a1a1a")
+            image_frame.pack(side="left", padx=(0, 15))
+            
+            try:
+                if hasattr(survivor, 'image_path') and survivor.image_path:
+                    # Load and resize the survivor's image
+                    image_path = os.path.join("data", survivor.image_path)
+                    if os.path.exists(image_path):
+                        img = Image.open(image_path)
+                        img = img.resize((80, 80), Image.Resampling.LANCZOS)
+                        photo = ImageTk.PhotoImage(img)
+                        img_label = tk.Label(image_frame, image=photo, bg="#1a1a1a")
+                        img_label.image = photo  # Keep a reference to prevent garbage collection
+                        img_label.pack()
+                    else:
+                        # Show placeholder if image doesn't exist
+                        placeholder = tk.Label(image_frame, text="No\nImage", 
+                                             font=("Segoe UI", 10), bg="#333333", fg="#666666",
+                                             width=10, height=5)
+                        placeholder.pack()
+                else:
+                    # Show placeholder for survivors without image_path
+                    placeholder = tk.Label(image_frame, text="No\nImage", 
+                                         font=("Segoe UI", 10), bg="#333333", fg="#666666",
+                                         width=10, height=5)
+                    placeholder.pack()
+            except Exception as e:
+                # Show error placeholder if image loading fails
+                error_label = tk.Label(image_frame, text="Image\nError", 
+                                     font=("Segoe UI", 10), bg="#441111", fg="#888888",
+                                     width=10, height=5)
+                error_label.pack()
+            
+            # Info and actions container
+            info_actions_frame = tk.Frame(main_container, bg="#1a1a1a")
+            info_actions_frame.pack(side="right", fill="both", expand=True)
+            
+            # Survivor info
+            info_container = tk.Frame(info_actions_frame, bg="#1a1a1a")
+            info_container.pack(fill="both", expand=True)
+            
             tk.Label(info_container, text=f"{survivor.name} ({survivor.preffered_role})", 
                     font=("Segoe UI", 14, "bold"), bg="#1a1a1a", fg="#ffffff").pack(anchor="w", pady=2)
+            
+            # --- Role assignment dropdown ---
+            role_options = ['Idle', 'Hospital', 'Farm', 'Lab', 'Defense', 'Clown School']
+            role_var = tk.StringVar(value=survivor.role)
+            def on_role_change(event=None, s=survivor, v=role_var):
+                s.role = v.get()
+                self.create_survivor_action_widgets()  # Refresh to show update
+                self.update_base_stats()  # Immediately update total team stats
+            role_dropdown = ttk.Combobox(info_container, values=role_options, textvariable=role_var, state='readonly', width=15)
+            role_dropdown.pack(anchor="w", pady=2)
+            role_dropdown.bind("<<ComboboxSelected>>", on_role_change)
+            
             tk.Label(info_container, text=f"Currently: {survivor.role}", 
                     font=("Segoe UI", 11), bg="#1a1a1a", fg="#cccccc").pack(anchor="w", pady=2)
             tk.Label(info_container, text=f"Stats: Med:{survivor.medicine} Mor:{survivor.morale} Agr:{survivor.agriculture} Tech:{survivor.technology} Def:{survivor.defense}", 
                     font=("Segoe UI", 10), bg="#1a1a1a", fg="#999999").pack(anchor="w", pady=2)
-            actions_frame = tk.Frame(survivor_frame, bg="#1a1a1a")
-            actions_frame.pack(side="bottom", padx=20, pady=15)
+            
+            # Actions frame
+            actions_frame = tk.Frame(info_actions_frame, bg="#1a1a1a")
+            actions_frame.pack(side="bottom", pady=(10, 0))
             ttk.Button(actions_frame, text="Feed Survivor", 
-                      command=lambda s=survivor: self.feed_survivor(s), style="TButton").pack(pady=4)
+                      command=lambda s=survivor: self.feed_survivor(s), style="TButton").pack(pady=2)
             ttk.Button(actions_frame, text="Kick Out", 
-                      command=lambda s=survivor: self.kick_survivor(s), style="TButton").pack(pady=4)
+                      command=lambda s=survivor: self.kick_survivor(s), style="TButton").pack(pady=2)
 
     def feed_survivor(self, survivor):
         if self.total_food_storage >= 10:
