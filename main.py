@@ -64,7 +64,7 @@ class Main(object):
                 nonlocal correct_actions, total_actions
                 if total_actions > 0:
                     accuracy = (correct_actions / total_actions) * 100
-                    print(f"📊 Overall Accuracy: {correct_actions}/{total_actions} = {accuracy:.1f}%")
+                    print(f"Overall Accuracy: {correct_actions}/{total_actions} = {accuracy:.1f}%")
                     if simon.scorekeeper.logger:
                         breakdown = {}
                         for log_entry in simon.scorekeeper.logger:
@@ -79,20 +79,20 @@ class Main(object):
                             if action not in breakdown[humanoid_type]['actions']:
                                 breakdown[humanoid_type]['actions'][action] = 0
                             breakdown[humanoid_type]['actions'][action] += 1
-                        print("📈 Detailed Breakdown:")
+                        print("Detailed Breakdown:")
                         for humanoid_type, stats in breakdown.items():
                             type_accuracy = (stats['correct'] / stats['total']) * 100 if stats['total'] > 0 else 0
                             print(f"   {humanoid_type}: {stats['correct']}/{stats['total']} = {type_accuracy:.1f}%")
                             print(f"     Actions: {dict(stats['actions'])}")
                 else:
-                    print("📊 No actions taken yet")
+                    print("No actions taken yet")
             try:
                 while True:
                     if len(simon.data_parser.unvisited) == 0 or simon.scorekeeper.remaining_time <= 0:
                         simon.data_parser.reset()
                         simon.scorekeeper.reset()
                         calculate_accuracy()
-                        print("🔄 Resetting environment...")
+                        print("Resetting environment...")
                         correct_actions = 0
                         total_actions = 0
                     humanoid = self.data_parser.get_random()
@@ -105,7 +105,7 @@ class Main(object):
                         if last_action.get('correct_action', False):
                             correct_actions += 1
                     if step_count % 10 == 0 and total_actions > 0:
-                        print(f"📊 Step {step_count} | Overall Accuracy: {correct_actions}/{total_actions} = {(correct_actions/total_actions*100):.1f}%")
+                        print(f"Step {step_count} | Overall Accuracy: {correct_actions}/{total_actions} = {(correct_actions/total_actions*100):.1f}%")
                     else:
                         print(f"Inference step: {step_count}")
                     if log:
@@ -134,4 +134,4 @@ if __name__ == "__main__":
     parser.add_argument('-m', '--mode', type=str, default = 'user', choices = ['user','heuristic','train','infer'],)
     parser.add_argument('-l', '--log', type=bool, default = False)
     args = parser.parse_args()
-    Main(args.mode, args.log)
+    Main(args.mode, args.log) #I am not being held hostage by this comment, I am free to run my code

@@ -3,6 +3,7 @@ import pandas as pd
 from gameplay.humanoid import Humanoid
 from gameplay.enums import State
 import os
+import json
 
 
 class DataParser(object):
@@ -45,10 +46,31 @@ class DataParser(object):
         datarow = self.df.iloc[index]
 
         state = datarow_to_state(datarow)
+        
+        # Assign role and name
+        role = self._assign_role(datarow)
+        name = self._assign_name()
 
         humanoid = Humanoid(fp=datarow['Filename'],
-                            state=state)
+                            state=state,
+                            role=role,
+                            name=name)
         return humanoid
+    
+    def _assign_role(self, datarow):
+        """Assign a role based on the data or randomly"""
+        # For now, assign roles randomly from available roles
+        roles = ["doctor", "therapist", "farmer", "technician"]
+        return random.choice(roles)
+    
+    def _assign_name(self):
+        """Assign a random name from the names database"""
+        try:
+            with open(os.path.join(self.fp, "names.json"), "r") as f:
+                names_data = json.load(f)
+                return random.choice(names_data["first_names"])
+        except:
+            return f"Survivor{random.randint(1, 1000)}"
 
 
 # can be customized

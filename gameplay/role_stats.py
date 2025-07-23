@@ -4,7 +4,7 @@ from random import randint, choice
 RANDOM_STAT_LOWER_BOUND = 8 # lower bound when generating stats
 RANDOM_STAT_UPPER_BOUND = 12 # upper bound when generating stats
 
-with open(r"data\roledata.json", "r") as f:
+with open("data/roledata.json", "r") as f:
     character_data = json.load(f)
     
 def read_character_data(role): # reads default data from the roledata.json file

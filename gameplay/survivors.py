@@ -1,9 +1,9 @@
-from role_stats import generate_stats
+from gameplay.role_stats import generate_stats
 from random import choice
 import json
 
 class Survivor():
-    def __init__(self, role, medicine, morale, agriculture, technology, defense):
+    def __init__(self,name, preffered_role ,role, medicine, morale, agriculture, technology, defense):
         
         self.role = role
         self.medicine = medicine
@@ -23,6 +23,7 @@ class Survivor():
         last_name = choice(name_data["last_names"]) # selects a random last name from names.json
         full_name = f"{first_name} {last_name}" # makes them into one full name
         return full_name
+
 
 survivor_list = []
 

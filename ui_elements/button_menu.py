@@ -8,8 +8,8 @@ from config import BG_COLOR, FG_COLOR, BORDER_COLOR, logo_filename
 
 class ButtonMenu(object):
     def __init__(self, root, items):
-        self.canvas = tk.Canvas(root, width=500, height=80, bg=BG_COLOR, highlightbackground=BORDER_COLOR, bd=2)
-        self.canvas.place(x=100, y=250) # Adjusted y coordinate to move buttons lower
+        self.canvas = tk.Canvas(root, width=800, height=100, bg=BG_COLOR, highlightthickness=0)
+        self.canvas.place(x=20, y=700)
         self.buttons = create_buttons(self.canvas, items)
         create_menu(self.buttons)
 
@@ -33,21 +33,17 @@ class ButtonMenu(object):
 def create_buttons(canvas, items):
     buttons = []
     for item in items:
-        (text, action) = item
-        buttons.append(tk.Button(canvas, text=text, height=2, width=15,
-                                 command=action, bg=BG_COLOR, fg=FG_COLOR, relief="flat"))
+        # Support both (text, action) and (text, action, options) formats
+        if len(item) == 3:
+            text, action, options = item
+        else:
+            text, action = item
+            options = {}
+        button = tk.Button(canvas, text=text, height=2, width=15,
+                           command=action, bg=BG_COLOR, fg=options.get('fg', FG_COLOR), relief="raised", borderwidth=2)
+        buttons.append(button)
     return buttons
 
-
 def create_menu(buttons):
-    global logo_filename
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'graphics', logo_filename)
-    logo = ImageTk.PhotoImage(Image.open(path).resize((300, 50), Image.LANCZOS))
-    label = tk.Label(image=logo, bg=BG_COLOR, fg=FG_COLOR)
-    label.image = logo
-
-    # Position image
-    label.place(x=10, y=10)
-
-    for button in buttons:
-        button.pack(side=tk.TOP, pady=10)
+    for i, button in enumerate(buttons):
+        button.pack(side=tk.LEFT, padx=10, pady=20)
