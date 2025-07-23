@@ -6,34 +6,47 @@ from config import BG_COLOR, FG_COLOR, BORDER_COLOR
 
 class CapacityMeter(object):
     def __init__(self, root, w, h, max_cap):
-        self.canvas = tk.Canvas(root, width=math.floor(0.2 * w), height=math.floor(0.3 * h), bg=BG_COLOR, bd=2, highlightbackground=BORDER_COLOR)
-        self.canvas.place(x=math.floor(0.75 * w), y=math.floor(0.4 * h)+140)  # Adjusted y coordinate to align with other elements
-        self.meter_w = math.floor(0.2 * w)
+        self.canvas = tk.Canvas(root, width=math.floor(0.1 * w), height=math.floor(0.7 * h), bg=BG_COLOR, bd=2, highlightbackground=BORDER_COLOR)
+        self.canvas.place(x=math.floor(0.8 * w) + 60, y=20)
+        self.w = math.floor(0.1 * w)
+        self.h = math.floor(0.7 * h)
+        self.max_cap = max_cap
 
-        self.__units = []
-        self.unit_size = 40
-        self.canvas.update()
-        self.render(max_cap, self.unit_size)
+        self.meter = None
+        self.capacity_text = None
+        self.render()
 
-    def render(self, max_cap, size):
-        tk.Label(self.canvas, text="Capacity", font=("Arial", 15), bg=BG_COLOR, fg=FG_COLOR, justify="center").place(x=self.meter_w / 2 - 32, y=5)
+    def render(self):
+        tk.Label(self.canvas, text="Capacity", font=("Arial", 15), bg=BG_COLOR, fg=FG_COLOR).place(relx=0.5, y=15, anchor=tk.CENTER)
+        
+        meter_top = 40
+        meter_bottom = self.h - 60
+        meter_height = meter_bottom - meter_top
 
-        x = 20
-        y = 50
-        for i in range(0, max_cap):
-            self.__units.append(create_unit(self.canvas, x, y, size))
-            x += size * 1.5
-            if (x + size * 1.5) > self.canvas.winfo_width():
-                x = 20
-                y += size * 1.5
+        self.meter_bg = self.canvas.create_rectangle(self.w/2 - 20, meter_top, self.w/2 + 20, meter_bottom, fill="grey", outline="")
+        
+        # Draw division lines
+        if self.max_cap > 0:
+            for i in range(1, self.max_cap):
+                y = meter_bottom - (i / self.max_cap) * meter_height
+                self.canvas.create_line(self.w/2 - 20, y, self.w/2 + 20, y, fill="black")
 
-    def update_fill(self, index):
-        if index != 0:
-            self.canvas.itemconfig(self.__units[index-1], stipple="")
-        else:
-            for unit in self.__units:
-                self.canvas.itemconfig(unit, stipple="gray25")
+        self.meter_fill = self.canvas.create_rectangle(self.w/2 - 20, meter_bottom, self.w/2 + 20, meter_bottom, fill="green", outline="")
+        
+        self.capacity_text = self.canvas.create_text(self.w/2, self.h - 30, text="", font=("Arial", 12), fill=FG_COLOR)
+        if self.capacity_text is None:
+            self.capacity_text = 0
 
+        self.update_fill(0)
 
-def create_unit(canvas, x, y, size):
-    return canvas.create_rectangle(x, y, x+size, y+size, fill=BORDER_COLOR, stipple="gray25")
+    def update_fill(self, current_cap):
+        meter_top = 40
+        meter_bottom = self.h - 60
+        meter_height = meter_bottom - meter_top
+        
+        if self.max_cap > 0:
+            fill_height = (current_cap / self.max_cap) * meter_height
+            self.canvas.coords(self.meter_fill, self.w/2 - 20, meter_bottom - fill_height, self.w/2 + 20, meter_bottom)
+        
+        if self.capacity_text is not None:
+            self.canvas.itemconfig(self.capacity_text, text=f"{current_cap}/{self.max_cap}")
