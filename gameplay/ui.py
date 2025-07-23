@@ -8,8 +8,7 @@ from ui_elements.game_viewer import GameViewer
 from ui_elements.machine_menu import MachineMenu
 from os.path import join
 from config import BG_COLOR, FG_COLOR
-from ui_elements.managment import Managment, ColonyStats
-
+from ui_elements.managment import Managment
 
 class UI(object):
     def __init__(self, data_parser, scorekeeper, data_fp, suggest, log):
