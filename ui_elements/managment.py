@@ -593,12 +593,20 @@ class Managment(object):
                   command=lambda: self.add_accumulated_stat("Morale", 10), style="TButton").pack(side="left", padx=5)
 
     def create_stats_page(self, parent):
-        self.stats_frame = tk.Frame(parent, bg=BG_COLOR)
-        tk.Label(self.stats_frame, text="Stats & Management", font=("Segoe UI", 22, "bold"), bg=BG_COLOR, fg=FG_COLOR).pack(pady=(30, 10))
-        
+        # Parent frame for the entire stats page (main container + event % boxes)
+        self.stats_page_frame = tk.Frame(parent, bg=BG_COLOR)
+        self.stats_page_frame.pack(fill="both", expand=True)
+
+        # Main container (gray box) for all stats, charts, etc.
+        main_container = tk.Frame(self.stats_page_frame, bg="#1a1a1a", relief="raised", bd=2)
+        main_container.pack(side="left", fill="both", expand=True, padx=(0, 0), pady=0)
+        main_container.config(width=900)
+        main_container.pack_propagate(False)
+        tk.Label(main_container, text="Stats & Management", font=("Segoe UI", 22, "bold"), bg="#1a1a1a", fg=FG_COLOR).pack(pady=(30, 10))
+
         # Create scrollable frame for stats page
-        stats_canvas = tk.Canvas(self.stats_frame, bg=BG_COLOR, highlightthickness=0)
-        stats_scrollbar = ttk.Scrollbar(self.stats_frame, orient="vertical", command=stats_canvas.yview)
+        stats_canvas = tk.Canvas(main_container, bg=BG_COLOR, highlightthickness=0)
+        stats_scrollbar = ttk.Scrollbar(main_container, orient="vertical", command=stats_canvas.yview)
         self.stats_scrollable_frame = tk.Frame(stats_canvas, bg=BG_COLOR)
         
         self.stats_scrollable_frame.bind(
@@ -623,6 +631,40 @@ class Managment(object):
         # Resource grid - centered with subtle color tints
         resource_grid = tk.Frame(resources_frame, bg="#1a1a1a")
         resource_grid.pack(pady=(0, 15))
+
+        # Probability boxes frame (right, in the empty area)
+        self.prob_side_frame = tk.Frame(self.stats_page_frame, bg=BG_COLOR)
+        self.prob_side_frame.pack(side="left", fill="both", expand=True)
+        prob_center_frame = tk.Frame(self.prob_side_frame, bg=BG_COLOR)
+        prob_center_frame.pack(expand=True)
+
+        # Stat probability logic
+        stat_defs = [
+            ("Morale", "#4a4a20"),
+            ("Technology", "#20204a"),
+            ("Medicine", "#4a2020"),
+            ("Agriculture", "#204a20"),
+            ("Defense", "#4a204a"),
+        ]
+        # Sum up each stat across all survivors
+        stat_totals = {stat: 0 for stat, _ in stat_defs}
+        if hasattr(self, 'survivor_list') and self.survivor_list:
+            for s in self.survivor_list:
+                stat_totals["Morale"] += getattr(s, "morale", 0)
+                stat_totals["Technology"] += getattr(s, "technology", 0)
+                stat_totals["Medicine"] += getattr(s, "medicine", 0)
+                stat_totals["Agriculture"] += getattr(s, "agriculture", 0)
+                stat_totals["Defense"] += getattr(s, "defense", 0)
+        max_stat = 20  # You can adjust this if your stat scale is different
+        for stat, color in stat_defs:
+            stat_val = stat_totals[stat]
+            prob = max(0, 1 - (stat_val / max_stat))
+            percent = int(prob * 100)
+            box = tk.Frame(prob_center_frame, bg=color, bd=2, relief="groove")
+            box.pack(pady=8, fill="x")
+            tk.Label(box, text=f"{stat.upper()} EVENT", font=("Segoe UI", 11, "bold"), bg=color, fg="#fffbe0").pack(pady=(8, 0))
+            tk.Label(box, text="Probability", font=("Segoe UI", 9), bg=color, fg="#fffbe0").pack()
+            tk.Label(box, text=f"{percent}%", font=("Segoe UI", 18, "bold"), bg=color, fg="#fffbe0").pack(pady=(0, 8))
         
         # Center the resource grid
         resource_grid.grid_columnconfigure(0, weight=1)
@@ -779,6 +821,15 @@ class Managment(object):
         ttk.Button(assign_frame, text="Assign Work", command=self.assign_work, style="TButton").pack(ipady=8, ipadx=10)
         # Auto Assign Roles button
         ttk.Button(assign_frame, text="Auto Assign Roles", command=self.auto_assign_roles, style="TButton").pack(ipady=6, ipadx=8, pady=(10,0))
+
+        # Add Next day button to the red footer bar at the bottom of the main stats page
+        stats_footer = tk.Frame(main_container, bg="#ff0000", height=50)
+        stats_footer.pack(fill="x", side="bottom", pady=(20, 0))
+        stats_footer.pack_propagate(False)
+        def next_day_and_return():
+            self.advance_day()
+            self.show_main_callback()
+        ttk.Button(stats_footer, text="Next day", command=next_day_and_return, style="TButton").pack(expand=True, pady=8)
 
         # Initialize the dropdown values
         self.update_survivor_dropdown()
@@ -943,25 +994,31 @@ class Managment(object):
             self.survivor_actions_frame.pack_forget()
         if hasattr(self, 'skill_tree_frame') and self.skill_tree_frame:
             self.skill_tree_frame.pack_forget()
-        if hasattr(self, 'stats_frame') and self.stats_frame:
-            self.stats_frame.pack(fill="both", expand=True)
+        if hasattr(self, 'stats_page_frame') and self.stats_page_frame:
+            self.stats_page_frame.pack(fill="both", expand=True)
+        if hasattr(self, 'prob_side_frame') and self.prob_side_frame:
+            self.prob_side_frame.pack(fill="both", expand=True, side="left")
     
     def show_skill_tree_page(self):
         if hasattr(self, 'survivor_actions_frame') and self.survivor_actions_frame:
             self.survivor_actions_frame.pack_forget()
-        if hasattr(self, 'stats_frame') and self.stats_frame:
-            self.stats_frame.pack_forget()
+        if hasattr(self, 'stats_page_frame') and self.stats_page_frame:
+            self.stats_page_frame.pack_forget()
         if hasattr(self, 'skill_tree_frame') and self.skill_tree_frame:
             self.skill_tree_frame.pack(fill="both", expand=True)
+        if hasattr(self, 'prob_side_frame') and self.prob_side_frame:
+            self.prob_side_frame.pack_forget()
         self.update_skill_tree_display()
     
     def show_survivor_actions_page(self):
-        if hasattr(self, 'stats_frame') and self.stats_frame:
-            self.stats_frame.pack_forget()
+        if hasattr(self, 'stats_page_frame') and self.stats_page_frame:
+            self.stats_page_frame.pack_forget()
         if hasattr(self, 'skill_tree_frame') and self.skill_tree_frame:
             self.skill_tree_frame.pack_forget()
         if hasattr(self, 'survivor_actions_frame') and self.survivor_actions_frame:
             self.survivor_actions_frame.pack(fill="both", expand=True)
+        if hasattr(self, 'prob_side_frame') and self.prob_side_frame:
+            self.prob_side_frame.pack_forget()
         self.create_survivor_action_widgets()  # Refresh when showing
     
     def simulate_checkpoint(self):
