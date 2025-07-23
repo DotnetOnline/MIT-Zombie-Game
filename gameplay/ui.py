@@ -9,6 +9,7 @@ from ui_elements.machine_menu import MachineMenu
 from os.path import join
 from config import BG_COLOR, FG_COLOR
 from ui_elements.managment import Managment
+from ui_elements.colony_stats import ColonyStats
 
 class UI(object):
     def __init__(self, data_parser, scorekeeper, data_fp, suggest, log):
