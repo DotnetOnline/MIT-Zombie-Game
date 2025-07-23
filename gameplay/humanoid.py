@@ -8,8 +8,9 @@ class Humanoid(object):
     Are they a human or a zombie???
     """
     
-    def __init__(self, fp, state, value = 0, role="jobless", name="Unknown"):
+    def __init__(self, fp, icon, state, value = 0, role="jobless", name="Unknown"):
         self.fp = fp
+        self.icon = icon
         self.state = state
         self.role = role
         self.name = name

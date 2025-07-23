@@ -3,7 +3,7 @@ from random import choice
 import json
 
 class Survivor():
-    def __init__(self,name, preffered_role ,role, medicine, morale, agriculture, technology, defense):
+    def __init__(self, role, medicine, morale, agriculture, technology, defense, icon_path, position = "Idle"):
         
         self.role = role
         self.medicine = medicine
@@ -11,6 +11,8 @@ class Survivor():
         self.agriculture = agriculture
         self.technology = technology
         self.defense = defense
+        self.position = position
+        self.icon_path = icon_path
         self.name = Survivor.generate_name()
 
     def generate_name():

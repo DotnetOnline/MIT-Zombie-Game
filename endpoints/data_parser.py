@@ -11,7 +11,7 @@ class DataParser(object):
     Parses the input data photos and assigns their file locations to a dictionary for later access
     """
 
-    def __init__(self, data_fp, metadata_fn = "consolidated_metadata.csv"):
+    def __init__(self, data_fp, metadata_fn = "metadata.csv"):
         """
         takes in a row of a pandas dataframe and returns the class of the humanoid in the dataframe
 
@@ -45,23 +45,19 @@ class DataParser(object):
 
         datarow = self.df.iloc[index]
 
-        state = datarow_to_state(datarow)
-        
-        # Assign role and name
-        role = self._assign_role(datarow)
-        name = self._assign_name()
+        state, role = datarow_to_state_and_role(datarow)
 
         humanoid = Humanoid(fp=datarow['Filename'],
                             state=state,
                             role=role,
-                            name=name)
+                            icon=datarow['IconPath'])
         return humanoid
     
     def _assign_role(self, datarow):
-        """Assign a role based on the data or randomly"""
+        """Assign a role based on the data"""
         # For now, assign roles randomly from available roles
-        roles = ["doctor", "therapist", "farmer", "technician"]
-        return random.choice(roles)
+        
+        
     
     def _assign_name(self):
         """Assign a random name from the names database"""
@@ -74,19 +70,20 @@ class DataParser(object):
 
 
 # can be customized
-def datarow_to_state(datarow):
+def datarow_to_state_and_role(datarow):
     """
     takes in a row of a pandas dataframe and returns the class of the humanoid in the dataframe
 
     datarow : row of the metadata dataframe
     """
-    img_path = datarow['Filename']
+    img_icon_path = datarow['IconPath']
+    img_recruit_path = datarow['Filename']
     img_class = datarow['Class']
+    print(img_class)
     img_injured = datarow['Injured']
-    # img_gender = datarow['Gender']
-    # img_item = datarow['Item']
-    # state = ""
-    if img_class == 'Default':
+    state = ""
+    role = datarow['Role']
+    if img_class == 'Human':
         state = State.HEALTHY.value
         if img_injured:
             state = State.INJURED.value
@@ -94,4 +91,4 @@ def datarow_to_state(datarow):
         state = State.ZOMBIE.value
         if img_injured:
             state = State.CORPSE.value
-    return state
+    return state, role

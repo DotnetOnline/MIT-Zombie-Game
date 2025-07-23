@@ -6,7 +6,7 @@ class State(Enum):
     HEALTHY = "healthy"
     INJURED = "injured"
     CORPSE = "corpse"
-
+    
 class ActionState(Enum):
     SAVE = 'save'
     SQUISH = 'squish'
