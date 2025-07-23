@@ -19,9 +19,9 @@ class Managment(object):
         self.show_main_callback = show_main_callback
         # Use the global survivor list from gameplay, but add some defaults if empty
         self.survivor_list = survivor_list if survivor_list else [
-            Survivor("Alice", 'Doctor',"Idle", 8, 7, 3, 6, 4),
-            Survivor("Bob", 'Farmer', "Idle", 4, 5, 9, 2, 3),
-            Survivor("Charlie",'Engineer', "Idle", 5, 6, 4, 9, 5),
+            Survivor("David Lee", 'Doctor',"Idle", 8, 7, 3, 6, 4),
+            Survivor("Arav", 'Farmer', "Idle", 4, 5, 9, 2, 3),
+            Survivor("Ethan",'Engineer', "Idle", 5, 6, 4, 9, 5),
         ]
 
         # Additional stats
