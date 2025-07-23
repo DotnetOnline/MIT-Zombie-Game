@@ -450,7 +450,7 @@ class Managment(object):
         # Accumulated stats display (unchanged)
         stats_frame = tk.Frame(self.skill_tree_frame, bg="#1a1a1a", relief="raised", bd=2)
         stats_frame.pack(fill="x", pady=(20, 15), padx=20)
-        tk.Label(stats_frame, text="ACCUMULATED STATS", font=("Segoe UI", 16, "bold"), 
+        tk.Label(stats_frame, text="ACCUMULATED STATS (Click To Filter)", font=("Segoe UI", 16, "bold"), 
                 bg="#1a1a1a", fg="#ff4444").pack(pady=(15, 10))
         stats_grid = tk.Frame(stats_frame, bg="#1a1a1a")
         stats_grid.pack(pady=(0, 15))
@@ -463,14 +463,21 @@ class Managment(object):
             "Defense": "#4a204a"
         }
         col = 0
+        self.active_stat_filters = set(self.accumulated_stats.keys())
+        self.accumulated_stat_cards = {}
         for stat, value in self.accumulated_stats.items():
             stat_color = stat_colors.get(stat, "#2a2a2a")
-            stat_card = tk.Frame(stats_grid, bg=stat_color, relief="raised", bd=1)
+            stat_card = tk.Frame(stats_grid, bg=stat_color, relief="raised", bd=1, cursor="hand2")
             stat_card.grid(row=0, column=col, padx=8, pady=5, ipadx=15, ipady=10)
-            tk.Label(stat_card, text=stat, font=("Segoe UI", 10, "bold"), bg=stat_color, fg="#ffffff").pack()
+            stat_card.bind("<Button-1>", lambda e, s=stat: self.toggle_stat_filter(s))
+            label = tk.Label(stat_card, text=stat, font=("Segoe UI", 10, "bold"), bg=stat_color, fg="#ffffff")
+            label.pack()
+            label.bind("<Button-1>", lambda e, s=stat: self.toggle_stat_filter(s))
             lbl = tk.Label(stat_card, text=str(value), font=("Segoe UI", 16, "bold"), bg=stat_color, fg="#ffffff")
             lbl.pack()
+            lbl.bind("<Button-1>", lambda e, s=stat: self.toggle_stat_filter(s))
             self.accumulated_stat_labels[stat] = lbl
+            self.accumulated_stat_cards[stat] = stat_card
             col += 1
     #Ethan wants to add a skill tree page so ig imma do it
         self.skill_tiers = [
@@ -675,13 +682,13 @@ class Managment(object):
         resource_grid = tk.Frame(resources_frame, bg="#1a1a1a")
         resource_grid.pack(pady=(0, 15))
 
-        # Probability boxes frame (right, in the empty area)
+        # Probability boxes frame 
         self.prob_side_frame = tk.Frame(self.stats_page_frame, bg=BG_COLOR)
         self.prob_side_frame.pack(side="left", fill="both", expand=True)
         prob_center_frame = tk.Frame(self.prob_side_frame, bg=BG_COLOR)
         prob_center_frame.pack(expand=True)
 
-        # Stat probability logic
+        # Stat probability logic (kinda gotta do)
         stat_defs = [
             ("Morale", "#4a4a20"),
             ("Technology", "#20204a"),
@@ -815,14 +822,14 @@ class Managment(object):
             self.survivor_stat_labels[label] = lbl
         self.draw_survivor_radar_chart()
 
-        # Assignment control section - full width below charts
+        # Assignment control section 
         assignment_frame = tk.Frame(charts_column, bg="#1a1a1a", relief="raised", bd=2)
         assignment_frame.pack(fill="x", pady=(10, 0))
         
         tk.Label(assignment_frame, text="ASSIGNMENT CONTROL", font=("Segoe UI", 16, "bold"), 
                 bg="#1a1a1a", fg="#ffffff").pack(pady=(20, 15))
         
-        # Assignment controls in horizontal layout - centered
+        # Assignment controls in horizontal layout
         controls_container = tk.Frame(assignment_frame, bg="#1a1a1a")
         controls_container.pack(expand=True, padx=30, pady=(0, 20))
         
@@ -1032,7 +1039,7 @@ class Managment(object):
         if self.total_food_storage >= 10:
             self.total_food_storage -= 10
             self.food_label.config(text=str(self.total_food_storage))
-            # Add health/morale boost (simulate by increasing morale)
+            # Add health/morale boost 
             survivor.morale += 2
             if survivor.morale > 20:  # Cap at reasonable level
                 survivor.morale = 20
@@ -1146,67 +1153,19 @@ class Managment(object):
             messagebox.showinfo("Day Advanced", f"Day {self.current_day}\n\nNo workers assigned - no stat gains today!")
     
     def update_skill_tree_display(self):
-        # Safe update - only update if skill widgets exist
         if hasattr(self, 'skill_widgets') and self.skill_widgets:
             for skill_id, widget in self.skill_widgets.items():
                 skill = self.skill_tree[skill_id]
-                requirements_met = all(self.accumulated_stats.get(stat, 0) >= req for stat, req in skill["requirements"].items())
-                category = widget.get("category", "Medicine")
-                base_color = widget.get("category_color", "#1a1a1a")
-                
-                if skill_id in self.unlocked_skills or requirements_met:
-                    # Unlocked: Brighter version of category color with bright border
-                    if category == "Medicine":
-                        unlocked_color = "#6a3030"  # even brighter blackish red
-                    elif category == "Technology":
-                        unlocked_color = "#30306a"  # even brighter blueish black
-                    elif category == "Agriculture":
-                        unlocked_color = "#306a30"  # even brighter blackish green
-                    elif category == "Defense":
-                        unlocked_color = "#6a306a"  # even brighter blackish magenta
-                    elif category == "Morale":
-                        unlocked_color = "#6a6a30"  # even brighter blackish yellow
-                    elif category == "Combination":
-                        unlocked_color = "#6a4030"  # brighter orange-brown
-                    elif category == "Legendary":
-                        unlocked_color = "#7a6a30"  # brighter golden yellow
-                    elif category == "GOD":
-                        unlocked_color = "#9a9a9a"  # brighter divine silver/white
-                    else:
-                        unlocked_color = "#333333"
-                    
-                    widget["status_label"].config(text="UNLOCKED", fg="#00ff00", font=("Segoe UI", 10, "bold"))
-                    widget["frame"].config(bg=unlocked_color, relief="raised", highlightbackground="#00ff00")
-                    widget["name_label"].config(bg=unlocked_color, fg="#ffffff")
-                    
-                    # Update all child labels to unlocked colors
-                    for child in widget["frame"].winfo_children():
-                        for grandchild in child.winfo_children():
-                            if isinstance(grandchild, tk.Label) and grandchild != widget["status_label"] and grandchild != widget["name_label"]:
-                                grandchild.config(bg=unlocked_color)
-                                if "Requirements:" in grandchild.cget("text"):
-                                    grandchild.config(fg="#ffffff")
-                                elif "Benefit:" in grandchild.cget("text"):
-                                    grandchild.config(fg="#ff4444")
-                                else:
-                                    grandchild.config(fg="#ffffff")
+                requirements = skill.get("requirements", {})
+                # Hide skills that do not use any enabled stat
+                matches_filter = (
+                    not self.active_stat_filters or
+                    any(stat.lower() in [k.lower() for k in requirements] for stat in self.active_stat_filters)
+                )
+                if matches_filter:
+                    widget["frame"].grid()  # Show skill
                 else:
-                    # Locked: Category-specific dark color with white text except benefits
-                    widget["status_label"].config(text="LOCKED", fg="#ffffff", font=("Segoe UI", 10, "bold"))
-                    widget["frame"].config(bg=base_color, relief="raised", highlightbackground="#333333")
-                    widget["name_label"].config(bg=base_color, fg="#ffffff")
-                    
-                    # Update all child labels to locked colors
-                    for child in widget["frame"].winfo_children():
-                        for grandchild in child.winfo_children():
-                            if isinstance(grandchild, tk.Label) and grandchild != widget["status_label"] and grandchild != widget["name_label"]:
-                                grandchild.config(bg=base_color)
-                                if "Requirements:" in grandchild.cget("text"):
-                                    grandchild.config(fg="#ffffff")
-                                elif "Benefit:" in grandchild.cget("text"):
-                                    grandchild.config(fg="#ff4444")
-                                else:
-                                    grandchild.config(fg="#ffffff")
+                    widget["frame"].grid_remove()  # Hide skill
 
     def add_accumulated_stat(self, stat, amount):
         """Add to accumulated stats and update displays"""
@@ -1363,4 +1322,31 @@ class Managment(object):
     def _hex_to_rgb(self, hex_color):
         hex_color = hex_color.lstrip('#')
         return tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
+
+    def toggle_stat_filter(self, stat):
+        if stat in self.active_stat_filters:
+            self.active_stat_filters.remove(stat)
+        else:
+            self.active_stat_filters.add(stat)
+        self.update_stat_card_appearance()
+        self.update_skill_tree_display()
+
+    def update_stat_card_appearance(self):
+        stat_colors = {
+            "Medicine": "#4a2020",
+            "Morale": "#4a4a20",
+            "Agriculture": "#204a20",
+            "Technology": "#20204a",
+            "Defense": "#4a204a"
+        }
+        for stat, card in self.accumulated_stat_cards.items():
+            color = stat_colors.get(stat, "#2a2a2a")
+            if stat in self.active_stat_filters:
+                card.config(bg=color)
+                for child in card.winfo_children():
+                    child.config(bg=color, fg="#ffffff")
+            else:
+                card.config(bg="#222222")
+                for child in card.winfo_children():
+                    child.config(bg="#222222", fg="#888888")
 
