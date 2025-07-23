@@ -12,7 +12,7 @@ from ui_elements.managment import Managment
 from ui_elements.colony_stats import ColonyStats
 
 class UI(object):
-    def __init__(self, data_parser, scorekeeper, data_fp, suggest, log):
+    def __init__(self, data_parser, scorekeeper, data_fp, suggest, log, days):
         #  Base window setup
         capacity = 10
         w, h = 1280, 800
@@ -25,7 +25,9 @@ class UI(object):
         self.main_frame = tk.Frame(self.root, bg=BG_COLOR)
         self.main_frame.pack(fill="both", expand=True)
         self.management_frame = tk.Frame(self.root, bg=BG_COLOR)
-        self.managment = Managment(self.root, self.main_frame, self.management_frame, self.show_main)
+        self.managment = Managment(self.root, self.main_frame, self.management_frame, lambda: [self.advance_day(scorekeeper)])
+        self.days = days
+        self.current_day = 0
 
         self.humanoid = data_parser.get_random()
         
@@ -52,7 +54,7 @@ class UI(object):
                                               data_fp,
                                               data_parser,
                                               scorekeeper)]),
-                        ("Scram", self.show_management)]
+                        ("Scram", lambda: [self.second_half(scorekeeper)])]
         self.button_menu = ButtonMenu(self.main_frame, user_buttons)
 
         if suggest:
@@ -116,8 +118,7 @@ class UI(object):
                 scorekeeper.save_log()
             self.capacity_meter.update_fill(0)
             self.game_viewer.delete_photo(None)
-            self.game_viewer.display_score(scorekeeper.get_score())
-            self.show_management()  # Show management page when time runs out
+            self.second_half(scorekeeper)
         else:
             humanoid = data_parser.get_random()
             # Update visual display
@@ -127,3 +128,12 @@ class UI(object):
 
         # Disable button(s) if options are no longer possible
         self.button_menu.disable_buttons(scorekeeper.remaining_time, remaining, scorekeeper.at_capacity())
+    def advance_day(self,scorekeeper):
+            scorekeeper.advance_day()
+            self.update_ui(scorekeeper)
+            self.show_main()
+    def second_half(self,scorekeeper):
+        if scorekeeper.day < self.days:
+            self.show_management()  # Show management page when time runs out
+        else:
+            self.game_viewer.display_score(scorekeeper.get_score())

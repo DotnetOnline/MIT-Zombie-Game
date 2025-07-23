@@ -190,6 +190,9 @@ class ScoreKeeper(object):
     def get_score(self):
         self.scram()
         return self.scorekeeper
+    def advance_day(self):
+        self.day += 1
+        self.reset()
     
     @staticmethod
     def get_action_idx(class_string):
