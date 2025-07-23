@@ -21,7 +21,9 @@ class Managment(object):
         self.survivor_list = survivor_list if survivor_list else [
             Survivor("David Lee", 'Doctor',"Idle", 8, 7, 3, 6, 4),
             Survivor("Arav", 'Farmer', "Idle", 4, 5, 9, 2, 3),
-            Survivor("Ethan",'Engineer', "Idle", 5, 6, 4, 9, 5),
+            Survivor("Kamal The Goat",'Engineer', "Idle", 999, 999, 999, 999, 999),
+            Survivor("Ethan Otero",'Idle', "Idle", 5, 6, 4, 9, 5),
+            Survivor("Evan",'Homeless', "Idle", 5, 6, 4, 9, 5)
         ]
 
         # Additional stats
@@ -403,25 +405,21 @@ class Managment(object):
     def create_skill_tree_page(self, parent):
         self.skill_tree_frame = tk.Frame(parent, bg=BG_COLOR)
         
-        # Accumulated stats display
+        # Accumulated stats display (unchanged)
         stats_frame = tk.Frame(self.skill_tree_frame, bg="#1a1a1a", relief="raised", bd=2)
         stats_frame.pack(fill="x", pady=(20, 15), padx=20)
-        
         tk.Label(stats_frame, text="ACCUMULATED STATS", font=("Segoe UI", 16, "bold"), 
                 bg="#1a1a1a", fg="#ff4444").pack(pady=(15, 10))
-        
         stats_grid = tk.Frame(stats_frame, bg="#1a1a1a")
         stats_grid.pack(pady=(0, 15))
-        
         self.accumulated_stat_labels = {}
         stat_colors = {
-            "Medicine": "#4a2020",     # brighter blackish red
-            "Morale": "#4a4a20",       # brighter blackish yellow
-            "Agriculture": "#204a20",   # brighter blackish green
-            "Technology": "#20204a",    # brighter blueish black
-            "Defense": "#4a204a"       # brighter blackish magenta
+            "Medicine": "#4a2020",
+            "Morale": "#4a4a20",
+            "Agriculture": "#204a20",
+            "Technology": "#20204a",
+            "Defense": "#4a204a"
         }
-        
         col = 0
         for stat, value in self.accumulated_stats.items():
             stat_color = stat_colors.get(stat, "#2a2a2a")
@@ -432,49 +430,59 @@ class Managment(object):
             lbl.pack()
             self.accumulated_stat_labels[stat] = lbl
             col += 1
-        
-        # Skills container with scrollbar
+    #Ethan wants to add a skill tree page so ig imma do it
+        self.skill_tiers = [
+            ("Medicine", "#4a2020"),
+            ("Morale", "#4a4a20"),
+            ("Agriculture", "#204a20"),
+            ("Technology", "#20204a"),
+            ("Defense", "#4a204a"),
+            ("Combination", "#4a3020"),
+            ("Legendary", "#5a4a20"),
+            ("GOD", "#6a6a6a")
+        ]
+        tier_btn_frame = tk.Frame(self.skill_tree_frame, bg=BG_COLOR)
+        tier_btn_frame.pack(fill="x", pady=(0, 10))
+        self.tier_buttons = {}
+        for tier, color in self.skill_tiers:
+            btn = tk.Label(tier_btn_frame, text=tier, bg=color, fg="#fff", font=("Segoe UI", 12, "bold"),
+                           padx=18, pady=8, bd=2, relief="raised", cursor="hand2", highlightthickness=0)
+            btn.pack(side="left", padx=6, pady=4)
+            btn.bind("<Button-1>", lambda e, t=tier: self.scroll_to_tier(t))
+            btn.bind("<Enter>", lambda e, b=btn, c=color: b.config(bg=self._lighten_color(c, 0.18), relief="groove"))
+            btn.bind("<Leave>", lambda e, b=btn, c=color: b.config(bg=c, relief="raised"))
+            btn.config(borderwidth=2, highlightbackground="#222", highlightcolor="#222")
+            self.tier_buttons[tier] = btn
+
+        # --- Scrollable skill tree area ---
         skills_container_frame = tk.Frame(self.skill_tree_frame, bg=BG_COLOR)
         skills_container_frame.pack(fill="both", expand=True, padx=20, pady=10)
-        
-        skills_canvas = tk.Canvas(skills_container_frame, bg=BG_COLOR, highlightthickness=0)
-        skills_scrollbar_v = ttk.Scrollbar(skills_container_frame, orient="vertical", command=skills_canvas.yview)
-        skills_scrollbar_h = ttk.Scrollbar(skills_container_frame, orient="horizontal", command=skills_canvas.xview)
-        skills_scrollable_frame = tk.Frame(skills_canvas, bg=BG_COLOR)
-        
-        skills_scrollable_frame.bind(
+        # Remove arrow buttons for horizontal scroll
+        self.skills_canvas = tk.Canvas(skills_container_frame, bg=BG_COLOR, highlightthickness=0)
+        skills_scrollbar_v = tk.Scrollbar(skills_container_frame, orient="vertical", command=self.skills_canvas.yview)
+        skills_scrollbar_h = tk.Scrollbar(skills_container_frame, orient="horizontal", command=self.skills_canvas.xview)
+        self.skills_scrollable_frame = tk.Frame(self.skills_canvas, bg=BG_COLOR)
+        self.skills_scrollable_frame.bind(
             "<Configure>",
-            lambda e: skills_canvas.configure(scrollregion=skills_canvas.bbox("all"))
+            lambda e: self.skills_canvas.configure(scrollregion=self.skills_canvas.bbox("all"))
         )
-        
-        skills_canvas.create_window((0, 0), window=skills_scrollable_frame, anchor="nw")
-        skills_canvas.configure(yscrollcommand=skills_scrollbar_v.set, xscrollcommand=skills_scrollbar_h.set)
-        
-        skills_canvas.pack(side="left", fill="both", expand=True)
+        self.skills_canvas.create_window((0, 0), window=self.skills_scrollable_frame, anchor="nw")
+        self.skills_canvas.configure(yscrollcommand=skills_scrollbar_v.set, xscrollcommand=skills_scrollbar_h.set)
+        self.skills_canvas.pack(side="left", fill="both", expand=True)
         skills_scrollbar_v.pack(side="right", fill="y")
         skills_scrollbar_h.pack(side="bottom", fill="x")
-        
-        # Add mouse wheel scrolling support
+        # Mouse wheel scrolling
         def on_mousewheel(event):
-            # Scroll vertically with normal mouse wheel
-            skills_canvas.yview_scroll(int(-1*(event.delta/120)), "units")
-        
-        def on_shift_mousewheel(event):
-            # Scroll horizontally with Shift + mouse wheel
-            skills_canvas.xview_scroll(int(-1*(event.delta/120)), "units")
-        
-        # Bind mouse wheel events
-        skills_canvas.bind("<MouseWheel>", on_mousewheel)
-        skills_canvas.bind("<Shift-MouseWheel>", on_shift_mousewheel)
+            self.skills_canvas.yview_scroll(int(-1*(event.delta/120)), "units")
+        self.skills_canvas.bind("<MouseWheel>", on_mousewheel)
         # For Linux/Mac support
-        skills_canvas.bind("<Button-4>", lambda e: skills_canvas.yview_scroll(-1, "units"))
-        skills_canvas.bind("<Button-5>", lambda e: skills_canvas.yview_scroll(1, "units"))
-        
-        # Create skill widgets
+        self.skills_canvas.bind("<Button-4>", lambda e: self.skills_canvas.yview_scroll(-1, "units"))
+        self.skills_canvas.bind("<Button-5>", lambda e: self.skills_canvas.yview_scroll(1, "units"))
+
+        # Store category header widgets for scrolling
+        self.category_headers = {}
         self.skill_widgets = {}
-        
-        # Group skills by category
-        skill_categories = {
+        self.skill_categories = {
             "Medicine": ["basic_medicine", "advanced_medicine", "medical_expert", "master_medic"],
             "Technology": ["basic_mechanics", "fuel_efficiency", "van_capacity_1", "fuel_tank_upgrade", "van_capacity_2", "solar_charging", "turbo_engine", "van_capacity_3", "hybrid_system", "van_master"],
             "Agriculture": ["basic_farming", "advanced_farming", "master_farmer"],
@@ -484,113 +492,77 @@ class Managment(object):
             "Legendary": ["legendary_leader", "apocalypse_survivor", "civilization_rebuilder"],
             "GOD": ["become_god"]
         }
-        
-        # Category-specific blackish colors (brighter)
-        category_colors = {
-            "Medicine": "#4a2020",      # brighter blackish red
-            "Technology": "#20204a",    # brighter blueish black
-            "Agriculture": "#204a20",   # brighter blackish green
-            "Defense": "#4a204a",       # brighter blackish magenta
-            "Morale": "#4a4a20",        # brighter blackish yellow
-            "Combination": "#4a3020",   # orange-brown (mixing colors)
-            "Legendary": "#5a4a20",     # golden yellow
-            "GOD": "#6a6a6a"            # divine silver/white
+        self.category_colors = {
+            "Medicine": "#4a2020",
+            "Technology": "#20204a",
+            "Agriculture": "#204a20",
+            "Defense": "#4a204a",
+            "Morale": "#4a4a20",
+            "Combination": "#4a3020",
+            "Legendary": "#5a4a20",
+            "GOD": "#6a6a6a"
         }
-        
-        for category, skill_ids in skill_categories.items():
-             # Category header
-             category_frame = tk.Frame(skills_scrollable_frame, bg=BG_COLOR)
-             category_frame.pack(fill="x", pady=(10, 5))
-             
-             tk.Label(category_frame, text=f"{category.upper()}", 
-                     font=("Segoe UI", 14, "bold"), bg=BG_COLOR, fg="#ffffff").pack(anchor="w")
-             
-             # Skills grid for this category (side by side)
-             skills_grid_frame = tk.Frame(skills_scrollable_frame, bg=BG_COLOR)
-             skills_grid_frame.pack(fill="x", pady=(0, 15))
-             
-             # Calculate grid dimensions
-             skills_in_category = [sid for sid in skill_ids if sid in self.skill_tree]
-             skills_per_row = 5  # Increased from 3 since we now have horizontal scrolling
-             
-             row = 0
-             col = 0
-             
-             for skill_id in skills_in_category:
-                 skill_data = self.skill_tree[skill_id]
-                 
-                 # Get category-specific color
-                 bg_color = category_colors.get(category, "#1a1a1a")
-                 
-                 # Create skill frame with category-specific blackish colors
-                 skill_frame = tk.Frame(skills_grid_frame, bg=bg_color, relief="raised", bd=1, 
-                                       highlightbackground="#333333", highlightthickness=1)
-                 skill_frame.grid(row=row, column=col, padx=8, pady=5, sticky="nsew", ipadx=10, ipady=8)
-                 
-                 # Configure grid weights for responsive layout
-                 skills_grid_frame.grid_columnconfigure(col, weight=1)
-                 
-                 # Skill content with category-specific theme
-                 content_frame = tk.Frame(skill_frame, bg=bg_color)
-                 content_frame.pack(fill="both", expand=True, padx=10, pady=8)
-                 
-                 name_label = tk.Label(content_frame, text=skill_data["name"], 
-                                      font=("Segoe UI", 11, "bold"), bg=bg_color, fg="#ffffff")
-                 name_label.pack(anchor="w")
-                 
-                 # Description in white text
-                 tk.Label(content_frame, text=skill_data["description"], 
-                         font=("Segoe UI", 9), bg=bg_color, fg="#ffffff", wraplength=180).pack(anchor="w", pady=(2,0))
-                 
-                 req_text = ", ".join([f"{stat}: {val}" for stat, val in skill_data["requirements"].items()])
-                 tk.Label(content_frame, text=f"Requirements: {req_text}", 
-                         font=("Segoe UI", 9), bg=bg_color, fg="#ffffff").pack(anchor="w")
-                 
-                 tk.Label(content_frame, text=f"Benefit: {skill_data['benefit']}", 
-                         font=("Segoe UI", 9), bg=bg_color, fg="#ff4444", wraplength=180).pack(anchor="w")
-                 
-                 status_label = tk.Label(content_frame, text="LOCKED", 
-                                        font=("Segoe UI", 10, "bold"), bg=bg_color, fg="#ffffff")
-                 status_label.pack(anchor="e", pady=(5,0))
-                 
-                 # Store widget references with category info
-                 self.skill_widgets[skill_id] = {
-                     "frame": skill_frame,
-                     "name_label": name_label,
-                     "status_label": status_label,
-                     "category": category,
-                     "category_color": bg_color
-                 }
-                 
-                 # Move to next position in grid
-                 col += 1
-                 if col >= skills_per_row:
-                     col = 0
-                     row += 1
-        
-        # Update skill display
+        for category, skill_ids in self.skill_categories.items():
+            # Category header (for scrolling)
+            header = tk.Label(self.skills_scrollable_frame, text=category.upper(), font=("Segoe UI", 14, "bold"),
+                              bg=BG_COLOR, fg="#ffffff", pady=8)
+            header.pack(anchor="w", pady=(18, 5))
+            self.category_headers[category] = header
+            # Skills grid for this category
+            skills_grid_frame = tk.Frame(self.skills_scrollable_frame, bg=BG_COLOR)
+            skills_grid_frame.pack(fill="x", pady=(0, 15))
+            row = 0
+            col = 0
+            # Set skills per row: 2 for Legendary, 4 for Combination, 5 for others
+            if category == "Legendary":
+                skills_per_row = 2
+            elif category == "Combination":
+                skills_per_row = 4
+            else:
+                skills_per_row = 5
+            for skill_id in skill_ids:
+                if skill_id not in self.skill_tree:
+                    continue
+                skill_data = self.skill_tree[skill_id]
+                bg_color = self.category_colors.get(category, "#1a1a1a")
+                skill_frame = tk.Frame(skills_grid_frame, bg=bg_color, relief="raised", bd=1, highlightbackground="#333333", highlightthickness=1)
+                skill_frame.grid(row=row, column=col, padx=8, pady=5, sticky="nsew", ipadx=10, ipady=8)
+                content_frame = tk.Frame(skill_frame, bg=bg_color)
+                content_frame.pack(fill="both", expand=True, padx=10, pady=8)
+                name_label = tk.Label(content_frame, text=skill_data["name"], font=("Segoe UI", 11, "bold"), bg=bg_color, fg="#ffffff")
+                name_label.pack(anchor="w")
+                tk.Label(content_frame, text=skill_data["description"], font=("Segoe UI", 9), bg=bg_color, fg="#ffffff", wraplength=180).pack(anchor="w", pady=(2,0))
+                req_text = ", ".join([f"{stat}: {val}" for stat, val in skill_data["requirements"].items()])
+                tk.Label(content_frame, text=f"Requirements: {req_text}", font=("Segoe UI", 9), bg=bg_color, fg="#ffffff").pack(anchor="w")
+                tk.Label(content_frame, text=f"Benefit: {skill_data['benefit']}", font=("Segoe UI", 9), bg=bg_color, fg="#ff4444", wraplength=180).pack(anchor="w")
+                status_label = tk.Label(content_frame, text="LOCKED", font=("Segoe UI", 10, "bold"), bg=bg_color, fg="#ffffff")
+                status_label.pack(anchor="e", pady=(5,0))
+                self.skill_widgets[skill_id] = {
+                    "frame": skill_frame,
+                    "name_label": name_label,
+                    "status_label": status_label,
+                    "category": category,
+                    "category_color": bg_color
+                }
+                col += 1
+                if col >= skills_per_row:
+                    col = 0
+                    row += 1
         self.update_skill_tree_display()
-        
-        # Test buttons for adding accumulated stats
-        test_frame = tk.Frame(self.skill_tree_frame, bg="#1a1a1a", relief="raised", bd=2)
-        test_frame.pack(fill="x", pady=(15, 0), padx=20)
-        
-        tk.Label(test_frame, text="TEST CONTROLS", font=("Segoe UI", 14, "bold"), 
-                bg="#1a1a1a", fg="#ffffff").pack(pady=(10, 5))
-        
-        buttons_frame = tk.Frame(test_frame, bg="#1a1a1a")
-        buttons_frame.pack(pady=(0, 10))
-        
-        ttk.Button(buttons_frame, text="+10 Medicine", 
-                  command=lambda: self.add_accumulated_stat("Medicine", 10), style="TButton").pack(side="left", padx=5)
-        ttk.Button(buttons_frame, text="+10 Technology", 
-                  command=lambda: self.add_accumulated_stat("Technology", 10), style="TButton").pack(side="left", padx=5)
-        ttk.Button(buttons_frame, text="+10 Agriculture", 
-                  command=lambda: self.add_accumulated_stat("Agriculture", 10), style="TButton").pack(side="left", padx=5)
-        ttk.Button(buttons_frame, text="+10 Defense", 
-                  command=lambda: self.add_accumulated_stat("Defense", 10), style="TButton").pack(side="left", padx=5)
-        ttk.Button(buttons_frame, text="+10 Morale", 
-                  command=lambda: self.add_accumulated_stat("Morale", 10), style="TButton").pack(side="left", padx=5)
+
+    def scroll_to_tier(self, tier):
+        header = self.category_headers.get(tier)
+        if header:
+            self.skills_canvas.yview_moveto(header.winfo_y() / max(1, self.skills_scrollable_frame.winfo_height()))
+
+    def _lighten_color(self, hex_color, amount=0.2):
+        # Utility to lighten a hex color for hover effect
+        hex_color = hex_color.lstrip('#')
+        r, g, b = tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
+        r = int(r + (255 - r) * amount)
+        g = int(g + (255 - g) * amount)
+        b = int(b + (255 - b) * amount)
+        return f'#{r:02x}{g:02x}{b:02x}'
 
     def create_stats_page(self, parent):
         # Parent frame for the entire stats page (main container + event % boxes)
@@ -728,7 +700,6 @@ class Managment(object):
         stats_row = tk.Frame(charts_column, bg=BG_COLOR)
         stats_row.pack(fill="x", pady=(0, 10))
 
-        # --- Base stats box ---
         base_stats_frame = tk.Frame(stats_row, bg="#232323", relief="ridge", bd=2, highlightbackground="#444", highlightthickness=1)
         base_stats_frame.pack(side="left", fill="both", expand=True, padx=(0, 12), pady=8)
         
@@ -754,7 +725,6 @@ class Managment(object):
             self.base_stat_labels[label] = lbl
         self.draw_base_radar_chart()
 
-        # --- Survivor stats box ---
         survivor_stats_frame = tk.Frame(stats_row, bg="#232323", relief="ridge", bd=2, highlightbackground="#444", highlightthickness=1)
         survivor_stats_frame.pack(side="right", fill="both", expand=True, padx=(12, 0), pady=8)
         
@@ -942,7 +912,6 @@ class Managment(object):
             tk.Label(info_container, text=f"{survivor.name} ({survivor.preffered_role})", 
                     font=("Segoe UI", 14, "bold"), bg="#1a1a1a", fg="#ffffff").pack(anchor="w", pady=2)
             
-            # --- Role assignment dropdown ---
             role_options = ['Idle', 'Hospital', 'Farm', 'Lab', 'Defense', 'Clown School']
             role_var = tk.StringVar(value=survivor.role)
             def on_role_change(event=None, s=survivor, v=role_var):
