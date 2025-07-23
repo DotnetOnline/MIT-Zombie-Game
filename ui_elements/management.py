@@ -572,7 +572,7 @@ class Managment(object):
         # Main container (gray box) for all stats, charts, etc.
         main_container = tk.Frame(self.stats_page_frame, bg="#1a1a1a", relief="raised", bd=2)
         main_container.pack(side="left", fill="both", expand=True, padx=(0, 0), pady=0)
-        main_container.config(width=900)
+        main_container.config(width=500)
         main_container.pack_propagate(False)
         tk.Label(main_container, text="Stats & Management", font=("Segoe UI", 22, "bold"), bg="#1a1a1a", fg=FG_COLOR).pack(pady=(30, 10))
 
