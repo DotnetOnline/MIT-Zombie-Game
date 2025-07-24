@@ -1104,12 +1104,12 @@ class Managment(object):
             elif survivor in survivor_list:
                 survivor_list.remove(survivor)
             
-            self.morale -= 50
+            self.morale -= 10
             if self.morale < 0:
                 self.morale = 0
             if hasattr(self, 'morale_label'):
                 self.morale_label.config(text=str(self.morale))
-            messagebox.showinfo("Survivor Kicked", f"{survivor.name} has been kicked out of the base. Morale dropped by 50!")
+            messagebox.showinfo("Survivor Kicked", f"{survivor.name} has been kicked out of the base. Morale dropped by 10!")
             self.create_survivor_action_widgets()  # Refresh display
             self.update_survivor_dropdown()  # Update dropdown
             self.update_base_stats()  # Update charts
@@ -1177,8 +1177,40 @@ class Managment(object):
         messagebox.showinfo("Food Added", f"Food storage increased to {self.total_food_storage}")
     
     def advance_day(self):
+        all_survivors = self.get_all_survivors()
+        food_needed = 0
+        food_costs = []
+        for i in range(len(all_survivors)):
+            cost = 5 + i
+            food_costs.append(cost)
+            food_needed += cost
+        survivors_fed = len(all_survivors)
+        if self.total_food_storage < food_needed:
+            # Not enough food for all, calculate how many can be fed
+            running_food = self.total_food_storage
+            survivors_fed = 0
+            for cost in food_costs:
+                if running_food >= cost:
+                    running_food -= cost
+                    survivors_fed += 1
+                else:
+                    break
+            survivors_unfed = all_survivors[survivors_fed:]
+            if survivors_unfed:
+                names = ', '.join(s.name for s in survivors_unfed)
+                proceed = messagebox.askyesno("Warning: Unfed Survivors", f"Not enough food! The following survivors will die if you continue: {names}. Proceed?")
+                if not proceed:
+                    return  # User chose not to advance
+                # Remove unfed survivors
+                for s in survivors_unfed:
+                    if hasattr(self, 'scorekeeper') and s in self.scorekeeper.van_list:
+                        self.scorekeeper.van_list.remove(s)
+                    elif s in survivor_list:
+                        survivor_list.remove(s)
+        # Deduct food for those who are fed
+        self.total_food_storage -= sum(food_costs[:survivors_fed])
+        self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
         self.current_day += 1
-        # Morale system: decrease by an increasing amount each day, starting at 10 and +5 per day
         morale_decrease = 10 + 5 * (self.current_day - 1)
         self.morale -= morale_decrease
         morale_gain = sum(s.morale for s in survivor_list if s.position == "Clown School")
