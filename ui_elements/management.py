@@ -24,11 +24,12 @@ with open(ROLES_PATH) as f:
     ROLE_STATS = json.load(f)
 
 class Managment(object):
-    def __init__(self, root, main_frame, management_frame, show_main_callback):
+    def __init__(self, root, main_frame, management_frame, show_main_callback, scorekeeper):
         self.root = root
         self.main_frame = main_frame
         self.management_frame = management_frame
         self.show_main_callback = show_main_callback
+        self.scorekeeper = scorekeeper
         # Additional stats
         self.total_food_storage = 150
         self.technology_bar = 0
@@ -60,30 +61,84 @@ class Managment(object):
         # Initialize UI
         self.create_ui()
 
+    def refresh_all_displays(self):
+        """Refresh all displays to show current data"""
+        # Update survivor count if label exists
+        if hasattr(self, 'survivor_count_label'):
+            all_survivors = self.get_all_survivors()
+            self.survivor_count_label.config(text=str(len(all_survivors)))
+        
+        # Update daily food usage if label exists
+        if hasattr(self, 'daily_food_label'):
+            all_survivors = self.get_all_survivors()
+            avg_food_cost = 2
+            daily_food_usage = len(all_survivors) * avg_food_cost
+            self.daily_food_label.config(text=str(daily_food_usage))
+            
+        # Refresh survivor roster by recreating it
+        self.refresh_survivor_roster()
+        
+        # Refresh survivor action widgets if they exist
+        if hasattr(self, 'survivor_actions_frame') and self.survivor_actions_frame:
+            self.create_survivor_action_widgets()
+        
+        # Update accumulated stats display if it exists
+        if hasattr(self, 'accumulated_stat_labels') and self.accumulated_stat_labels:
+            for stat, value in self.accumulated_stats.items():
+                if stat in self.accumulated_stat_labels:
+                    self.accumulated_stat_labels[stat].config(text=str(value))
+        
+        # Update skill tree display
+        self.update_skill_tree_display()
+        
+    def refresh_survivor_roster(self):
+        """Refresh the survivor roster display"""
+        if hasattr(self, 'roster_frame'):
+            # Clear existing roster entries (but keep the header)
+            for widget in self.roster_frame.winfo_children():
+                if isinstance(widget, tk.Label) and widget.cget('text') != "Survivor Roster":
+                    widget.destroy()
+            
+            # Rebuild roster with current data
+            all_survivors = self.get_all_survivors()
+            for survivor in all_survivors:
+                # Indicate if survivor is in van vs colony
+                location = " [IN VAN]" if (hasattr(self, 'scorekeeper') and survivor in self.scorekeeper.van_list) else " [COLONY]"
+                info = f"{survivor.name}  |  {getattr(survivor, 'profession', 'Unknown')}  |  Role: {survivor.position}{location}"
+                tk.Label(self.roster_frame, text=info, font=("Segoe UI", 12), bg="#181818", fg="#e0e0e0", anchor="w").pack(fill="x", padx=20, pady=2)
+
+    def get_all_survivors(self):
+        """Get all survivors including both permanent colony and current van passengers"""
+        all_survivors = list(survivor_list)  # Copy permanent survivors
+        if hasattr(self, 'scorekeeper') and self.scorekeeper:
+            all_survivors.extend(self.scorekeeper.van_list)  # Add van passengers
+        return all_survivors
+
     def create_skill_tree(self):
         """Define the skill tree with requirements and benefits"""
         return {
             # Medicine upgrades
             "basic_medicine": {
                 "name": "Basic Medical Training",
-                "requirements": {"Medicine": 10},
+                "requirements": {"Medicine": 2},
                 "benefit": "0.5% less infection chance",
                 "description": "Basic medical knowledge reduces infection risk"
             },
             "advanced_medicine": {
                 "name": "Advanced Medical Care",
-                "requirements": {"Medicine": 25},
+                "requirements": {"Medicine": 5},
                 "benefit": "1% less infection chance",
                 "description": "Advanced medical techniques"
             },
             "medical_expert": {
                 "name": "Medical Expert",
-                "requirements": {"Medicine": 50},
+                "requirements": {"Medicine": 10},
                 "benefit": "2% less infection chance",
                 "description": "Expert level medical care"
             },
             "master_medic": {
                 "name": "Master Medic",
+                "requirements": {"Medicine": 20},
                 "requirements": {"Medicine": 100},
                 "benefit": "5% less infection chance",
                 "description": "Master level medical expertise"
@@ -92,25 +147,25 @@ class Managment(object):
             # Technology upgrades (10 skills)
             "basic_mechanics": {
                 "name": "Basic Mechanics",
-                "requirements": {"Technology": 10},
+                "requirements": {"Technology": 2},
                 "benefit": "Van uses 10% less fuel",
                 "description": "Basic vehicle maintenance and efficiency"
             },
             "fuel_efficiency": {
                 "name": "Fuel Efficiency Upgrade",
-                "requirements": {"Technology": 20},
+                "requirements": {"Technology": 4},
                 "benefit": "Van moves 10% faster",
                 "description": "Optimize engine for better fuel consumption"
             },
             "van_capacity_1": {
                 "name": "Van Seating Upgrade",
-                "requirements": {"Technology": 30},
+                "requirements": {"Technology": 6},
                 "benefit": "+2 van seats",
                 "description": "Install additional seating in the van"
             },
             "fuel_tank_upgrade": {
                 "name": "Extended Fuel Tank",
-                "requirements": {"Technology": 40},
+                "requirements": {"Technology": 8},
                 "benefit": "+50% fuel tank capacity",
                 "description": "Install larger fuel tank for longer trips"
             },
@@ -148,19 +203,19 @@ class Managment(object):
             # Agriculture upgrades
             "basic_farming": {
                 "name": "Basic Farming",
-                "requirements": {"Agriculture": 15},
+                "requirements": {"Agriculture": 3},
                 "benefit": "+20 food storage capacity",
                 "description": "Improved food production"
             },
             "advanced_farming": {
                 "name": "Advanced Agriculture",
-                "requirements": {"Agriculture": 40},
+                "requirements": {"Agriculture": 8},
                 "benefit": "+50 food storage capacity",
                 "description": "Advanced farming techniques"
             },
             "master_farmer": {
                 "name": "Master Farmer",
-                "requirements": {"Agriculture": 80},
+                "requirements": {"Agriculture": 16},
                 "benefit": "+100 food storage capacity",
                 "description": "Master level agriculture"
             },
@@ -168,12 +223,13 @@ class Managment(object):
             # Defense upgrades
             "basic_defense": {
                 "name": "Basic Defense",
-                "requirements": {"Defense": 15},
+                "requirements": {"Defense": 3},
                 "benefit": "10% less zombie encounters",
                 "description": "Basic defensive measures"
             },
             "fortification": {
                 "name": "Base Fortification",
+                "requirements": {"Defense": 7},
                 "requirements": {"Defense": 35},
                 "benefit": "20% less zombie encounters",
                 "description": "Fortified defensive positions"
@@ -188,19 +244,19 @@ class Managment(object):
             # Morale upgrades
             "basic_morale": {
                 "name": "Community Spirit",
-                "requirements": {"Morale": 20},
+                "requirements": {"Morale": 4},
                 "benefit": "5% more resources",
                 "description": "Improved community morale"
             },
             "high_morale": {
                 "name": "High Morale",
-                "requirements": {"Morale": 50},
+                "requirements": {"Morale": 10},
                 "benefit": "10% more resources",
                 "description": "High community spirits"
             },
             "morale_master": {
                 "name": "Morale Master",
-                "requirements": {"Morale": 100},
+                "requirements": {"Morale": 20},
                 "benefit": "20% more resources",
                 "description": "Exceptional community leadership"
             },
@@ -364,6 +420,13 @@ class Managment(object):
         return_field_frame.pack(fill="x", pady=(20, 0))
         return_field_frame.pack_propagate(False)
         def next_day_and_return():
+            # First, transfer van passengers to permanent colonists
+            if hasattr(self, 'scorekeeper') and self.scorekeeper and self.scorekeeper.van_list:
+                print(f"DEBUG: Transferring {len(self.scorekeeper.van_list)} van passengers to permanent colonists")
+                survivor_list.extend(self.scorekeeper.van_list)
+                self.scorekeeper.van_list = []
+            
+            # Then advance the day (this will now see the permanent colonists)
             self.advance_day()
             if self.current_day >= DAYS:
                 survivors = len(survivor_list)
@@ -686,7 +749,8 @@ class Managment(object):
             extra_grid.grid_columnconfigure(i, weight=1)
 
         # Survivor count
-        survivor_count = len(survivor_list)
+        all_survivors = self.get_all_survivors()
+        survivor_count = len(all_survivors)
         survivor_card = tk.Frame(extra_grid, bg="#1a2e2e", relief="raised", bd=1, width=180, height=80)
         survivor_card.grid(row=0, column=0, padx=12, pady=8, ipadx=10, ipady=10, sticky="nsew")
         survivor_card.pack_propagate(False)
@@ -713,12 +777,17 @@ class Managment(object):
         self.daily_food_label.pack(pady=2)
 
         # --- Survivor Roster Section ---
-        roster_frame = tk.Frame(main_container, bg="#181818", relief="ridge", bd=2)
-        roster_frame.pack(fill="x", pady=(0, 20))
-        tk.Label(roster_frame, text="Survivor Roster", font=("Segoe UI", 16, "bold"), bg="#181818", fg="#ffffff").pack(pady=(10, 5))
-        for survivor in survivor_list:
-            info = f"{survivor.name}  |  {getattr(survivor, 'profession', 'Unknown')}  |  Role: {survivor.position}"
-            tk.Label(roster_frame, text=info, font=("Segoe UI", 12), bg="#181818", fg="#e0e0e0", anchor="w").pack(fill="x", padx=20, pady=2)
+        self.roster_frame = tk.Frame(main_container, bg="#181818", relief="ridge", bd=2)
+        self.roster_frame.pack(fill="x", pady=(0, 20))
+        tk.Label(self.roster_frame, text="Survivor Roster", font=("Segoe UI", 16, "bold"), bg="#181818", fg="#ffffff").pack(pady=(10, 5))
+        
+        # Show both permanent colony members and van passengers
+        all_survivors = self.get_all_survivors()
+        for survivor in all_survivors:
+            # Indicate if survivor is in van vs colony
+            location = " [IN VAN]" if (hasattr(self, 'scorekeeper') and survivor in self.scorekeeper.van_list) else " [COLONY]"
+            info = f"{survivor.name}  |  {getattr(survivor, 'profession', 'Unknown')}  |  Role: {survivor.position}{location}"
+            tk.Label(self.roster_frame, text=info, font=("Segoe UI", 12), bg="#181818", fg="#e0e0e0", anchor="w").pack(fill="x", padx=20, pady=2)
 
         # Probability boxes frame (right, in the empty area)
         self.prob_side_frame = tk.Frame(self.stats_page_frame, bg=BG_COLOR)
@@ -735,8 +804,9 @@ class Managment(object):
             ("Defense", "#4a204a"),
         ]
         stat_totals = {stat: 0 for stat, _ in stat_defs}
-        if survivor_list:
-            for s in survivor_list:
+        all_survivors = self.get_all_survivors()
+        if all_survivors:
+            for s in all_survivors:
                 stat_totals["Morale"] += getattr(s, "morale", 0)
                 stat_totals["Technology"] += getattr(s, "technology", 0)
                 stat_totals["Medicine"] += getattr(s, "medicine", 0)
@@ -770,7 +840,7 @@ class Managment(object):
             'Repairman': 'Lab',  # Technology focus
             'Boxer': 'Defense'  # Defense focus
         }
-        for survivor in survivor_list:
+        for survivor in self.get_all_survivors():
             # Use profession attribute to determine job assignment
             if hasattr(survivor, 'profession') and survivor.profession in profession_to_job:
                 survivor.position = profession_to_job[survivor.profession]
@@ -811,7 +881,8 @@ class Managment(object):
         global_actions_frame = tk.Frame(self.survivor_actions_frame, bg=BG_COLOR)
         global_actions_frame.pack(fill="x", pady=(0, 15), padx=20)
         ttk.Button(global_actions_frame, text="Feed All", command=self.feed_all_survivors, style="TButton").pack(side="left", padx=(0, 10))
-        ttk.Button(global_actions_frame, text="Auto Assign Idle Roles", command=self.auto_assign_idle_roles, style="TButton").pack(side="left")
+        ttk.Button(global_actions_frame, text="Auto Assign Idle Roles", command=self.auto_assign_idle_roles, style="TButton").pack(side="left", padx=(0, 10))
+        ttk.Button(global_actions_frame, text="TEST: Add Stats", command=self.test_add_stats, style="TButton").pack(side="left")
         
         # Survivor list with actions - centered
         survivors_canvas = tk.Canvas(self.survivor_actions_frame, bg="#0d0d0d", highlightthickness=0)
@@ -835,29 +906,36 @@ class Managment(object):
         # Clear existing widgets
         for widget in self.survivors_scrollable_frame.winfo_children():
             widget.destroy()
-        # Display survivors in a grid (side by side, wrapping)
-        columns = 3
-        for i, survivor in enumerate(survivor_list):
+        
+        # Configure the scrollable frame to use grid layout with proper column weights
+        self.survivors_scrollable_frame.grid_columnconfigure(0, weight=1, minsize=450)
+        self.survivors_scrollable_frame.grid_columnconfigure(1, weight=1, minsize=450)
+        
+        # Display survivors in a grid (2 columns to fit better in fixed width)
+        columns = 2
+        all_survivors = self.get_all_survivors()
+        for i, survivor in enumerate(all_survivors):
             row = i // columns
             col = i % columns
-            survivor_frame = tk.Frame(self.survivors_scrollable_frame, bg="#1a1a1a", relief="raised", bd=2)
-            survivor_frame.grid(row=row, column=col, padx=15, pady=8, sticky="n")
+            survivor_frame = tk.Frame(self.survivors_scrollable_frame, bg="#1a1a1a", relief="raised", bd=2, width=450)
+            survivor_frame.grid(row=row, column=col, padx=10, pady=8, sticky="ew")
+            survivor_frame.grid_propagate(False)  # Maintain fixed width
             
             # Create a main container with image on left and info on right
             main_container = tk.Frame(survivor_frame, bg="#1a1a1a")
-            main_container.pack(fill="both", expand=True, padx=15, pady=15)
+            main_container.pack(fill="both", expand=True, padx=10, pady=10)
             
             # Add survivor image if available
             image_frame = tk.Frame(main_container, bg="#1a1a1a")
-            image_frame.pack(side="left", padx=(0, 15))
+            image_frame.pack(side="left", padx=(0, 10))
             
             try:
                 if hasattr(survivor, 'icon_path') and survivor.icon_path:
-                    # Load and resize the survivor's image
+                    # Load and resize the survivor's image (smaller size)
                     icon_path = os.path.join("data", survivor.icon_path)
                     if os.path.exists(icon_path):
                         img = Image.open(icon_path)
-                        img = img.resize((80, 80), Image.Resampling.LANCZOS)
+                        img = img.resize((60, 60), Image.Resampling.LANCZOS)
                         photo = ImageTk.PhotoImage(img)
                         img_label = tk.Label(image_frame, image=photo, bg="#1a1a1a")
                         img_label.image = photo  # Keep a reference to prevent garbage collection
@@ -865,20 +943,20 @@ class Managment(object):
                     else:
                         # Show placeholder if image doesn't exist
                         placeholder = tk.Label(image_frame, text="No\nImage", 
-                                             font=("Segoe UI", 10), bg="#333333", fg="#666666",
-                                             width=10, height=5)
+                                             font=("Segoe UI", 8), bg="#333333", fg="#666666",
+                                             width=8, height=4)
                         placeholder.pack()
                 else:
                     # Show placeholder for survivors without image_path
                     placeholder = tk.Label(image_frame, text="No\nImage", 
-                                         font=("Segoe UI", 10), bg="#333333", fg="#666666",
-                                         width=10, height=5)
+                                         font=("Segoe UI", 8), bg="#333333", fg="#666666",
+                                         width=8, height=4)
                     placeholder.pack()
             except Exception as e:
                 # Show error placeholder if image loading fails
                 error_label = tk.Label(image_frame, text="Image\nError", 
-                                     font=("Segoe UI", 10), bg="#441111", fg="#888888",
-                                     width=10, height=5)
+                                     font=("Segoe UI", 8), bg="#441111", fg="#888888",
+                                     width=8, height=4)
                 error_label.pack()
             
             # Info and actions container
@@ -890,8 +968,10 @@ class Managment(object):
             info_container.pack(fill="both", expand=True)
             
             profession_text = f" ({survivor.profession})" if hasattr(survivor, 'profession') else ""
-            tk.Label(info_container, text=f"{survivor.name}{profession_text}", 
-                    font=("Segoe UI", 14, "bold"), bg="#1a1a1a", fg="#ffffff").pack(anchor="w", pady=2)
+            location_text = " [IN VAN]" if (hasattr(self, 'scorekeeper') and survivor in self.scorekeeper.van_list) else " [COLONY]"
+            name_label = tk.Label(info_container, text=f"{survivor.name}{profession_text}{location_text}", 
+                    font=("Segoe UI", 12, "bold"), bg="#1a1a1a", fg="#ffffff", wraplength=300)
+            name_label.pack(anchor="w", pady=1)
             
             role_options = ['Idle', 'Hospital', 'Farm', 'Lab', 'Defense', 'Clown School']
             role_var = tk.StringVar(value=survivor.position)
@@ -899,22 +979,22 @@ class Managment(object):
                 s.position = v.get()
                 self.create_survivor_action_widgets()  # Refresh to show update
                 self.update_base_stats()  # Immediately update total team stats
-            role_dropdown = ttk.Combobox(info_container, values=role_options, textvariable=role_var, state='readonly', width=15)
-            role_dropdown.pack(anchor="w", pady=2)
+            role_dropdown = ttk.Combobox(info_container, values=role_options, textvariable=role_var, state='readonly', width=12)
+            role_dropdown.pack(anchor="w", pady=1)
             role_dropdown.bind("<<ComboboxSelected>>", on_role_change)
             
-            tk.Label(info_container, text=f"Currently: {survivor.position}", 
-                    font=("Segoe UI", 11), bg="#1a1a1a", fg="#cccccc").pack(anchor="w", pady=2)
-            tk.Label(info_container, text=f"Stats: Med:{survivor.medicine} Mor:{survivor.morale} Agr:{survivor.agriculture} Tech:{survivor.technology} Def:{survivor.defense}", 
-                    font=("Segoe UI", 10), bg="#1a1a1a", fg="#999999").pack(anchor="w", pady=2)
+            # Format stats more compactly in one line
+            stats_text = f"Med:{survivor.medicine} Mor:{survivor.morale} Agr:{survivor.agriculture} Tech:{survivor.technology} Def:{survivor.defense}"
+            tk.Label(info_container, text=stats_text, 
+                    font=("Segoe UI", 8), bg="#1a1a1a", fg="#999999", wraplength=300).pack(anchor="w", pady=1)
             
-            # Actions frame
+            # Actions frame - horizontal layout
             actions_frame = tk.Frame(info_actions_frame, bg="#1a1a1a")
-            actions_frame.pack(side="bottom", pady=(10, 0))
-            ttk.Button(actions_frame, text="Feed Survivor", 
-                      command=lambda s=survivor: self.feed_survivor(s), style="TButton").pack(pady=2)
+            actions_frame.pack(side="bottom", pady=(5, 0))
+            ttk.Button(actions_frame, text="Feed", 
+                      command=lambda s=survivor: self.feed_survivor(s), style="TButton").pack(side="left", padx=(0, 5))
             ttk.Button(actions_frame, text="Kick Out", 
-                      command=lambda s=survivor: self.kick_survivor(s), style="TButton").pack(pady=2)
+                      command=lambda s=survivor: self.kick_survivor(s), style="TButton").pack(side="left")
 
     def feed_survivor(self, survivor):
         if self.total_food_storage >= 10:
@@ -931,12 +1011,13 @@ class Managment(object):
             messagebox.showwarning("Not Enough Food", "You need at least 10 food to feed a survivor!")
     
     def feed_all_survivors(self):
-        total_cost = len(survivor_list) * 10
+        all_survivors = self.get_all_survivors()
+        total_cost = len(all_survivors) * 10
         if self.total_food_storage >= total_cost:
             self.total_food_storage -= total_cost
             self.food_label.config(text=str(self.total_food_storage))
             fed_count = 0
-            for survivor in survivor_list:
+            for survivor in all_survivors:
                 survivor.morale += 2
                 if survivor.morale > 20:  # Cap at reasonable level
                     survivor.morale = 20
@@ -962,7 +1043,8 @@ class Managment(object):
             'Boxer': 'Defense'  # Defense focus
         }
         assigned_count = 0
-        for survivor in survivor_list:
+        all_survivors = self.get_all_survivors()
+        for survivor in all_survivors:
             if survivor.position == "Idle":
                 # First check if we can restore their profession-based job
                 # (This assumes they had a profession before being set to Idle)
@@ -994,7 +1076,12 @@ class Managment(object):
     def kick_survivor(self, survivor):
         result = messagebox.askyesno("Kick Survivor", f"Are you sure you want to kick {survivor.name} out of the base? This action cannot be undone!")
         if result:
-            survivor_list.remove(survivor)
+            # Remove from the appropriate list (van or colony)
+            if hasattr(self, 'scorekeeper') and survivor in self.scorekeeper.van_list:
+                self.scorekeeper.van_list.remove(survivor)
+            elif survivor in survivor_list:
+                survivor_list.remove(survivor)
+            
             self.morale -= 50
             if self.morale < 0:
                 self.morale = 0
@@ -1046,6 +1133,21 @@ class Managment(object):
         self.update_skill_tree_display()
         messagebox.showinfo("Checkpoint", f"Checkpoint reached! Technology bar increased to {self.technology_bar}")
     
+    def test_add_stats(self):
+        """Test function to manually add accumulated stats for testing"""
+        # Add 3 points to each stat for testing
+        for stat in self.accumulated_stats.keys():
+            self.accumulated_stats[stat] += 3
+        
+        # Update displays
+        if hasattr(self, 'accumulated_stat_labels') and self.accumulated_stat_labels:
+            for stat, value in self.accumulated_stats.items():
+                if stat in self.accumulated_stat_labels:
+                    self.accumulated_stat_labels[stat].config(text=str(value))
+        
+        self.update_skill_tree_display()
+        messagebox.showinfo("Test Stats Added", "Added 3 points to all accumulated stats for testing!")
+    
     def add_food(self):
         """Add food for testing"""
         self.total_food_storage += 25
@@ -1096,6 +1198,7 @@ class Managment(object):
             if gain > 0:
                 self.accumulated_stats[stat] += gain
                 gain_text.append(f"{stat}: +{gain}")
+                print(f"DEBUG: Added {gain} to {stat}, total now: {self.accumulated_stats[stat]}")  # Debug output
         self.day_label.config(text=str(self.current_day))
         for stat, value in self.accumulated_stats.items():
             self.accumulated_stat_labels[stat].config(text=str(value))
@@ -1204,8 +1307,9 @@ class Managment(object):
 
     # Logic Functions    
     def update_survivor_dropdown(self):
-        # Show: Name (Profession) - CurrentJob
-        self.survivor_names = [f"{s.name} ({getattr(s, 'profession', 'Unknown')}) - {s.position}" for s in survivor_list]
+        # Show: Name (Profession) - CurrentJob for all survivors
+        all_survivors = self.get_all_survivors()
+        self.survivor_names = [f"{s.name} ({getattr(s, 'profession', 'Unknown')}) - {s.position}" for s in all_survivors]
         if hasattr(self, 'survivor_dropdown') and self.survivor_dropdown:
             self.survivor_dropdown.config(values=self.survivor_names)
             if self.survivor_names:
@@ -1233,22 +1337,24 @@ class Managment(object):
         messagebox.showinfo("Assignment", f"Assigned {name} ({profession}) to {selected_work}")
 
     def get_survivor_stats(self):
+        all_survivors = self.get_all_survivors()
         return {
-            "Total Survivors": len(survivor_list),
-            "Clowns": sum(1 for s in survivor_list if s.position == "Clown School"),
-            "Farmers": sum(1 for s in survivor_list if s.position == "Farm"),
-            "Hospital": sum(1 for s in survivor_list if s.position == "Hospital"),
-            "Security": sum(1 for s in survivor_list if s.position == "Defense"),
-            "Idle": sum(1 for s in survivor_list if s.position == "Idle"),
+            "Total Survivors": len(all_survivors),
+            "Clowns": sum(1 for s in all_survivors if s.position == "Clown School"),
+            "Farmers": sum(1 for s in all_survivors if s.position == "Farm"),
+            "Hospital": sum(1 for s in all_survivors if s.position == "Hospital"),
+            "Security": sum(1 for s in all_survivors if s.position == "Defense"),
+            "Idle": sum(1 for s in all_survivors if s.position == "Idle"),
         }
 
     def get_base_stats(self):
+        all_survivors = self.get_all_survivors()
         return {
-            "Medicine": sum(s.medicine for s in survivor_list if s.position == "Hospital"),
-            "Morale": sum(s.morale for s in survivor_list if s.position == "Clown School"),
-            "Agriculture": sum(s.agriculture for s in survivor_list if s.position == "Farm"),
-            "Technology": sum(s.technology for s in survivor_list if s.position == "Lab"),
-            "Defense": sum(s.defense for s in survivor_list if s.position == "Defense"),
+            "Medicine": sum(s.medicine for s in all_survivors if s.position == "Hospital"),
+            "Morale": sum(s.morale for s in all_survivors if s.position == "Clown School"),
+            "Agriculture": sum(s.agriculture for s in all_survivors if s.position == "Farm"),
+            "Technology": sum(s.technology for s in all_survivors if s.position == "Lab"),
+            "Defense": sum(s.defense for s in all_survivors if s.position == "Defense"),
         }
 
     def update_stats(self):
@@ -1257,10 +1363,17 @@ class Managment(object):
         self.update_skill_tree_display()
 
     def update_base_stats(self):
-        for label, value in self.get_base_stats().items():
-            if label in self.base_stat_labels:
-                self.base_stat_labels[label].config(text=str(value))
-        self.draw_base_radar_chart()
+        # Update base stat labels if they exist
+        if hasattr(self, 'base_stat_labels') and self.base_stat_labels:
+            for label, value in self.get_base_stats().items():
+                if label in self.base_stat_labels:
+                    self.base_stat_labels[label].config(text=str(value))
+        
+        # Draw radar chart if canvas exists
+        if hasattr(self, 'base_radar_canvas') and self.base_radar_canvas:
+            self.draw_base_radar_chart()
+            
+        # Always update skill tree display
         self.update_skill_tree_display()
     def get_preffered_roles_by_idle_survivors(self):
         return {s.name: s.position for s in survivor_list if s.position == "Idle"}
