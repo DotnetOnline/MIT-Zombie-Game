@@ -80,6 +80,19 @@ class UI(object):
         # Display colony stats
         self.colony_stats = ColonyStats(self.main_frame, w, h)
 
+        # Display daily stats panel next to colony stats
+        self.daily_stats_frame = tk.Frame(self.main_frame, bg=BG_COLOR, bd=2, relief="ridge")
+        self.daily_stats_frame.place(x=970, y=275, width=220, height=220)
+        self.food_label = tk.Label(self.daily_stats_frame, text="Food: 0", font=("Arial", 13), bg=BG_COLOR, fg=FG_COLOR)
+        self.food_label.pack(anchor="w", padx=10, pady=5)
+        self.morale_label = tk.Label(self.daily_stats_frame, text="Morale: 0", font=("Arial", 13), bg=BG_COLOR, fg=FG_COLOR)
+        self.morale_label.pack(anchor="w", padx=10, pady=5)
+        self.day_label = tk.Label(self.daily_stats_frame, text="Day: 1", font=("Arial", 13), bg=BG_COLOR, fg=FG_COLOR)
+        self.day_label.pack(anchor="w", padx=10, pady=5)
+        self.survivor_label = tk.Label(self.daily_stats_frame, text="Survivors: 0", font=("Arial", 13), bg=BG_COLOR, fg=FG_COLOR)
+        self.survivor_label.pack(anchor="w", padx=10, pady=5)
+        self.update_daily_stats(scorekeeper)
+
         # Display ambulance capacity
         self.capacity_meter = CapacityMeter(self.main_frame, w, h, capacity)
 
@@ -89,40 +102,40 @@ class UI(object):
         h = -1 * (math.floor(scorekeeper.remaining_time / 60.0))
         m = -1 * (scorekeeper.remaining_time % 60)
         self.clock.update_time(h, m)
-
         self.capacity_meter.update_fill(scorekeeper.get_current_capacity())
-        
-        # Update colony stats with actual survivor data from van_list
         from gameplay.survivors import survivor_list
-        all_survivors = survivor_list + scorekeeper.van_list  # Include both colony and van survivors
-        
+        all_survivors = survivor_list + scorekeeper.van_list
         if all_survivors:
-            # Calculate normalized stats (0-1 scale) based on survivor totals
             total_medicine = sum(s.medicine for s in all_survivors)
-            total_morale = sum(s.morale for s in all_survivors) 
+            total_morale = sum(s.morale for s in all_survivors)
             total_agriculture = sum(s.agriculture for s in all_survivors)
             total_technology = sum(s.technology for s in all_survivors)
             total_defense = sum(s.defense for s in all_survivors)
-            
-            # Debug: Print actual values to see what we're working with
-            print(f"DEBUG Colony Stats - Med:{total_medicine} Mor:{total_morale} Agr:{total_agriculture} Tech:{total_technology} Def:{total_defense}")
-            
-            # More realistic normalization - assuming individual stats are around 0-20 per survivor
-            # With 4-6 survivors, max total per stat would be around 80-120
-            max_stat = 80  # Adjusted for better visibility
+            max_stat = 80
             colony_stats = [
                 min(total_medicine / max_stat, 1.0),
-                min(total_morale / max_stat, 1.0), 
+                min(total_morale / max_stat, 1.0),
                 min(total_agriculture / max_stat, 1.0),
                 min(total_technology / max_stat, 1.0),
                 min(total_defense / max_stat, 1.0)
             ]
-            print(f"DEBUG Normalized Stats: {colony_stats}")
         else:
-            # No survivors yet
             colony_stats = [0.0, 0.0, 0.0, 0.0, 0.0]
-            
         self.colony_stats.update_stats(colony_stats)
+        self.update_daily_stats(scorekeeper)
+        self.button_menu.disable_buttons(scorekeeper.remaining_time, len(getattr(scorekeeper, 'unvisited', [])), scorekeeper.at_capacity())
+        for btn in self.button_menu.buttons:
+            btn.config(state="normal")
+    def update_daily_stats(self, scorekeeper):
+        from gameplay.survivors import survivor_list
+        food = getattr(scorekeeper, 'food', 0) if hasattr(scorekeeper, 'food') else 0
+        morale = sum(s.morale for s in (survivor_list + scorekeeper.van_list))
+        day = getattr(scorekeeper, 'day', 1) if hasattr(scorekeeper, 'day') else 1
+        survivors = len(survivor_list + scorekeeper.van_list)
+        self.food_label.config(text=f"Food: {food}")
+        self.morale_label.config(text=f"Morale: {morale}")
+        self.day_label.config(text=f"Day: {day}")
+        self.survivor_label.config(text=f"Survivors: {survivors}")
 
     def on_resize(self, event):
         w, h = 0.6 * self.root.winfo_width(), 0.7 * self.root.winfo_height()

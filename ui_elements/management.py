@@ -1178,8 +1178,9 @@ class Managment(object):
     
     def advance_day(self):
         self.current_day += 1
-        # Morale system: decrease by 20, then add back survivor morale stat, cap at 100
-        self.morale -= 20
+        # Morale system: decrease by an increasing amount each day, starting at 10 and +5 per day
+        morale_decrease = 10 + 5 * (self.current_day - 1)
+        self.morale -= morale_decrease
         morale_gain = sum(s.morale for s in survivor_list if s.position == "Clown School")
         self.morale += morale_gain
         if self.morale > 100:
