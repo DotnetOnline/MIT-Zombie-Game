@@ -23,7 +23,7 @@ ROLES_PATH = os.path.join('data', 'roledata.json')
 with open(ROLES_PATH) as f:
     ROLE_STATS = json.load(f)
 
-class Managment(object):
+class Management(object):
     def __init__(self, root, main_frame, management_frame, show_main_callback):
         self.root = root
         self.main_frame = main_frame
