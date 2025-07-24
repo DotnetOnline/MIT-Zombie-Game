@@ -1217,20 +1217,20 @@ class Managment(object):
         if not selected_survivor or not selected_work:
             messagebox.showwarning("Missing Selection", "Please select both a survivor and a work assignment.")
             return
-        # Parse name and preferred role from dropdown string
-        match = re.match(r"(.+?) - (.+)", selected_survivor)
+        # Parse name and profession from dropdown string
+        match = re.match(r"(.+?) \((.+?)\) - (.+)", selected_survivor)
         if not match:
             messagebox.showerror("Error", "Could not parse survivor selection.")
             return
-        name, _ = match.groups()
+        name, profession, _ = match.groups()
         for s in survivor_list:
-            if s.name == name:
+            if s.name == name and getattr(s, 'profession', None) == profession:
                 s.position = selected_work
                 break
         self.update_survivor_dropdown()
         self.update_stats()
         self.update_base_stats()
-        messagebox.showinfo("Assignment", f"Assigned {name} to {selected_work}")
+        messagebox.showinfo("Assignment", f"Assigned {name} ({profession}) to {selected_work}")
 
     def get_survivor_stats(self):
         return {
@@ -1345,3 +1345,21 @@ class Managment(object):
 
     def get_total_morale(self):
         return self.morale
+
+    def get_professions_by_idle_survivors(self):
+        return {s.name: s.profession for s in survivor_list if s.position == "Idle"}
+
+    def get_professions_by_farm_survivors(self):
+        return {s.name: s.profession for s in survivor_list if s.position == "Farm"}
+
+    def get_professions_by_hospital_survivors(self):
+        return {s.name: s.profession for s in survivor_list if s.position == "Hospital"}
+
+    def get_professions_by_defense_survivors(self):
+        return {s.name: s.profession for s in survivor_list if s.position == "Defense"}
+
+    def get_professions_by_clown_school_survivors(self):
+        return {s.name: s.profession for s in survivor_list if s.position == "Clown School"}
+
+    def get_professions_by_lab_survivors(self):
+        return {s.name: s.profession for s in survivor_list if s.position == "Lab"}
