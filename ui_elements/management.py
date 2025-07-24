@@ -30,11 +30,13 @@ class Managment(object):
         self.management_frame = management_frame
         self.show_main_callback = show_main_callback
         # Additional stats
+        self.max_food_storage = 150
         self.total_food_storage = 150
+        self.food_per_agriculture = 1
         self.technology_bar = 0
         self.checkpoint_count = 0
         self.morale = 100
-        
+        self.orale_boost_farming = False
         # Daily stat accumulation system
         self.current_day = 1
         self.accumulated_stats = {
@@ -646,7 +648,7 @@ class Managment(object):
         food_card.pack_propagate(False)
         tk.Label(food_card, text="FOOD", font=("Segoe UI", 12, "bold"), bg="#1a2e1a", fg="#ffffff").pack()
         tk.Label(food_card, text="Storage", font=("Segoe UI", 10), bg="#1a2e1a", fg="#cccccc").pack()
-        self.food_label = tk.Label(food_card, text=str(self.total_food_storage), font=("Segoe UI", 16, "bold"), bg="#1a2e1a", fg="#ffffff")
+        self.food_label = tk.Label(food_card, text=f"{self.total_food_storage} / {self.max_food_storage}", font=("Segoe UI", 16, "bold"), bg="#1a2e1a", fg="#ffffff")
         self.food_label.pack(pady=2)
 
         # Morale card (replaces Technology)
@@ -675,6 +677,26 @@ class Managment(object):
         tk.Label(day_card, text="Current", font=("Segoe UI", 10), bg="#2e1a2e", fg="#cccccc").pack()
         self.day_label = tk.Label(day_card, text=str(self.current_day), font=("Segoe UI", 16, "bold"), bg="#2e1a2e", fg="#ffffff")
         self.day_label.pack(pady=2)
+
+        # --- Base Stats Section (replaces radar chart) ---
+        base_stats_frame = tk.Frame(main_container, bg="#181818", relief="ridge", bd=2)
+        base_stats_frame.pack(fill="x", pady=(0, 20))
+        tk.Label(base_stats_frame, text="BASE STATS", font=("Segoe UI", 16, "bold"), bg="#181818", fg="#ffffff").pack(pady=(10, 5))
+        stats_grid = tk.Frame(base_stats_frame, bg="#181818")
+        stats_grid.pack(pady=(0, 10))
+        stat_names = ["Medicine", "Morale", "Agriculture", "Technology", "Defense"]
+        stat_colors = ["#e74c3c", "#f1c40f", "#27ae60", "#2980b9", "#8e44ad"]
+        for i, stat in enumerate(stat_names):
+            stat_row = tk.Frame(stats_grid, bg="#181818")
+            stat_row.pack(fill="x", pady=6)
+            tk.Label(stat_row, text=stat, font=("Segoe UI", 12, "bold"), bg="#181818", fg=stat_colors[i], width=12, anchor="w").pack(side="left")
+            value = self.accumulated_stats.get(stat, 0)
+            bar = tk.Canvas(stat_row, width=220, height=22, bg="#222222", highlightthickness=0)
+            bar.pack(side="left", padx=8)
+            bar_length = min(220, value * 8)
+            bar.create_rectangle(2, 2, bar_length, 20, fill=stat_colors[i], outline=stat_colors[i], width=0)
+            bar.create_oval(bar_length-10, 2, bar_length+10, 22, fill=stat_colors[i], outline=stat_colors[i])
+            tk.Label(stat_row, text=str(value), font=("Segoe UI", 12, "bold"), bg="#181818", fg=stat_colors[i], width=4, anchor="e").pack(side="left")
 
         # Add new stats: Survivor count, average food cost per day, daily food usage
         extra_stats_frame = tk.Frame(main_container, bg="#1a1a1a", relief="raised", bd=2)
@@ -919,7 +941,7 @@ class Managment(object):
     def feed_survivor(self, survivor):
         if self.total_food_storage >= 10:
             self.total_food_storage -= 10
-            self.food_label.config(text=str(self.total_food_storage))
+            self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
             # Add health/morale boost (simulate by increasing morale)
             survivor.morale += 2
             if survivor.morale > 20:  # Cap at reasonable level
@@ -934,7 +956,7 @@ class Managment(object):
         total_cost = len(survivor_list) * 10
         if self.total_food_storage >= total_cost:
             self.total_food_storage -= total_cost
-            self.food_label.config(text=str(self.total_food_storage))
+            self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
             fed_count = 0
             for survivor in survivor_list:
                 survivor.morale += 2
@@ -1048,8 +1070,8 @@ class Managment(object):
     
     def add_food(self):
         """Add food for testing"""
-        self.total_food_storage += 25
-        self.food_label.config(text=str(self.total_food_storage))
+        self.total_food_storage = min(self.total_food_storage + 25, self.max_food_storage)
+        self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
         messagebox.showinfo("Food Added", f"Food storage increased to {self.total_food_storage}")
     
     def advance_day(self):
@@ -1091,6 +1113,11 @@ class Managment(object):
                 daily_gains["Technology"] += survivor.technology
             elif survivor.position == "Defense":
                 daily_gains["Defense"] += survivor.defense
+        # Add food for every point of Agriculture (sum of all survivors' agriculture * food_per_agriculture)
+        total_agriculture = sum(s.agriculture for s in survivor_list)
+        food_gained = int(total_agriculture * self.food_per_agriculture)
+        self.total_food_storage = min(self.total_food_storage + food_gained, self.max_food_storage)
+        self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
         gain_text = []
         for stat, gain in daily_gains.items():
             if gain > 0:

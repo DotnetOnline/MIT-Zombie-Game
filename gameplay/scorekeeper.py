@@ -19,6 +19,11 @@ class ScoreKeeper(object):
         self.all_logs = []
         self.van_list = []
         self.day = 0
+        # Mutable action costs
+        self.save_cost = ActionCost.SAVE.value
+        self.skip_cost = ActionCost.SKIP.value
+        self.squish_cost = ActionCost.SQUISH.value
+        self.scram_cost = ActionCost.SCRAM.value
         self.reset()
         
     def reset(self):
@@ -85,7 +90,7 @@ class ScoreKeeper(object):
         """
         self.log(humanoid, 'save')
         
-        self.remaining_time -= ActionCost.SAVE.value
+        self.remaining_time -= self.save_cost
         if humanoid.is_zombie():
             self.ambulance["zombie"] += 1
         elif humanoid.is_injured():
@@ -100,7 +105,7 @@ class ScoreKeeper(object):
         """
         self.log(humanoid, 'squish')
         
-        self.remaining_time -= ActionCost.SQUISH.value
+        self.remaining_time -= self.squish_cost
         if not (humanoid.is_zombie() or humanoid.is_corpse()):
             self.scorekeeper["killed"] += 1
 
@@ -111,7 +116,7 @@ class ScoreKeeper(object):
         """
         self.log(humanoid, 'skip')
         
-        self.remaining_time -= ActionCost.SKIP.value
+        self.remaining_time -= self.skip_cost
         if humanoid.is_injured():
             self.scorekeeper["killed"] += 1
 
@@ -125,7 +130,7 @@ class ScoreKeeper(object):
         if humanoid:
             self.log(humanoid, 'scram')
         
-        self.remaining_time -= ActionCost.SCRAM.value
+        self.remaining_time -= self.scram_cost
         if self.ambulance["zombie"] > 0:
             self.scorekeeper["killed"] += self.ambulance["injured"] + self.ambulance["healthy"]
             self.van_list = []
