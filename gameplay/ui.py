@@ -12,7 +12,7 @@ from ui_elements.management import Managment
 from ui_elements.colony_stats import ColonyStats
 
 class UI(object):
-    def __init__(self, data_parser, scorekeeper, data_fp, suggest, log):
+    def __init__(self, data_parser, scorekeeper, data_fp, suggest, log, days):
         #  Base window setup
         capacity = 10
         w, h = 1280, 800
@@ -25,7 +25,10 @@ class UI(object):
         self.main_frame = tk.Frame(self.root, bg=BG_COLOR)
         self.main_frame.pack(fill="both", expand=True)
         self.management_frame = tk.Frame(self.root, bg=BG_COLOR)
-        self.managment = Managment(self.root, self.main_frame, self.management_frame, self.show_main)
+        self.scorekeeper = scorekeeper
+        self.managment = Managment(self.root, self.main_frame, self.management_frame, lambda: [self.advance_day(scorekeeper)], scorekeeper)
+        self.days = days
+        self.current_day = 0
 
         self.humanoid = data_parser.get_random()
         
@@ -51,8 +54,10 @@ class UI(object):
                                           self.get_next(
                                               data_fp,
                                               data_parser,
-                                              scorekeeper)], {'fg': FG_COLOR, 'bg': BUTTON_BG_COLOR}),
-                        ("Return to Base", self.show_management, {'fg': FG_COLOR, 'bg': BUTTON_BG_COLOR})]
+                                              scorekeeper)]),
+                        ("Scram", lambda: [scorekeeper.scram(self.humanoid),
+                                           self.show_management()])]
+
         self.button_menu = ButtonMenu(self.main_frame, user_buttons)
 
         if suggest:
@@ -77,6 +82,19 @@ class UI(object):
         # Display colony stats
         self.colony_stats = ColonyStats(self.main_frame, w, h)
 
+        # Display daily stats panel next to colony stats
+        self.daily_stats_frame = tk.Frame(self.main_frame, bg=BG_COLOR, bd=2, relief="ridge")
+        self.daily_stats_frame.place(x=970, y=275, width=220, height=220)
+        self.food_label = tk.Label(self.daily_stats_frame, text="Food: 0", font=("Arial", 13), bg=BG_COLOR, fg=FG_COLOR)
+        self.food_label.pack(anchor="w", padx=10, pady=5)
+        self.morale_label = tk.Label(self.daily_stats_frame, text="Morale: 0", font=("Arial", 13), bg=BG_COLOR, fg=FG_COLOR)
+        self.morale_label.pack(anchor="w", padx=10, pady=5)
+        self.day_label = tk.Label(self.daily_stats_frame, text="Day: 1", font=("Arial", 13), bg=BG_COLOR, fg=FG_COLOR)
+        self.day_label.pack(anchor="w", padx=10, pady=5)
+        self.survivor_label = tk.Label(self.daily_stats_frame, text="Survivors: 0", font=("Arial", 13), bg=BG_COLOR, fg=FG_COLOR)
+        self.survivor_label.pack(anchor="w", padx=10, pady=5)
+        self.update_daily_stats(scorekeeper)
+
         # Display ambulance capacity
         self.capacity_meter = CapacityMeter(self.main_frame, w, h, capacity)
 
@@ -86,12 +104,40 @@ class UI(object):
         h = -1 * (math.floor(scorekeeper.remaining_time / 60.0))
         m = -1 * (scorekeeper.remaining_time % 60)
         self.clock.update_time(h, m)
-
         self.capacity_meter.update_fill(scorekeeper.get_current_capacity())
-        
-        # This is a placeholder for the actual stats
-        dummy_stats = [0.8, 0.5, 0.9, 0.7, 0.6]
-        self.colony_stats.update_stats(dummy_stats)
+        from gameplay.survivors import survivor_list
+        all_survivors = survivor_list + scorekeeper.van_list
+        if all_survivors:
+            total_medicine = sum(s.medicine for s in all_survivors)
+            total_morale = sum(s.morale for s in all_survivors)
+            total_agriculture = sum(s.agriculture for s in all_survivors)
+            total_technology = sum(s.technology for s in all_survivors)
+            total_defense = sum(s.defense for s in all_survivors)
+            max_stat = 80
+            colony_stats = [
+                min(total_medicine / max_stat, 1.0),
+                min(total_morale / max_stat, 1.0),
+                min(total_agriculture / max_stat, 1.0),
+                min(total_technology / max_stat, 1.0),
+                min(total_defense / max_stat, 1.0)
+            ]
+        else:
+            colony_stats = [0.0, 0.0, 0.0, 0.0, 0.0]
+        self.colony_stats.update_stats(colony_stats)
+        self.update_daily_stats(scorekeeper)
+        self.button_menu.disable_buttons(scorekeeper.remaining_time, len(getattr(scorekeeper, 'unvisited', [])), scorekeeper.at_capacity())
+        for btn in self.button_menu.buttons:
+            btn.config(state="normal")
+    def update_daily_stats(self, scorekeeper):
+        from gameplay.survivors import survivor_list
+        food = getattr(scorekeeper, 'food', 0) if hasattr(scorekeeper, 'food') else 0
+        morale = sum(s.morale for s in (survivor_list + scorekeeper.van_list))
+        day = getattr(scorekeeper, 'day', 1) if hasattr(scorekeeper, 'day') else 1
+        survivors = len(survivor_list + scorekeeper.van_list)
+        self.food_label.config(text=f"Food: {food}")
+        self.morale_label.config(text=f"Morale: {morale}")
+        self.day_label.config(text=f"Day: {day}")
+        self.survivor_label.config(text=f"Survivors: {survivors}")
 
     def on_resize(self, event):
         w, h = 0.6 * self.root.winfo_width(), 0.7 * self.root.winfo_height()
@@ -100,6 +146,8 @@ class UI(object):
     def show_management(self):
         self.main_frame.pack_forget()
         self.management_frame.pack(fill="both", expand=True)
+        # Refresh the management interface to show current data
+        self.managment.refresh_all_displays()
         self.root.update_idletasks()  # Force UI update
 
     def show_main(self):
@@ -116,8 +164,7 @@ class UI(object):
                 scorekeeper.save_log()
             self.capacity_meter.update_fill(0)
             self.game_viewer.delete_photo(None)
-            self.game_viewer.display_score(scorekeeper.get_score())
-            self.show_management()  # Show management page when time runs out
+            self.second_half(scorekeeper)
         else:
             humanoid = data_parser.get_random()
             # Update visual display
@@ -127,3 +174,12 @@ class UI(object):
 
         # Disable button(s) if options are no longer possible
         self.button_menu.disable_buttons(scorekeeper.remaining_time, remaining, scorekeeper.at_capacity())
+    def advance_day(self,scorekeeper):
+            scorekeeper.advance_day()
+            self.update_ui(scorekeeper)
+            self.show_main()
+    def second_half(self,scorekeeper):
+        if scorekeeper.day < self.days:
+            self.show_management()  # Show management page when time runs out
+        else:
+            self.game_viewer.display_score(scorekeeper.get_score())

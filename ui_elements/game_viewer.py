@@ -3,12 +3,12 @@ import tkinter as tk
 
 from os.path import join
 from PIL import ImageTk, Image
-from config import BORDER_COLOR
+from config import BORDER_COLOR, FG_COLOR
 
 class GameViewer(object):
     def __init__(self, root, w, h, data_fp, humanoid):
         self.canvas = tk.Canvas(root, width=math.floor(0.5 * w), height=math.floor(0.75 * h), bg=BORDER_COLOR, highlightbackground=BORDER_COLOR, bd=2)
-        self.canvas.place(x=20, y=20)
+        self.canvas.place(x=60, y=20)
         self.canvas.update()
 
         self.photo = None
@@ -24,9 +24,9 @@ class GameViewer(object):
 
     def display_score(self, score):
         self.delete_photo()
-        self.canvas.create_text(10, 10, anchor=tk.NW, text="FINAL SCORE", font=("Arial", 30), fill="white")
-        self.canvas.create_text(10, 50, anchor=tk.NW, text=f"Killed {score['killed']}", font=("Arial", 15), fill="white")
-        self.canvas.create_text(10, 75, anchor=tk.NW, text=f"Saved {score['saved']}", font=("Arial", 15), fill="white")
+        self.canvas.create_text(10, 10, anchor=tk.NW, text="FINAL SCORE", font=("Arial", 30), fill=FG_COLOR)
+        self.canvas.create_text(10, 50, anchor=tk.NW, text=f"Killed {score['killed']}", font=("Arial", 15), fill=FG_COLOR)
+        self.canvas.create_text(10, 75, anchor=tk.NW, text=f"Saved {score['saved']}", font=("Arial", 15), fill=FG_COLOR)
 
 
 def display_photo(img_path, w, h):

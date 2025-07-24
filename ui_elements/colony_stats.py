@@ -5,7 +5,7 @@ from config import BG_COLOR, FG_COLOR, BORDER_COLOR
 class ColonyStats(object):
     def __init__(self, root, w, h):
         self.canvas = tk.Canvas(root, width=math.floor(0.2 * w), height=math.floor(0.4 * h), bg=BG_COLOR, bd=2, highlightbackground=BORDER_COLOR)
-        self.canvas.place(x=math.floor(0.6 * w) + 40, y=math.floor(0.3 * h) + 40)
+        self.canvas.place(x=750, y=275)
         
         self.w = math.floor(0.2 * w)
         self.h = math.floor(0.4 * h)
@@ -13,7 +13,7 @@ class ColonyStats(object):
         self.center_y = self.h / 2 + 10
         self.radius = min(self.center_x, self.center_y) - 20
 
-        self.stats = ["Stat 1", "Stat 2", "Stat 3", "Stat 4", "Stat 5"]
+        self.stats = ["Medicine", "Morale", "Agriculture", "Technology", "Defense"]
         self.num_stats = len(self.stats)
         self.angle = 360 / self.num_stats
 
@@ -63,7 +63,8 @@ class ColonyStats(object):
         if hasattr(self, 'radar_polygon'):
             self.canvas.delete(self.radar_polygon)
             
-        self.radar_polygon = self.canvas.create_polygon(points, outline="red", fill="red", stipple="gray50", width=2)
+        # Make the radar chart more visible with brighter color and transparency
+        self.radar_polygon = self.canvas.create_polygon(points, outline="red", fill="red", stipple="gray25", width=3)
 
     def update_stats(self, values):
         self.draw_radar_chart(values)
