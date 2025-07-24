@@ -824,12 +824,12 @@ class Managment(object):
             'Doctor': 'Hospital',
             'Therapist': 'Clown School', 
             'Farmer': 'Farm',
-            'Technician': 'Lab',
+            'Technician': 'Engineering Lab',
             'Officer': 'Defense',
             'Fireman': 'Hospital',  # Medical focus
             'Performer': 'Clown School',  # Morale focus
-            'Scientist': 'Lab',  # Technology focus
-            'Repairman': 'Lab',  # Technology focus
+            'Scientist': 'Engineering Lab',  # Technology focus
+            'Repairman': 'Engineering Lab',  # Technology focus
             'Boxer': 'Defense'  # Defense focus
         }
         for survivor in self.get_all_survivors():
@@ -849,7 +849,7 @@ class Managment(object):
                     'medicine': 'Hospital',
                     'morale': 'Clown School',
                     'agriculture': 'Farm',
-                    'technology': 'Lab',
+                    'technology': 'Engineering Lab',
                     'defense': 'Defense'
                 }
                 highest_stat = max(stats, key=stats.get)
@@ -940,7 +940,7 @@ class Managment(object):
             fed_status = "[FED]" if getattr(survivor, 'fed_today', False) else "[UNFED]"
             name_label = tk.Label(info_container, text=f"{survivor.name}{profession_text} {fed_status}", font=("Segoe UI", 12, "bold"), bg="#1a1a1a", fg="#ffffff", wraplength=300)
             name_label.pack(anchor="w", pady=1)
-            role_options = ['Idle', 'Hospital', 'Farm', 'Lab', 'Defense', 'Clown School']
+            role_options = ['Idle', 'Hospital', 'Farm', 'Engineering Lab', 'Defense', 'Clown School']
             role_var = tk.StringVar(value=survivor.position)
             def on_role_change(event=None, s=survivor, v=role_var):
                 s.position = v.get()
@@ -998,12 +998,12 @@ class Managment(object):
             'Doctor': 'Hospital',
             'Therapist': 'Clown School', 
             'Farmer': 'Farm',
-            'Technician': 'Lab',
+            'Technician': 'Engineering Lab',
             'Officer': 'Defense',
             'Fireman': 'Hospital',  # Medical focus
             'Performer': 'Clown School',  # Morale focus
-            'Scientist': 'Lab',  # Technology focus
-            'Repairman': 'Lab',  # Technology focus
+            'Scientist': 'Engineering Lab',  # Technology focus
+            'Repairman': 'Engineering Lab',  # Technology focus
             'Boxer': 'Defense'  # Defense focus
         }
         assigned_count = 0
@@ -1024,7 +1024,7 @@ class Managment(object):
                     'medicine': 'Hospital',
                     'morale': 'Clown School',
                     'agriculture': 'Farm',
-                    'technology': 'Lab',
+                    'technology': 'Engineering Lab',
                     'defense': 'Defense'
                 }
                 highest_stat = max(stats, key=stats.get)
@@ -1176,7 +1176,7 @@ class Managment(object):
             "Medicine": sum(1 for s in survivor_list if s.position == "Hospital"),
             "Morale": sum(1 for s in survivor_list if s.position == "Clown School"),
             "Agriculture": sum(1 for s in survivor_list if s.position == "Farm"),
-            "Technology": sum(1 for s in survivor_list if s.position == "Lab"),
+            "Technology": sum(1 for s in survivor_list if s.position == "Engineering Lab"),
             "Defense": sum(1 for s in survivor_list if s.position == "Defense")
         }
         for survivor in survivor_list:
@@ -1343,6 +1343,7 @@ class Managment(object):
         all_survivors = self.get_all_survivors()
         return {
             "Total Survivors": len(all_survivors),
+            "Engineering Lab": sum(1 for s in all_survivors if s.position == "Engineering Lab"),
             "Clowns": sum(1 for s in all_survivors if s.position == "Clown School"),
             "Farmers": sum(1 for s in all_survivors if s.position == "Farm"),
             "Hospital": sum(1 for s in all_survivors if s.position == "Hospital"),
@@ -1356,7 +1357,7 @@ class Managment(object):
             "Medicine": sum(s.medicine for s in all_survivors if s.position == "Hospital"),
             "Morale": sum(s.morale for s in all_survivors if s.position == "Clown School"),
             "Agriculture": sum(s.agriculture for s in all_survivors if s.position == "Farm"),
-            "Technology": sum(s.technology for s in all_survivors if s.position == "Lab"),
+            "Technology": sum(s.technology for s in all_survivors if s.position == "Engineering Lab"),
             "Defense": sum(s.defense for s in all_survivors if s.position == "Defense"),
         }
 
@@ -1394,7 +1395,7 @@ class Managment(object):
         return {s.name: s.position for s in survivor_list if s.position == "Clown School"}
 
     def get_preffered_roles_by_lab_survivors(self):
-        return {s.name: s.position for s in survivor_list if s.position == "Lab"}
+        return {s.name: s.position for s in survivor_list if s.position == "Engineering Lab"}
 
     def draw_base_radar_chart(self):
         stats = self.get_base_stats()
@@ -1478,4 +1479,4 @@ class Managment(object):
         return {s.name: s.profession for s in survivor_list if s.position == "Clown School"}
 
     def get_professions_by_lab_survivors(self):
-        return {s.name: s.profession for s in survivor_list if s.position == "Lab"}
+        return {s.name: s.profession for s in survivor_list if s.position == "Engineering Lab"}
