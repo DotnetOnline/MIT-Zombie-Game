@@ -30,7 +30,6 @@ class Managment(object):
         self.management_frame = management_frame
         self.show_main_callback = show_main_callback
         self.scorekeeper = scorekeeper
-        # Additional stats
         self.max_food_storage = 150
         self.total_food_storage = 150
         self.food_per_agriculture = 1
@@ -38,7 +37,7 @@ class Managment(object):
         self.checkpoint_count = 0
         self.morale = 100
         self.orale_boost_farming = False
-        # Daily stat accumulation system
+        self.food_cost_per_survivor = 5
         self.current_day = 1
         self.accumulated_stats = {
             "Medicine": 0,
@@ -47,20 +46,12 @@ class Managment(object):
             "Technology": 0,
             "Defense": 0
         }
-        
-        # Stat filtering system
-        self.active_stat_filters = set()  # Set of active stat filters
-        
-        # Skill tree system
+        self.active_stat_filters = set()
         self.unlocked_skills = set()
         self.skill_tree = self.create_skill_tree()
-        
-        # UI frames
         self.stats_frame = None
         self.skill_tree_frame = None
         self.survivor_actions_frame = None
-        
-        # Initialize UI
         self.create_ui()
 
     def refresh_all_displays(self):
@@ -682,18 +673,13 @@ class Managment(object):
         return f'#{r:02x}{g:02x}{b:02x}'
 
     def create_stats_page(self, parent):
-        # Parent frame for the entire stats page (main container + event % boxes)
         self.stats_page_frame = tk.Frame(parent, bg=BG_COLOR)
         self.stats_page_frame.pack(fill="both", expand=True)
-
-        # Main container for all stats
         main_container = tk.Frame(self.stats_page_frame, bg="#1a1a1a", relief="raised", bd=2)
         main_container.pack(side="left", fill="both", expand=True, padx=40, pady=30)
         main_container.config(width=900)
         main_container.pack_propagate(False)
         tk.Label(main_container, text="Stats & Management", font=("Segoe UI", 22, "bold"), bg="#1a1a1a", fg=FG_COLOR).pack(pady=(20, 10))
-
-        # Base resources section
         resources_frame = tk.Frame(main_container, bg="#1a1a1a", relief="raised", bd=2)
         resources_frame.pack(fill="x", pady=(0, 20))
         tk.Label(resources_frame, text="BASE RESOURCES", font=("Segoe UI", 16, "bold"), bg="#1a1a1a", fg="#ffffff").pack(pady=(10, 5))
@@ -701,8 +687,6 @@ class Managment(object):
         resource_grid.pack(pady=(0, 10))
         for i in range(4):
             resource_grid.grid_columnconfigure(i, weight=1)
-
-        # Food storage
         food_card = tk.Frame(resource_grid, bg="#1a2e1a", relief="raised", bd=1, width=180, height=80)
         food_card.grid(row=0, column=0, padx=12, pady=8, ipadx=10, ipady=10, sticky="nsew")
         food_card.pack_propagate(False)
@@ -710,8 +694,6 @@ class Managment(object):
         tk.Label(food_card, text="Storage", font=("Segoe UI", 10), bg="#1a2e1a", fg="#cccccc").pack()
         self.food_label = tk.Label(food_card, text=f"{self.total_food_storage} / {self.max_food_storage}", font=("Segoe UI", 16, "bold"), bg="#1a2e1a", fg="#ffffff")
         self.food_label.pack(pady=2)
-
-        # Morale card (replaces Technology)
         morale_card = tk.Frame(resource_grid, bg="#2e1a1a", relief="raised", bd=1, width=180, height=80)
         morale_card.grid(row=0, column=1, padx=12, pady=8, ipadx=10, ipady=10, sticky="nsew")
         morale_card.pack_propagate(False)
@@ -719,8 +701,6 @@ class Managment(object):
         tk.Label(morale_card, text="Current", font=("Segoe UI", 10), bg="#2e1a1a", fg="#cccccc").pack()
         self.morale_label = tk.Label(morale_card, text=str(self.morale), font=("Segoe UI", 16, "bold"), bg="#2e1a1a", fg="#ffffff")
         self.morale_label.pack(pady=2)
-
-        # Checkpoint counter
         checkpoint_card = tk.Frame(resource_grid, bg="#2e2e1a", relief="raised", bd=1, width=180, height=80)
         checkpoint_card.grid(row=0, column=2, padx=12, pady=8, ipadx=10, ipady=10, sticky="nsew")
         checkpoint_card.pack_propagate(False)
@@ -728,8 +708,6 @@ class Managment(object):
         tk.Label(checkpoint_card, text="Reached", font=("Segoe UI", 10), bg="#2e2e1a", fg="#cccccc").pack()
         self.checkpoint_label = tk.Label(checkpoint_card, text=str(self.checkpoint_count), font=("Segoe UI", 16, "bold"), bg="#2e2e1a", fg="#ffffff")
         self.checkpoint_label.pack(pady=2)
-
-        # Day counter
         day_card = tk.Frame(resource_grid, bg="#2e1a2e", relief="raised", bd=1, width=180, height=80)
         day_card.grid(row=0, column=3, padx=12, pady=8, ipadx=10, ipady=10, sticky="nsew")
         day_card.pack_propagate(False)
@@ -737,29 +715,6 @@ class Managment(object):
         tk.Label(day_card, text="Current", font=("Segoe UI", 10), bg="#2e1a2e", fg="#cccccc").pack()
         self.day_label = tk.Label(day_card, text=str(self.current_day), font=("Segoe UI", 16, "bold"), bg="#2e1a2e", fg="#ffffff")
         self.day_label.pack(pady=2)
-
-        # --- Base Stats Section (replaces radar chart) ---
-        base_stats_frame = tk.Frame(main_container, bg="#181818", relief="ridge", bd=2)
-        base_stats_frame.pack(fill="x", pady=(0, 20))
-        tk.Label(base_stats_frame, text="BASE STATS", font=("Segoe UI", 16, "bold"), bg="#181818", fg="#ffffff").pack(pady=(10, 5))
-        stats_grid = tk.Frame(base_stats_frame, bg="#181818")
-        stats_grid.pack(pady=(0, 10), fill="x", expand=True)
-        stats_grid.grid_columnconfigure(0, weight=1)
-        stat_names = ["Medicine", "Morale", "Agriculture", "Technology", "Defense"]
-        stat_colors = ["#e74c3c", "#f1c40f", "#27ae60", "#2980b9", "#8e44ad"]
-        for i, stat in enumerate(stat_names):
-            stat_row = tk.Frame(stats_grid, bg="#181818")
-            stat_row.pack(fill="x", pady=6, expand=True)
-            tk.Label(stat_row, text=stat, font=("Segoe UI", 12, "bold"), bg="#181818", fg=stat_colors[i], width=12, anchor="w").pack(side="left")
-            value = self.accumulated_stats.get(stat, 0)
-            bar = tk.Canvas(stat_row, width=220, height=22, bg="#222222", highlightthickness=0)
-            bar.pack(side="left", padx=8, fill="x", expand=True)
-            bar_length = min(220, value * 8)
-            bar.create_rectangle(2, 2, bar_length, 20, fill=stat_colors[i], outline=stat_colors[i], width=0)
-            bar.create_oval(bar_length-10, 2, bar_length+10, 22, fill=stat_colors[i], outline=stat_colors[i])
-            tk.Label(stat_row, text=str(value), font=("Segoe UI", 12, "bold"), bg="#181818", fg=stat_colors[i], width=4, anchor="e").pack(side="left")
-
-        # Add new stats: Survivor count, average food cost per day, daily food usage
         extra_stats_frame = tk.Frame(main_container, bg="#1a1a1a", relief="raised", bd=2)
         extra_stats_frame.pack(fill="x", pady=(0, 20))
         tk.Label(extra_stats_frame, text="COLONY DAILY STATS", font=("Segoe UI", 16, "bold"), bg="#1a1a1a", fg="#ffffff").pack(pady=(10, 5))
@@ -767,8 +722,6 @@ class Managment(object):
         extra_grid.pack(pady=(0, 10))
         for i in range(3):
             extra_grid.grid_columnconfigure(i, weight=1)
-
-        # Survivor count
         all_survivors = self.get_all_survivors()
         survivor_count = len(all_survivors)
         survivor_card = tk.Frame(extra_grid, bg="#1a2e2e", relief="raised", bd=1, width=180, height=80)
@@ -777,25 +730,21 @@ class Managment(object):
         tk.Label(survivor_card, text="SURVIVORS", font=("Segoe UI", 12, "bold"), bg="#1a2e2e", fg="#ffffff").pack()
         self.survivor_count_label = tk.Label(survivor_card, text=str(survivor_count), font=("Segoe UI", 16, "bold"), bg="#1a2e2e", fg="#ffffff")
         self.survivor_count_label.pack(pady=2)
-
-        # Average food cost per day (example: 2 per survivor)
-        avg_food_cost = 2  # You can make this dynamic if needed
+        avg_food_cost = self.food_cost_per_survivor
         avg_food_card = tk.Frame(extra_grid, bg="#2e1a1a", relief="raised", bd=1, width=180, height=80)
         avg_food_card.grid(row=0, column=1, padx=12, pady=8, ipadx=10, ipady=10, sticky="nsew")
         avg_food_card.pack_propagate(False)
         tk.Label(avg_food_card, text="AVG FOOD COST", font=("Segoe UI", 12, "bold"), bg="#2e1a1a", fg="#ffffff").pack()
         self.avg_food_label = tk.Label(avg_food_card, text=f"{avg_food_cost} / day", font=("Segoe UI", 16, "bold"), bg="#2e1a1a", fg="#ffffff")
         self.avg_food_label.pack(pady=2)
-
-        # Daily food usage (survivor_count * avg_food_cost)
-        daily_food_usage = survivor_count * avg_food_cost
+        daily_food_usage = survivor_count * self.food_cost_per_survivor
         daily_food_card = tk.Frame(extra_grid, bg="#2e2e1a", relief="raised", bd=1, width=180, height=80)
         daily_food_card.grid(row=0, column=2, padx=12, pady=8, ipadx=10, ipady=10, sticky="nsew")
         daily_food_card.pack_propagate(False)
         tk.Label(daily_food_card, text="DAILY FOOD USAGE", font=("Segoe UI", 12, "bold"), bg="#2e2e1a", fg="#ffffff").pack()
         self.daily_food_label = tk.Label(daily_food_card, text=f"{daily_food_usage}", font=("Segoe UI", 16, "bold"), bg="#2e2e1a", fg="#ffffff")
         self.daily_food_label.pack(pady=2)
-
+        
         # --- Survivor Roster Section ---
         self.roster_frame = tk.Frame(main_container, bg="#181818", relief="ridge", bd=2)
         self.roster_frame.pack(fill="x", pady=(0, 20))
@@ -992,7 +941,7 @@ class Managment(object):
             if survivor.morale > 20:
                 survivor.morale = 20
             survivor.fed_today = True
-            messagebox.showinfo("Fed Survivor", f"Fed {survivor.name}! Used {cost} food. {survivor.name}'s morale increased by 2.")
+            messagebox.showinfo("Fed Survivor", f"Fed {survivor.name}! Used {cost} food. {survivor.name}")
             self.create_survivor_action_widgets()
             self.update_base_stats()
         else:
@@ -1071,8 +1020,7 @@ class Managment(object):
                 self.scorekeeper.van_list.remove(survivor)
             elif survivor in survivor_list:
                 survivor_list.remove(survivor)
-            
-            self.morale -= 10
+            self.morale -= 5
             if self.morale < 0:
                 self.morale = 0
             if hasattr(self, 'morale_label'):
@@ -1149,10 +1097,11 @@ class Managment(object):
         unfed_survivors = [s for s in all_survivors if not getattr(s, 'fed_today', False)]
         food_needed = 0
         food_costs = []
-        for i, survivor in enumerate(unfed_survivors):
-            cost = i + 5  # 5 for first, 6 for second, etc.
+        for i in range(len(all_survivors)):
+            cost = self.food_cost_per_survivor
             food_costs.append(cost)
             food_needed += cost
+        survivors_fed = len(all_survivors)
         if self.total_food_storage < food_needed:
             running_food = self.total_food_storage
             survivors_fed = 0
@@ -1162,7 +1111,7 @@ class Managment(object):
                     survivors_fed += 1
                 else:
                     break
-            survivors_unfed = unfed_survivors[survivors_fed:]
+            survivors_unfed = all_survivors[survivors_fed:]
             if survivors_unfed:
                 names = ', '.join(s.name for s in survivors_unfed)
                 proceed = messagebox.askyesno("Warning: Unfed Survivors", f"Not enough food! The following survivors will die if you continue: {names}. Proceed?")
@@ -1173,6 +1122,11 @@ class Managment(object):
                         self.scorekeeper.van_list.remove(s)
                     elif s in survivor_list:
                         survivor_list.remove(s)
+                    self.morale -= 10
+                    if self.morale < 0:
+                        self.morale = 0
+                    if hasattr(self, 'morale_label'):
+                        self.morale_label.config(text=str(self.morale))
             self.total_food_storage -= sum(food_costs[:survivors_fed])
         else:
             self.total_food_storage -= food_needed
@@ -1185,7 +1139,7 @@ class Managment(object):
         if self.morale < 0:
             self.morale = 0
         removed = 0
-        while self.morale < 50 and len(survivor_list) > 0:
+        while self.morale < 30 and len(survivor_list) > 0:
             leave_chance = max(1, 10 - int(self.morale / 10))
             if random.randint(1, 10) <= leave_chance:
                 s = random.choice(survivor_list)
