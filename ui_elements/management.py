@@ -16,6 +16,7 @@ from PIL import Image, ImageTk
 import io
 import json
 from ui_elements.end_screen import EndScreen
+import random
 
 # Load rolestats.json
 ROLES_PATH = os.path.join('data', 'roledata.json')
@@ -32,6 +33,7 @@ class Managment(object):
         self.total_food_storage = 150
         self.technology_bar = 0
         self.checkpoint_count = 0
+        self.morale = 100
         
         # Daily stat accumulation system
         self.current_day = 1
@@ -647,14 +649,14 @@ class Managment(object):
         self.food_label = tk.Label(food_card, text=str(self.total_food_storage), font=("Segoe UI", 16, "bold"), bg="#1a2e1a", fg="#ffffff")
         self.food_label.pack(pady=2)
 
-        # Technology bar
-        tech_card = tk.Frame(resource_grid, bg="#1a1a2e", relief="raised", bd=1, width=180, height=80)
-        tech_card.grid(row=0, column=1, padx=12, pady=8, ipadx=10, ipady=10, sticky="nsew")
-        tech_card.pack_propagate(False)
-        tk.Label(tech_card, text="TECH", font=("Segoe UI", 12, "bold"), bg="#1a1a2e", fg="#ffffff").pack()
-        tk.Label(tech_card, text="Progress", font=("Segoe UI", 10), bg="#1a1a2e", fg="#cccccc").pack()
-        self.tech_bar_label = tk.Label(tech_card, text=str(self.technology_bar), font=("Segoe UI", 16, "bold"), bg="#1a1a2e", fg="#ffffff")
-        self.tech_bar_label.pack(pady=2)
+        # Morale card (replaces Technology)
+        morale_card = tk.Frame(resource_grid, bg="#2e1a1a", relief="raised", bd=1, width=180, height=80)
+        morale_card.grid(row=0, column=1, padx=12, pady=8, ipadx=10, ipady=10, sticky="nsew")
+        morale_card.pack_propagate(False)
+        tk.Label(morale_card, text="MORALE", font=("Segoe UI", 12, "bold"), bg="#2e1a1a", fg="#ffffff").pack()
+        tk.Label(morale_card, text="Current", font=("Segoe UI", 10), bg="#2e1a1a", fg="#cccccc").pack()
+        self.morale_label = tk.Label(morale_card, text=str(self.morale), font=("Segoe UI", 16, "bold"), bg="#2e1a1a", fg="#ffffff")
+        self.morale_label.pack(pady=2)
 
         # Checkpoint counter
         checkpoint_card = tk.Frame(resource_grid, bg="#2e2e1a", relief="raised", bd=1, width=180, height=80)
@@ -993,7 +995,12 @@ class Managment(object):
         result = messagebox.askyesno("Kick Survivor", f"Are you sure you want to kick {survivor.name} out of the base? This action cannot be undone!")
         if result:
             survivor_list.remove(survivor)
-            messagebox.showinfo("Survivor Kicked", f"{survivor.name} has been kicked out of the base.")
+            self.morale -= 50
+            if self.morale < 0:
+                self.morale = 0
+            if hasattr(self, 'morale_label'):
+                self.morale_label.config(text=str(self.morale))
+            messagebox.showinfo("Survivor Kicked", f"{survivor.name} has been kicked out of the base. Morale dropped by 50!")
             self.create_survivor_action_widgets()  # Refresh display
             self.update_survivor_dropdown()  # Update dropdown
             self.update_base_stats()  # Update charts
@@ -1046,9 +1053,25 @@ class Managment(object):
         messagebox.showinfo("Food Added", f"Food storage increased to {self.total_food_storage}")
     
     def advance_day(self):
-        """Advance to the next day and accumulate stats based on worker assignments"""
         self.current_day += 1
-        
+        # Morale system: decrease by 20, then add back survivor morale stat, cap at 100
+        self.morale -= 20
+        morale_gain = sum(s.morale for s in survivor_list if s.position == "Clown School")
+        self.morale += morale_gain
+        if self.morale > 100:
+            self.morale = 100
+        if self.morale < 0:
+            self.morale = 0
+        # Remove survivors if morale < 50
+        removed = 0
+        while self.morale < 50 and len(survivor_list) > 0:
+            leave_chance = max(1, 10 - int(self.morale / 10))
+            if random.randint(1, 10) <= leave_chance:
+                s = random.choice(survivor_list)
+                survivor_list.remove(s)
+                removed += 1
+            else:
+                break
         # Calculate daily stat gains based on worker assignments
         daily_gains = {
             "Medicine": sum(1 for s in survivor_list if s.position == "Hospital"),
@@ -1057,8 +1080,6 @@ class Managment(object):
             "Technology": sum(1 for s in survivor_list if s.position == "Lab"),
             "Defense": sum(1 for s in survivor_list if s.position == "Defense")
         }
-        
-        # Add individual survivor stats to the daily gains
         for survivor in survivor_list:
             if survivor.position == "Hospital":
                 daily_gains["Medicine"] += survivor.medicine
@@ -1070,27 +1091,21 @@ class Managment(object):
                 daily_gains["Technology"] += survivor.technology
             elif survivor.position == "Defense":
                 daily_gains["Defense"] += survivor.defense
-        
-        # Accumulate the stats
         gain_text = []
         for stat, gain in daily_gains.items():
             if gain > 0:
                 self.accumulated_stats[stat] += gain
                 gain_text.append(f"{stat}: +{gain}")
-        
-        # Update UI labels
         self.day_label.config(text=str(self.current_day))
         for stat, value in self.accumulated_stats.items():
             self.accumulated_stat_labels[stat].config(text=str(value))
-        
-        # Update skill tree with new accumulated stats
         self.update_skill_tree_display()
-        
-        # Show daily gains message
+        if hasattr(self, 'morale_label'):
+            self.morale_label.config(text=str(self.morale))
         if gain_text:
-            messagebox.showinfo("Day Advanced", f"Day {self.current_day}\n\nDaily Gains:\n" + "\n".join(gain_text) + f"\n\nTotal accumulated stats updated!")
+            messagebox.showinfo("Day Advanced", f"Day {self.current_day}\n\nDaily Gains:\n" + "\n".join(gain_text) + f"\n\nMorale: {self.morale}\nTotal accumulated stats updated!" + (f"\n{removed} survivors left due to low morale!" if removed else ""))
         else:
-            messagebox.showinfo("Day Advanced", f"Day {self.current_day}\n\nNo workers assigned - no stat gains today!")
+            messagebox.showinfo("Day Advanced", f"Day {self.current_day}\n\nNo workers assigned - no stat gains today!\nMorale: {self.morale}" + (f"\n{removed} survivors left due to low morale!" if removed else ""))
     
     def update_skill_tree_display(self):
         # Safe update - only update if skill widgets exist
@@ -1115,6 +1130,10 @@ class Managment(object):
                 else:
                     widget["frame"].grid()  # Show the skill
                 
+                if skill_id not in self.unlocked_skills and requirements_met:
+                    self.checkpoint_count += 1
+                    self.checkpoint_label.config(text=str(self.checkpoint_count))
+                    self.unlocked_skills.add(skill_id)
                 if skill_id in self.unlocked_skills or requirements_met:
                     # Unlocked: Brighter version of category color with bright border
                     if category == "Medicine":
@@ -1323,3 +1342,6 @@ class Managment(object):
         canvas.delete("all")
         canvas.create_image(180, 180, image=tk_img)
         plt.close(fig)
+
+    def get_total_morale(self):
+        return self.morale
