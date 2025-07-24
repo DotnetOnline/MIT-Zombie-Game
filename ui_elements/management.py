@@ -482,9 +482,9 @@ class Managment(object):
         self.accumulated_stat_labels = {}
         stat_colors = {
             "Medicine": "#4a2020",
-            "Morale": "#4a4a20",
+            "Morale": "#20204a",
             "Agriculture": "#204a20",
-            "Technology": "#20204a",
+            "Technology": "#4a4a20",
             "Defense": "#4a204a"
         }
         col = 0
@@ -513,9 +513,9 @@ class Managment(object):
     #Ethan wants to add a skill tree page so ig imma do it
         self.skill_tiers = [
             ("Medicine", "#4a2020"),
-            ("Morale", "#4a4a20"),
+            ("Morale", "#20204a"),
             ("Agriculture", "#204a20"),
-            ("Technology", "#20204a"),
+            ("Technology", "#4a4a20"),
             ("Defense", "#4a204a"),
             ("Combination", "#4a3020"),
             ("Legendary", "#5a4a20"),
@@ -712,19 +712,19 @@ class Managment(object):
         self.food_label.pack(pady=2)
 
         # Morale card (replaces Technology)
-        morale_card = tk.Frame(resource_grid, bg="#2e1a1a", relief="raised", bd=1, width=180, height=80)
+        morale_card = tk.Frame(resource_grid, bg="#1c1a2e", relief="raised", bd=1, width=180, height=80)
         morale_card.grid(row=0, column=1, padx=12, pady=8, ipadx=10, ipady=10, sticky="nsew")
         morale_card.pack_propagate(False)
-        tk.Label(morale_card, text="MORALE", font=("Segoe UI", 12, "bold"), bg="#2e1a1a", fg="#ffffff").pack()
-        tk.Label(morale_card, text="Current", font=("Segoe UI", 10), bg="#2e1a1a", fg="#cccccc").pack()
-        self.morale_label = tk.Label(morale_card, text=str(self.morale), font=("Segoe UI", 16, "bold"), bg="#2e1a1a", fg="#ffffff")
+        tk.Label(morale_card, text="MORALE", font=("Segoe UI", 12, "bold"), bg="#1c1a2e", fg="#ffffff").pack()
+        tk.Label(morale_card, text="Current", font=("Segoe UI", 10), bg="#1c1a2e", fg="#cccccc").pack()
+        self.morale_label = tk.Label(morale_card, text=str(self.morale), font=("Segoe UI", 16, "bold"), bg="#1c1a2e", fg="#ffffff")
         self.morale_label.pack(pady=2)
 
         # Checkpoint counter
         checkpoint_card = tk.Frame(resource_grid, bg="#2e2e1a", relief="raised", bd=1, width=180, height=80)
         checkpoint_card.grid(row=0, column=2, padx=12, pady=8, ipadx=10, ipady=10, sticky="nsew")
         checkpoint_card.pack_propagate(False)
-        tk.Label(checkpoint_card, text="GOALS", font=("Segoe UI", 12, "bold"), bg="#2e2e1a", fg="#ffffff").pack()
+        tk.Label(checkpoint_card, text="MILESTONES", font=("Segoe UI", 12, "bold"), bg="#2e2e1a", fg="#ffffff").pack()
         tk.Label(checkpoint_card, text="Reached", font=("Segoe UI", 10), bg="#2e2e1a", fg="#cccccc").pack()
         self.checkpoint_label = tk.Label(checkpoint_card, text=str(self.checkpoint_count), font=("Segoe UI", 16, "bold"), bg="#2e2e1a", fg="#ffffff")
         self.checkpoint_label.pack(pady=2)
@@ -746,7 +746,7 @@ class Managment(object):
         stats_grid.pack(pady=(0, 10), fill="x", expand=True)
         stats_grid.grid_columnconfigure(0, weight=1)
         stat_names = ["Medicine", "Morale", "Agriculture", "Technology", "Defense"]
-        stat_colors = ["#e74c3c", "#f1c40f", "#27ae60", "#2980b9", "#8e44ad"]
+        stat_colors = ["#e74c3c", "#2980b9", "#27ae60", "#f1c40f", "#8e44ad"]
         for i, stat in enumerate(stat_names):
             stat_row = tk.Frame(stats_grid, bg="#181818")
             stat_row.pack(fill="x", pady=6, expand=True)
@@ -815,8 +815,8 @@ class Managment(object):
 
         # Stat probability logic (event chance)
         stat_defs = [
-            ("Morale", "#4a4a20"),
-            ("Technology", "#20204a"),
+            ("Morale", "#20204a"),
+            ("Technology", "#4a4a20"),
             ("Medicine", "#4a2020"),
             ("Agriculture", "#204a20"),
             ("Defense", "#4a204a"),
@@ -1266,13 +1266,13 @@ class Managment(object):
                     if category == "Medicine":
                         unlocked_color = "#6a3030"  # even brighter blackish red
                     elif category == "Technology":
-                        unlocked_color = "#30306a"  # even brighter blueish black
+                        unlocked_color = "#6a6a30"  # even brighter blueish black
                     elif category == "Agriculture":
                         unlocked_color = "#306a30"  # even brighter blackish green
                     elif category == "Defense":
                         unlocked_color = "#6a306a"  # even brighter blackish magenta
                     elif category == "Morale":
-                        unlocked_color = "#6a6a30"  # even brighter blackish yellow
+                        unlocked_color = "#30306a"  # even brighter blackish yellow
                     elif category == "Combination":
                         unlocked_color = "#6a4030"  # brighter orange-brown
                     elif category == "Legendary":
