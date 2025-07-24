@@ -17,7 +17,7 @@ import io
 import json
 from ui_elements.end_screen import EndScreen
 import random
-
+from ui_elements.event_layout import EventLayout
 # Load rolestats.json
 ROLES_PATH = os.path.join('data', 'roledata.json')
 with open(ROLES_PATH) as f:
@@ -92,7 +92,41 @@ class Managment(object):
         
         # Update skill tree display
         self.update_skill_tree_display()
-        
+
+        # Update Event Probabilities
+        self.refresh_event_probability_display()
+
+    def refresh_event_probability_display(self):
+        """Recalculate and refresh the event probability display boxes on the Stats Page."""
+        # Clear the current widgets inside the frame
+        for widget in self.prob_side_frame.winfo_children():
+            widget.destroy()
+
+        prob_center_frame = tk.Frame(self.prob_side_frame, bg=BG_COLOR)
+        prob_center_frame.pack(expand=True)
+
+        stat_defs = [
+            ("Morale", "#4a4a20"),
+            ("Technology", "#20204a"),
+            ("Medicine", "#4a2020"),
+            ("Agriculture", "#204a20"),
+            ("Defense", "#4a204a"),
+        ]
+
+        all_survivors = self.get_all_survivors()
+        event_threshold = pow(2, self.current_day)
+
+        for stat, color in stat_defs:
+            stat_val = self.accumulated_stats.get(stat, 0)
+            prob = max(0, 1 - (stat_val / event_threshold))
+            percent = int(prob * 100)
+            box = tk.Frame(prob_center_frame, bg=color, bd=2, relief="groove")
+            box.pack(pady=12, fill="x", padx=10)
+            tk.Label(box, text=f"{stat.upper()} EVENT", font=("Segoe UI", 11, "bold"), bg=color, fg="#fffbe0").pack(
+                pady=(8, 0))
+            tk.Label(box, text="Probability", font=("Segoe UI", 9), bg=color, fg="#fffbe0").pack()
+            tk.Label(box, text=f"{percent}%", font=("Segoe UI", 18, "bold"), bg=color, fg="#fffbe0").pack(pady=(0, 8))
+
     def refresh_survivor_roster(self):
         """Refresh the survivor roster display"""
         if hasattr(self, 'roster_frame'):
@@ -674,7 +708,101 @@ class Managment(object):
                 card_info["frame"].config(bg=dimmed_color)
                 card_info["label"].config(bg=dimmed_color)
                 card_info["value"].config(bg=dimmed_color)
-    
+
+    def handle_events(self):
+        global survivor_list
+
+        medicine_events = [
+            "A strange flu swept through the colony. Those without care didn't make it.\n-5% population lost",
+            "An infection outbreak spread rapidly before it could be contained.\n-10% population lost",
+            "A mutated virus tore through the colony. Without advanced treatment, many perished.\n-20% population lost"
+        ]
+
+        morale_events = [
+            "A group of settlers abandoned the colony, citing hopelessness.\n-5% population lost",
+            "Unrest turned violent. Several colonists were lost in the chaos.\n-10% population lost",
+            "A mass panic triggered an exodus and self-harm. Spirits broke beyond repair.\n-20% population lost"
+        ]
+
+        technology_events = [
+            "A malfunctioning power grid caused a fatal systems crash.\n-5% population lost",
+            "A rogue AI system misfired security protocols, targeting colonists.\n-10% population lost",
+            "A critical reactor failure led to widespread destruction and death.\n-20% population lost"
+        ]
+
+        defense_events = [
+            "Raiders breached a weak perimeter, killing some before fleeing.\n-5% population lost",
+            "A hostile force attacked. With poor defenses, the colony suffered heavy casualties.\n-10% population lost",
+            "An overwhelming assault razed key structures. Survivors are few.\n-20% population lost"
+        ]
+
+        agriculture_events = [
+            "A crop blight left many hungry. Some didn’t survive the famine.\n-5% population lost",
+            "Water contamination poisoned food stores. Lives were lost before it was caught.\n-10% population lost",
+            "A total harvest failure caused mass starvation. The weak succumbed first.\n-20% population lost"
+        ]
+
+        event_switch = {
+            "medicine": medicine_events,
+            "morale": morale_events,
+            "technology": technology_events,
+            "defense": defense_events,
+            "agriculture": agriculture_events
+        }
+
+        stat_colors = {
+            "morale":"#4a4a20",
+            "technology": "#20204a",
+            "medicine": "#4a2020",
+            "agriculture": "#204a20",
+            "defense": "#4a204a",
+        }
+
+        #if self.current_day > 1:
+        if len(survivor_list) > 0:
+
+
+            threshold = pow(2,self.current_day-1)
+
+            for stat in self.accumulated_stats.keys():
+                chance = round((self.accumulated_stats[stat]/threshold)*100)
+                chance = min(100, chance)
+                if chance < random.randint(0,100):
+                    possible_events = event_switch.get(stat.lower(), [])
+                    severity = random.randint(0,100)
+                    if severity > 95:
+                        percent = 20
+                        event_n = 2
+                    elif severity > 60:
+                        percent = 10
+                        event_n = 1
+                    else:
+                        percent = 5
+                        event_n = 0
+
+                    event_window = tk.Toplevel(self.root)
+                    EventLayout(event_window,possible_events[event_n], stat_colors[stat.lower()])
+                    event_window.grab_set()
+                    event_window.wait_window()
+
+                    self.remove_percent_of_survivors(percent)
+
+    def remove_percent_of_survivors(self, percent):
+        global survivor_list
+
+        if not survivor_list:
+            print("No survivors to remove.")
+            return
+
+        n_to_remove = max(1, int(len(survivor_list) * (percent / 100)))
+        n_to_remove = min(n_to_remove, len(survivor_list))  # Safety cap
+
+        to_remove = random.sample(survivor_list, n_to_remove)
+
+        survivor_list = [x for x in survivor_list if x not in to_remove]
+
+        print(f"Removed {n_to_remove} survivor(s).")
+
     def _darken_color(self, hex_color, amount=0.5):
         """Utility to darken a hex color"""
         hex_color = hex_color.lstrip('#')
@@ -835,8 +963,10 @@ class Managment(object):
                 stat_totals["Defense"] += getattr(s, "defense", 0)
         max_stat = 20
         for stat, color in stat_defs:
-            stat_val = stat_totals[stat]
-            prob = max(0, 1 - (stat_val / max_stat))
+            stat_val = self.accumulated_stats[stat]
+            event_threshold = pow(2, self.current_day)
+            prob = max(0, 1-(stat_val / event_threshold))
+            print(stat,stat_val, event_threshold, prob)
             percent = int(prob * 100)
             box = tk.Frame(prob_center_frame, bg=color, bd=2, relief="groove")
             box.pack(pady=12, fill="x", padx=10)

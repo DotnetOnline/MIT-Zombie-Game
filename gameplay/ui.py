@@ -149,6 +149,7 @@ class UI(object):
         # Refresh the management interface to show current data
         self.managment.refresh_all_displays()
         self.root.update_idletasks()  # Force UI update
+        self.managment.handle_events()
 
     def show_main(self):
         self.management_frame.pack_forget()
