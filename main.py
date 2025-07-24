@@ -136,4 +136,4 @@ if __name__ == "__main__":
     parser.add_argument('-l', '--log', type=bool, default = False)
     parser.add_argument('-d', '--days', type=int, default=7)
     args = parser.parse_args()
-    Main(args.mode, args.log)
+    Main(args.mode, args.log, args.days)

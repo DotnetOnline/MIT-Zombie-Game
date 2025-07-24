@@ -1,6 +1,6 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
-from config import BG_COLOR, FG_COLOR
+from config import BG_COLOR, FG_COLOR, DAYS
 from gameplay.survivors import Survivor, survivor_list
 import re
 import matplotlib
@@ -15,6 +15,7 @@ import matplotlib.pyplot as plt
 from PIL import Image, ImageTk
 import io
 import json
+from ui_elements.end_screen import EndScreen
 
 # Load rolestats.json
 ROLES_PATH = os.path.join('data', 'roledata.json')
@@ -355,12 +356,23 @@ class Managment(object):
         self.create_skill_tree_page(self.content_frame)
         self.create_survivor_actions_page(self.content_frame)
         
-        # Back button at the bottom - muted
-        back_frame = tk.Frame(self.main_container, bg="#2c2c2c", height=50)
-        back_frame.pack(fill="x", pady=(20, 0))
-        back_frame.pack_propagate(False)
-        ttk.Button(back_frame, text="Back to Main Menu", 
-                  command=self.show_main_callback, style="TButton").pack(expand=True, pady=12)
+        # Remove the old back button
+        # Add 'Return to Field (Next Day)' button at the bottom
+        return_field_frame = tk.Frame(self.main_container, bg="#2c2c2c", height=50)
+        return_field_frame.pack(fill="x", pady=(20, 0))
+        return_field_frame.pack_propagate(False)
+        def next_day_and_return():
+            self.advance_day()
+            if self.current_day >= DAYS:
+                survivors = len(survivor_list)
+                food = self.total_food_storage
+                morale = sum(s.morale for s in survivor_list)
+                stats_dict = self.accumulated_stats.copy()
+                self.root.withdraw()  # Hide main window
+                EndScreen(survivors, food, morale, stats_dict)
+            else:
+                self.show_main_callback()
+        ttk.Button(return_field_frame, text="Return to Field (Next Day)", command=next_day_and_return, style="TButton").pack(expand=True, pady=12)
         
         # Show stats page by default
         self.switch_tab("stats")
@@ -703,7 +715,7 @@ class Managment(object):
         roster_frame.pack(fill="x", pady=(0, 20))
         tk.Label(roster_frame, text="Survivor Roster", font=("Segoe UI", 16, "bold"), bg="#181818", fg="#ffffff").pack(pady=(10, 5))
         for survivor in survivor_list:
-            info = f"{survivor.name}  |  {getattr(survivor, 'profession', 'Unknown')}  |  Role: {survivor.role}"
+            info = f"{survivor.name}  |  {getattr(survivor, 'profession', 'Unknown')}  |  Role: {survivor.position}"
             tk.Label(roster_frame, text=info, font=("Segoe UI", 12), bg="#181818", fg="#e0e0e0", anchor="w").pack(fill="x", padx=20, pady=2)
 
         # Probability boxes frame (right, in the empty area)
@@ -739,15 +751,6 @@ class Managment(object):
             tk.Label(box, text="Probability", font=("Segoe UI", 9), bg=color, fg="#fffbe0").pack()
             tk.Label(box, text=f"{percent}%", font=("Segoe UI", 18, "bold"), bg=color, fg="#fffbe0").pack(pady=(0, 8))
 
-        # Add Next day button to the red footer bar at the bottom of the main stats page
-        stats_footer = tk.Frame(main_container, bg="#ff0000", height=50)
-        stats_footer.pack(fill="x", side="bottom", pady=(20, 0))
-        stats_footer.pack_propagate(False)
-        def next_day_and_return():
-            self.advance_day()
-            self.show_main_callback()
-        ttk.Button(stats_footer, text="Next day", command=next_day_and_return, style="TButton").pack(expand=True, pady=8)
-
         # Initialize the dropdown values (if needed elsewhere)
         self.update_survivor_dropdown()
 
@@ -768,7 +771,7 @@ class Managment(object):
         for survivor in survivor_list:
             # Use profession attribute to determine job assignment
             if hasattr(survivor, 'profession') and survivor.profession in profession_to_job:
-                survivor.role = profession_to_job[survivor.profession]
+                survivor.position = profession_to_job[survivor.profession]
             else:
                 # Fallback: assign based on highest stat
                 stats = {
@@ -786,7 +789,7 @@ class Managment(object):
                     'defense': 'Defense'
                 }
                 highest_stat = max(stats, key=stats.get)
-                survivor.role = stat_to_job[highest_stat]
+                survivor.position = stat_to_job[highest_stat]
         self.update_survivor_dropdown()
         self.update_base_stats()
         self.update_survivor_stats()
@@ -889,16 +892,16 @@ class Managment(object):
                     font=("Segoe UI", 14, "bold"), bg="#1a1a1a", fg="#ffffff").pack(anchor="w", pady=2)
             
             role_options = ['Idle', 'Hospital', 'Farm', 'Lab', 'Defense', 'Clown School']
-            role_var = tk.StringVar(value=survivor.role)
+            role_var = tk.StringVar(value=survivor.position)
             def on_role_change(event=None, s=survivor, v=role_var):
-                s.role = v.get()
+                s.position = v.get()
                 self.create_survivor_action_widgets()  # Refresh to show update
                 self.update_base_stats()  # Immediately update total team stats
             role_dropdown = ttk.Combobox(info_container, values=role_options, textvariable=role_var, state='readonly', width=15)
             role_dropdown.pack(anchor="w", pady=2)
             role_dropdown.bind("<<ComboboxSelected>>", on_role_change)
             
-            tk.Label(info_container, text=f"Currently: {survivor.role}", 
+            tk.Label(info_container, text=f"Currently: {survivor.position}", 
                     font=("Segoe UI", 11), bg="#1a1a1a", fg="#cccccc").pack(anchor="w", pady=2)
             tk.Label(info_container, text=f"Stats: Med:{survivor.medicine} Mor:{survivor.morale} Agr:{survivor.agriculture} Tech:{survivor.technology} Def:{survivor.defense}", 
                     font=("Segoe UI", 10), bg="#1a1a1a", fg="#999999").pack(anchor="w", pady=2)
@@ -958,7 +961,7 @@ class Managment(object):
         }
         assigned_count = 0
         for survivor in survivor_list:
-            if survivor.role == "Idle":
+            if survivor.position == "Idle":
                 # First check if we can restore their profession-based job
                 # (This assumes they had a profession before being set to Idle)
                 # For now, assign based on highest stat
@@ -977,7 +980,7 @@ class Managment(object):
                     'defense': 'Defense'
                 }
                 highest_stat = max(stats, key=stats.get)
-                survivor.role = stat_to_job[highest_stat]
+                survivor.position = stat_to_job[highest_stat]
                 assigned_count += 1
         if assigned_count > 0:
             self.create_survivor_action_widgets()  # Refresh display
@@ -1048,11 +1051,11 @@ class Managment(object):
         
         # Calculate daily stat gains based on worker assignments
         daily_gains = {
-            "Medicine": sum(1 for s in survivor_list if s.role == "Hospital"),
-            "Morale": sum(1 for s in survivor_list if s.role == "Clown School"),
-            "Agriculture": sum(1 for s in survivor_list if s.role == "Farm"),
-            "Technology": sum(1 for s in survivor_list if s.role == "Lab"),
-            "Defense": sum(1 for s in survivor_list if s.role == "Defense")
+            "Medicine": sum(1 for s in survivor_list if s.position == "Hospital"),
+            "Morale": sum(1 for s in survivor_list if s.position == "Clown School"),
+            "Agriculture": sum(1 for s in survivor_list if s.position == "Farm"),
+            "Technology": sum(1 for s in survivor_list if s.position == "Lab"),
+            "Defense": sum(1 for s in survivor_list if s.position == "Defense")
         }
         
         # Add individual survivor stats to the daily gains
@@ -1183,7 +1186,7 @@ class Managment(object):
     # Logic Functions    
     def update_survivor_dropdown(self):
         # Show: Name (Profession) - CurrentJob
-        self.survivor_names = [f"{s.name} ({getattr(s, 'profession', 'Unknown')}) - {s.role}" for s in survivor_list]
+        self.survivor_names = [f"{s.name} ({getattr(s, 'profession', 'Unknown')}) - {s.position}" for s in survivor_list]
         if hasattr(self, 'survivor_dropdown') and self.survivor_dropdown:
             self.survivor_dropdown.config(values=self.survivor_names)
             if self.survivor_names:
@@ -1200,34 +1203,33 @@ class Managment(object):
         if not match:
             messagebox.showerror("Error", "Could not parse survivor selection.")
             return
-        name, preffered_role, _ = match.groups()
+        name, _ = match.groups()
         for s in survivor_list:
-            if s.name == name and s.position == s.role:
-                s.role = selected_work
+            if s.name == name:
+                s.position = selected_work
                 break
         self.update_survivor_dropdown()
         self.update_stats()
         self.update_base_stats()
-        messagebox.showinfo("Assignment", f"Assigned {name} ({role}) to {selected_work}")
-        messagebox.showinfo("Assignment", f"Assigned {name} ({s.role}) to {selected_work}")
+        messagebox.showinfo("Assignment", f"Assigned {name} to {selected_work}")
 
     def get_survivor_stats(self):
         return {
             "Total Survivors": len(survivor_list),
-            "Clowns": sum(1 for s in survivor_list if s.role == "Clown School"),
-            "Farmers": sum(1 for s in survivor_list if s.role == "Farm"),
-            "Hospital": sum(1 for s in survivor_list if s.role == "Hospital"),
-            "Security": sum(1 for s in survivor_list if s.role == "Defense"),
-            "Idle": sum(1 for s in survivor_list if s.role == "Idle"),
+            "Clowns": sum(1 for s in survivor_list if s.position == "Clown School"),
+            "Farmers": sum(1 for s in survivor_list if s.position == "Farm"),
+            "Hospital": sum(1 for s in survivor_list if s.position == "Hospital"),
+            "Security": sum(1 for s in survivor_list if s.position == "Defense"),
+            "Idle": sum(1 for s in survivor_list if s.position == "Idle"),
         }
 
     def get_base_stats(self):
         return {
-            "Medicine": sum(s.medicine for s in survivor_list if s.role == "Hospital"),
-            "Morale": sum(s.morale for s in survivor_list if s.role == "Clown School"),
-            "Agriculture": sum(s.agriculture for s in survivor_list if s.role == "Farm"),
-            "Technology": sum(s.technology for s in survivor_list if s.role == "Lab"),
-            "Defense": sum(s.defense for s in survivor_list if s.role == "Defense"),
+            "Medicine": sum(s.medicine for s in survivor_list if s.position == "Hospital"),
+            "Morale": sum(s.morale for s in survivor_list if s.position == "Clown School"),
+            "Agriculture": sum(s.agriculture for s in survivor_list if s.position == "Farm"),
+            "Technology": sum(s.technology for s in survivor_list if s.position == "Lab"),
+            "Defense": sum(s.defense for s in survivor_list if s.position == "Defense"),
         }
 
     def update_stats(self):
@@ -1242,22 +1244,22 @@ class Managment(object):
         self.draw_base_radar_chart()
         self.update_skill_tree_display()
     def get_preffered_roles_by_idle_survivors(self):
-        return {s.name: s. role for s in survivor_list if s.role == "Idle"}
+        return {s.name: s.position for s in survivor_list if s.position == "Idle"}
 
     def get_preffered_roles_by_farm_survivors(self):
-        return {s.name: s. role for s in survivor_list if s.role == "Farm"}
+        return {s.name: s.position for s in survivor_list if s.position == "Farm"}
 
     def get_preffered_roles_by_hospital_survivors(self):
-        return {s.name: s. role for s in survivor_list if s.role == "Hospital"}
+        return {s.name: s.position for s in survivor_list if s.position == "Hospital"}
 
     def get_preffered_roles_by_defense_survivors(self):
-        return {s.name: s. role for s in survivor_list if s.role == "Defense"}
+        return {s.name: s.position for s in survivor_list if s.position == "Defense"}
 
     def get_preffered_roles_by_clown_school_survivors(self):
-        return {s.name: s. role for s in survivor_list if s.role == "Clown School"}
+        return {s.name: s.position for s in survivor_list if s.position == "Clown School"}
 
     def get_preffered_roles_by_lab_survivors(self):
-        return {s.name: s. role for s in survivor_list if s.role == "Lab"}
+        return {s.name: s.position for s in survivor_list if s.position == "Lab"}
 
     def draw_base_radar_chart(self):
         stats = self.get_base_stats()
