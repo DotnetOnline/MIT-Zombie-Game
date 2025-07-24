@@ -806,9 +806,7 @@ class Managment(object):
         # Show both permanent colony members and van passengers
         all_survivors = self.get_all_survivors()
         for survivor in all_survivors:
-            # Indicate if survivor is in van vs colony
-            location = " [IN VAN]" if (hasattr(self, 'scorekeeper') and survivor in self.scorekeeper.van_list) else " [COLONY]"
-            info = f"{survivor.name}  |  {getattr(survivor, 'profession', 'Unknown')}  |  Role: {survivor.position}{location}"
+            info = f"{survivor.name}  |  {getattr(survivor, 'profession', 'Unknown')}  |  Role: {survivor.position}"
             tk.Label(self.roster_frame, text=info, font=("Segoe UI", 12), bg="#181818", fg="#e0e0e0", anchor="w").pack(fill="x", padx=20, pady=2)
 
         # Probability boxes frame (right, in the empty area)
@@ -990,8 +988,7 @@ class Managment(object):
             info_container.pack(fill="both", expand=True)
             
             profession_text = f" ({survivor.profession})" if hasattr(survivor, 'profession') else ""
-            location_text = " [IN VAN]" if (hasattr(self, 'scorekeeper') and survivor in self.scorekeeper.van_list) else " [COLONY]"
-            name_label = tk.Label(info_container, text=f"{survivor.name}{profession_text}{location_text}", 
+            name_label = tk.Label(info_container, text=f"{survivor.name}{profession_text}", 
                     font=("Segoe UI", 12, "bold"), bg="#1a1a1a", fg="#ffffff", wraplength=300)
             name_label.pack(anchor="w", pady=1)
             

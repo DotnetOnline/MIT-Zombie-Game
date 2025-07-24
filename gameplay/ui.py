@@ -55,7 +55,9 @@ class UI(object):
                                               data_fp,
                                               data_parser,
                                               scorekeeper)]),
-                        ("Scram", self.show_management)]
+                        ("Scram", lambda: [scorekeeper.scram(self.humanoid),
+                                           self.show_management()])]
+
         self.button_menu = ButtonMenu(self.main_frame, user_buttons)
 
         if suggest:
