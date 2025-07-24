@@ -1146,15 +1146,13 @@ class Managment(object):
     
     def advance_day(self):
         all_survivors = self.get_all_survivors()
-        for survivor in all_survivors:
-            survivor.fed_today = False
+        unfed_survivors = [s for s in all_survivors if not getattr(s, 'fed_today', False)]
         food_needed = 0
         food_costs = []
-        for i in range(len(all_survivors)):
-            cost = i + 1  # 1 for first, 2 for second, etc.
+        for i, survivor in enumerate(unfed_survivors):
+            cost = i + 5  # 5 for first, 6 for second, etc.
             food_costs.append(cost)
             food_needed += cost
-        survivors_fed = len(all_survivors)
         if self.total_food_storage < food_needed:
             running_food = self.total_food_storage
             survivors_fed = 0
@@ -1164,7 +1162,7 @@ class Managment(object):
                     survivors_fed += 1
                 else:
                     break
-            survivors_unfed = all_survivors[survivors_fed:]
+            survivors_unfed = unfed_survivors[survivors_fed:]
             if survivors_unfed:
                 names = ', '.join(s.name for s in survivors_unfed)
                 proceed = messagebox.askyesno("Warning: Unfed Survivors", f"Not enough food! The following survivors will die if you continue: {names}. Proceed?")
@@ -1175,17 +1173,17 @@ class Managment(object):
                         self.scorekeeper.van_list.remove(s)
                     elif s in survivor_list:
                         survivor_list.remove(s)
-        # Deduct food for those who are fed
+            self.total_food_storage -= sum(food_costs[:survivors_fed])
+        else:
+            self.total_food_storage -= food_needed
         self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
         self.current_day += 1
-        # Replace flat morale decrease with per-survivor decrease
         morale_decrease = 2 * len(all_survivors)
         self.morale -= morale_decrease
         if self.morale > 100:
             self.morale = 100
         if self.morale < 0:
             self.morale = 0
-        # Remove survivors if morale < 50
         removed = 0
         while self.morale < 50 and len(survivor_list) > 0:
             leave_chance = max(1, 10 - int(self.morale / 10))
@@ -1195,7 +1193,6 @@ class Managment(object):
                 removed += 1
             else:
                 break
-        # Calculate daily stat gains based on worker assignments
         daily_gains = {
             "Medicine": sum(1 for s in survivor_list if s.position == "Hospital"),
             "Morale": sum(1 for s in survivor_list if s.position == "Clown School"),
@@ -1214,7 +1211,6 @@ class Managment(object):
                 daily_gains["Technology"] += survivor.technology
             elif survivor.position == "Defense":
                 daily_gains["Defense"] += survivor.defense
-        # Add food for every point of Agriculture (sum of all survivors' agriculture * food_per_agriculture)
         total_agriculture = sum(s.agriculture for s in survivor_list)
         food_gained = int(total_agriculture * self.food_per_agriculture)
         self.total_food_storage = min(self.total_food_storage + food_gained, self.max_food_storage)
@@ -1224,18 +1220,18 @@ class Managment(object):
             if gain > 0:
                 self.accumulated_stats[stat] += gain
                 gain_text.append(f"{stat}: +{gain}")
-                print(f"DEBUG: Added {gain} to {stat}, total now: {self.accumulated_stats[stat]}")  # Debug output
         self.day_label.config(text=str(self.current_day))
         for stat, value in self.accumulated_stats.items():
             self.accumulated_stat_labels[stat].config(text=str(value))
         self.update_skill_tree_display()
         if hasattr(self, 'morale_label'):
             self.morale_label.config(text=str(self.morale))
+        for survivor in all_survivors:
+            survivor.fed_today = False
         if gain_text:
             messagebox.showinfo("Day Advanced", f"Day {self.current_day}\n\nDaily Gains:\n" + "\n".join(gain_text) + f"\n\nMorale: {self.morale}\nTotal accumulated stats updated!" + (f"\n{removed} survivors left due to low morale!" if removed else ""))
         else:
             messagebox.showinfo("Day Advanced", f"Day {self.current_day}\n\nNo workers assigned - no stat gains today!\nMorale: {self.morale}" + (f"\n{removed} survivors left due to low morale!" if removed else ""))
-        # Always return True if the day advanced
         return True
     
     def update_skill_tree_display(self):
