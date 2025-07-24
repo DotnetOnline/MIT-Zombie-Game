@@ -8,7 +8,7 @@ from config import BG_COLOR, FG_COLOR, BORDER_COLOR
 class Clock(object):
     def __init__(self, root, w, h, init_h, init_m):
         self.canvas = tk.Canvas(root, width=math.floor(0.2 * w), height=math.floor(0.3 * h), bg=BG_COLOR, bd=2, highlightbackground=BORDER_COLOR)
-        self.canvas.place(x=math.floor(0.6 * w) + 40, y=20)
+        self.canvas.place(x=750, y=20)
         self.sticks = None
         self.image = None
         self.x_offset = 5
@@ -16,7 +16,7 @@ class Clock(object):
         self.y = math.floor(0.3*h) / 2  # Center Point
         self.length = [30, 55]  # Stick Length
         self.width = [3, 6]
-        self.fill = ['red', 'midnight blue']
+        self.fill = [BORDER_COLOR, BORDER_COLOR]  # Use config border color for both hands
 
         self.render()
         self.update_time(init_h, init_m)
@@ -28,8 +28,43 @@ class Clock(object):
         return
 
     def generate_bg(self):
-        self.image = tk.PhotoImage(file=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'graphics', 'clock.gif'))  #'/home/ly30959/catkin_ws/SGAI_2023/data/clock.gif')
-        self.canvas.create_image(self.x, self.y, image=self.image)
+        # Draw red circle background instead of loading image
+        radius = min(self.length[1] + 10, 70)  # Size based on longest hand + margin
+        
+        # Draw outer circle (border)
+        self.canvas.create_oval(
+            self.x - radius - 2, self.y - radius - 2,
+            self.x + radius + 2, self.y + radius + 2,
+            outline=BORDER_COLOR, width=3, fill=""
+        )
+        
+        # Draw inner circle (clock face)
+        self.canvas.create_oval(
+            self.x - radius, self.y - radius,
+            self.x + radius, self.y + radius,
+            outline=FG_COLOR, width=1, fill=BG_COLOR
+        )
+        
+        # Draw hour markers (12 tick marks)
+        for i in range(12):
+            angle = math.radians(i * 30 - 90)  # 30 degrees per hour, start at top
+            inner_radius = radius - 8
+            outer_radius = radius - 3
+            
+            x1 = self.x + inner_radius * math.cos(angle)
+            y1 = self.y + inner_radius * math.sin(angle)
+            x2 = self.x + outer_radius * math.cos(angle)
+            y2 = self.y + outer_radius * math.sin(angle)
+            
+            # Make 12, 3, 6, 9 markers thicker
+            width = 3 if i % 3 == 0 else 1
+            self.canvas.create_line(x1, y1, x2, y2, fill=FG_COLOR, width=width)
+        
+        # Draw center dot
+        self.canvas.create_oval(
+            self.x - 3, self.y - 3, self.x + 3, self.y + 3,
+            fill=BORDER_COLOR, outline=""
+        )
         return
 
     def generate_clock_hands(self):
