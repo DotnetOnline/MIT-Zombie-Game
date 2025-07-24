@@ -8,7 +8,7 @@ from ui_elements.game_viewer import GameViewer
 from ui_elements.machine_menu import MachineMenu
 from os.path import join
 from config import BG_COLOR, FG_COLOR, BUTTON_BG_COLOR
-from ui_elements.management import Management
+from ui_elements.management import Managment
 from ui_elements.colony_stats import ColonyStats
 
 class UI(object):
