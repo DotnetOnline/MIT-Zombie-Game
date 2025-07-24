@@ -155,4 +155,5 @@ def upgrade_civilization_rebuilder(management, scorekeeper):
 # GOD upgrade
 def upgrade_become_god(management, scorekeeper):
     """Become God: Omnipotence, omniscience, really good at parties"""
+    print('This does nothing you wasted your time')
     pass 
