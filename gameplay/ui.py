@@ -79,9 +79,6 @@ class UI(object):
         # Display colony stats
         self.colony_stats = ColonyStats(self.main_frame, w, h)
 
-        # Display colony stats
-        self.colony_stats = ColonyStats(self.root, w, h)
-
         # Display ambulance capacity
         self.capacity_meter = CapacityMeter(self.main_frame, w, h, capacity)
 
