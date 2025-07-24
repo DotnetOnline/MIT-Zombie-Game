@@ -120,7 +120,6 @@ class ScoreKeeper(object):
         scrams
         updates scorekeeper
         """
-        print("he ain't lyin")
         print(self.van_list)
         if humanoid:
             self.log(humanoid, 'scram')

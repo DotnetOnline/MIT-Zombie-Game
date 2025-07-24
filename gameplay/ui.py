@@ -8,7 +8,7 @@ from ui_elements.game_viewer import GameViewer
 from ui_elements.machine_menu import MachineMenu
 from os.path import join
 from config import BG_COLOR, FG_COLOR, BUTTON_BG_COLOR
-from ui_elements.management import Managment
+from ui_elements.management import Management
 from ui_elements.colony_stats import ColonyStats
 
 class UI(object):
@@ -25,7 +25,7 @@ class UI(object):
         self.main_frame = tk.Frame(self.root, bg=BG_COLOR)
         self.main_frame.pack(fill="both", expand=True)
         self.management_frame = tk.Frame(self.root, bg=BG_COLOR)
-        self.managment = Managment(self.root, self.main_frame, self.management_frame, lambda: [self.advance_day(scorekeeper)])
+        self.managment = Management(self.root, self.main_frame, self.management_frame, lambda: [self.advance_day(scorekeeper)])
         self.days = days
         self.current_day = 0
 
