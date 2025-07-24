@@ -54,7 +54,7 @@ class ScoreKeeper(object):
                             })
         if action == 'save' and not humanoid.is_zombie():
             char_dict = generate_stats(humanoid.role, self.day)
-            new_survivor = Survivor(role=humanoid.role, 
+            new_survivor = Survivor(profession=humanoid.role, 
                                   medicine=char_dict["medicine"], morale=char_dict["morale"], 
                                   agriculture=char_dict["agriculture"], technology=char_dict["technology"], 
                                   defense=char_dict["defense"], icon_path = humanoid.icon)
