@@ -746,16 +746,17 @@ class Managment(object):
         base_stats_frame.pack(fill="x", pady=(0, 20))
         tk.Label(base_stats_frame, text="BASE STATS", font=("Segoe UI", 16, "bold"), bg="#181818", fg="#ffffff").pack(pady=(10, 5))
         stats_grid = tk.Frame(base_stats_frame, bg="#181818")
-        stats_grid.pack(pady=(0, 10))
+        stats_grid.pack(pady=(0, 10), fill="x", expand=True)
+        stats_grid.grid_columnconfigure(0, weight=1)
         stat_names = ["Medicine", "Morale", "Agriculture", "Technology", "Defense"]
         stat_colors = ["#e74c3c", "#f1c40f", "#27ae60", "#2980b9", "#8e44ad"]
         for i, stat in enumerate(stat_names):
             stat_row = tk.Frame(stats_grid, bg="#181818")
-            stat_row.pack(fill="x", pady=6)
+            stat_row.pack(fill="x", pady=6, expand=True)
             tk.Label(stat_row, text=stat, font=("Segoe UI", 12, "bold"), bg="#181818", fg=stat_colors[i], width=12, anchor="w").pack(side="left")
             value = self.accumulated_stats.get(stat, 0)
             bar = tk.Canvas(stat_row, width=220, height=22, bg="#222222", highlightthickness=0)
-            bar.pack(side="left", padx=8)
+            bar.pack(side="left", padx=8, fill="x", expand=True)
             bar_length = min(220, value * 8)
             bar.create_rectangle(2, 2, bar_length, 20, fill=stat_colors[i], outline=stat_colors[i], width=0)
             bar.create_oval(bar_length-10, 2, bar_length+10, 22, fill=stat_colors[i], outline=stat_colors[i])
@@ -925,15 +926,10 @@ class Managment(object):
         self.create_survivor_action_widgets()
     
     def create_survivor_action_widgets(self):
-        # Clear existing widgets
         for widget in self.survivors_scrollable_frame.winfo_children():
             widget.destroy()
-        
-        # Configure the scrollable frame to use grid layout with proper column weights
         self.survivors_scrollable_frame.grid_columnconfigure(0, weight=1, minsize=450)
         self.survivors_scrollable_frame.grid_columnconfigure(1, weight=1, minsize=450)
-        
-        # Display survivors in a grid (2 columns to fit better in fixed width)
         columns = 2
         all_survivors = self.get_all_survivors()
         for i, survivor in enumerate(all_survivors):
@@ -941,94 +937,65 @@ class Managment(object):
             col = i % columns
             survivor_frame = tk.Frame(self.survivors_scrollable_frame, bg="#1a1a1a", relief="raised", bd=2, width=450)
             survivor_frame.grid(row=row, column=col, padx=10, pady=8, sticky="ew")
-            survivor_frame.grid_propagate(False)  # Maintain fixed width
-            
-            # Create a main container with image on left and info on right
+            survivor_frame.grid_propagate(False)
             main_container = tk.Frame(survivor_frame, bg="#1a1a1a")
             main_container.pack(fill="both", expand=True, padx=10, pady=10)
-            
-            # Add survivor image if available
             image_frame = tk.Frame(main_container, bg="#1a1a1a")
             image_frame.pack(side="left", padx=(0, 10))
-            
             try:
                 if hasattr(survivor, 'icon_path') and survivor.icon_path:
-                    # Load and resize the survivor's image (smaller size)
                     icon_path = os.path.join("data", survivor.icon_path)
                     if os.path.exists(icon_path):
                         img = Image.open(icon_path)
                         img = img.resize((60, 60), Image.Resampling.LANCZOS)
                         photo = ImageTk.PhotoImage(img)
                         img_label = tk.Label(image_frame, image=photo, bg="#1a1a1a")
-                        img_label.image = photo  # Keep a reference to prevent garbage collection
+                        img_label.image = photo
                         img_label.pack()
                     else:
-                        # Show placeholder if image doesn't exist
-                        placeholder = tk.Label(image_frame, text="No\nImage", 
-                                             font=("Segoe UI", 8), bg="#333333", fg="#666666",
-                                             width=8, height=4)
+                        placeholder = tk.Label(image_frame, text="No\nImage", font=("Segoe UI", 8), bg="#333333", fg="#666666", width=8, height=4)
                         placeholder.pack()
                 else:
-                    # Show placeholder for survivors without image_path
-                    placeholder = tk.Label(image_frame, text="No\nImage", 
-                                         font=("Segoe UI", 8), bg="#333333", fg="#666666",
-                                         width=8, height=4)
+                    placeholder = tk.Label(image_frame, text="No\nImage", font=("Segoe UI", 8), bg="#333333", fg="#666666", width=8, height=4)
                     placeholder.pack()
             except Exception as e:
-                # Show error placeholder if image loading fails
-                error_label = tk.Label(image_frame, text="Image\nError", 
-                                     font=("Segoe UI", 8), bg="#441111", fg="#888888",
-                                     width=8, height=4)
+                error_label = tk.Label(image_frame, text="Image\nError", font=("Segoe UI", 8), bg="#441111", fg="#888888", width=8, height=4)
                 error_label.pack()
-            
-            # Info and actions container
             info_actions_frame = tk.Frame(main_container, bg="#1a1a1a")
             info_actions_frame.pack(side="right", fill="both", expand=True)
-            
-            # Survivor info
             info_container = tk.Frame(info_actions_frame, bg="#1a1a1a")
             info_container.pack(fill="both", expand=True)
-            
             profession_text = f" ({survivor.profession})" if hasattr(survivor, 'profession') else ""
             location_text = " [IN VAN]" if (hasattr(self, 'scorekeeper') and survivor in self.scorekeeper.van_list) else " [COLONY]"
-            name_label = tk.Label(info_container, text=f"{survivor.name}{profession_text}{location_text}", 
-                    font=("Segoe UI", 12, "bold"), bg="#1a1a1a", fg="#ffffff", wraplength=300)
+            fed_status = "[FED]" if getattr(survivor, 'fed_today', False) else "[UNFED]"
+            name_label = tk.Label(info_container, text=f"{survivor.name}{profession_text}{location_text} {fed_status}", font=("Segoe UI", 12, "bold"), bg="#1a1a1a", fg="#ffffff", wraplength=300)
             name_label.pack(anchor="w", pady=1)
-            
             role_options = ['Idle', 'Hospital', 'Farm', 'Lab', 'Defense', 'Clown School']
             role_var = tk.StringVar(value=survivor.position)
             def on_role_change(event=None, s=survivor, v=role_var):
                 s.position = v.get()
-                self.create_survivor_action_widgets()  # Refresh to show update
-                self.update_base_stats()  # Immediately update total team stats
+                self.create_survivor_action_widgets()
+                self.update_base_stats()
             role_dropdown = ttk.Combobox(info_container, values=role_options, textvariable=role_var, state='readonly', width=12)
             role_dropdown.pack(anchor="w", pady=1)
             role_dropdown.bind("<<ComboboxSelected>>", on_role_change)
-            
-            # Format stats more compactly in one line
             stats_text = f"Med:{survivor.medicine} Mor:{survivor.morale} Agr:{survivor.agriculture} Tech:{survivor.technology} Def:{survivor.defense}"
-            tk.Label(info_container, text=stats_text, 
-                    font=("Segoe UI", 8), bg="#1a1a1a", fg="#999999", wraplength=300).pack(anchor="w", pady=1)
-            
-            # Actions frame - horizontal layout
+            tk.Label(info_container, text=stats_text, font=("Segoe UI", 8), bg="#1a1a1a", fg="#999999", wraplength=300).pack(anchor="w", pady=1)
             actions_frame = tk.Frame(info_actions_frame, bg="#1a1a1a")
             actions_frame.pack(side="bottom", pady=(5, 0))
-            ttk.Button(actions_frame, text="Feed", 
-                      command=lambda s=survivor: self.feed_survivor(s), style="TButton").pack(side="left", padx=(0, 5))
-            ttk.Button(actions_frame, text="Kick Out", 
-                      command=lambda s=survivor: self.kick_survivor(s), style="TButton").pack(side="left")
-
+            ttk.Button(actions_frame, text="Feed", command=lambda s=survivor: self.feed_survivor(s), style="TButton").pack(side="left", padx=(0, 5))
+            ttk.Button(actions_frame, text="Kick Out", command=lambda s=survivor: self.kick_survivor(s), style="TButton").pack(side="left")
     def feed_survivor(self, survivor):
         if self.total_food_storage >= 10:
             self.total_food_storage -= 10
             self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
-            # Add health/morale boost (simulate by increasing morale)
             survivor.morale += 2
-            if survivor.morale > 20:  # Cap at reasonable level
+            if survivor.morale > 20:
                 survivor.morale = 20
+            survivor.fed_today = True
             messagebox.showinfo("Fed Survivor", f"Fed {survivor.name}! Used 10 food. {survivor.name}'s morale increased by 2.")
-            self.create_survivor_action_widgets()  # Refresh display
-            self.update_base_stats()  # Update charts if on stats page
+            self.create_survivor_action_widgets()
+            self.update_base_stats()
         else:
             messagebox.showwarning("Not Enough Food", "You need at least 10 food to feed a survivor!")
     
@@ -1211,10 +1178,9 @@ class Managment(object):
         self.total_food_storage -= sum(food_costs[:survivors_fed])
         self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
         self.current_day += 1
-        morale_decrease = 10 + 5 * (self.current_day - 1)
+        # Replace flat morale decrease with per-survivor decrease
+        morale_decrease = 2 * len(all_survivors)
         self.morale -= morale_decrease
-        morale_gain = sum(s.morale for s in survivor_list if s.position == "Clown School")
-        self.morale += morale_gain
         if self.morale > 100:
             self.morale = 100
         if self.morale < 0:
