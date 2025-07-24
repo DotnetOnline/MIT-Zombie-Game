@@ -25,7 +25,8 @@ class UI(object):
         self.main_frame = tk.Frame(self.root, bg=BG_COLOR)
         self.main_frame.pack(fill="both", expand=True)
         self.management_frame = tk.Frame(self.root, bg=BG_COLOR)
-        self.managment = Management(self.root, self.main_frame, self.management_frame, lambda: [self.advance_day(scorekeeper)])
+        self.scorekeeper = scorekeeper
+        self.managment = Managment(self.root, self.main_frame, self.management_frame, lambda: [self.advance_day(scorekeeper)], scorekeeper)
         self.days = days
         self.current_day = 0
 
@@ -79,9 +80,6 @@ class UI(object):
         # Display colony stats
         self.colony_stats = ColonyStats(self.main_frame, w, h)
 
-        # Display colony stats
-        self.colony_stats = ColonyStats(self.root, w, h)
-
         # Display ambulance capacity
         self.capacity_meter = CapacityMeter(self.main_frame, w, h, capacity)
 
@@ -94,9 +92,37 @@ class UI(object):
 
         self.capacity_meter.update_fill(scorekeeper.get_current_capacity())
         
-        # This is a placeholder for the actual stats
-        dummy_stats = [0.8, 0.5, 0.9, 0.7, 0.6]
-        self.colony_stats.update_stats(dummy_stats)
+        # Update colony stats with actual survivor data from van_list
+        from gameplay.survivors import survivor_list
+        all_survivors = survivor_list + scorekeeper.van_list  # Include both colony and van survivors
+        
+        if all_survivors:
+            # Calculate normalized stats (0-1 scale) based on survivor totals
+            total_medicine = sum(s.medicine for s in all_survivors)
+            total_morale = sum(s.morale for s in all_survivors) 
+            total_agriculture = sum(s.agriculture for s in all_survivors)
+            total_technology = sum(s.technology for s in all_survivors)
+            total_defense = sum(s.defense for s in all_survivors)
+            
+            # Debug: Print actual values to see what we're working with
+            print(f"DEBUG Colony Stats - Med:{total_medicine} Mor:{total_morale} Agr:{total_agriculture} Tech:{total_technology} Def:{total_defense}")
+            
+            # More realistic normalization - assuming individual stats are around 0-20 per survivor
+            # With 4-6 survivors, max total per stat would be around 80-120
+            max_stat = 80  # Adjusted for better visibility
+            colony_stats = [
+                min(total_medicine / max_stat, 1.0),
+                min(total_morale / max_stat, 1.0), 
+                min(total_agriculture / max_stat, 1.0),
+                min(total_technology / max_stat, 1.0),
+                min(total_defense / max_stat, 1.0)
+            ]
+            print(f"DEBUG Normalized Stats: {colony_stats}")
+        else:
+            # No survivors yet
+            colony_stats = [0.0, 0.0, 0.0, 0.0, 0.0]
+            
+        self.colony_stats.update_stats(colony_stats)
 
     def on_resize(self, event):
         w, h = 0.6 * self.root.winfo_width(), 0.7 * self.root.winfo_height()
@@ -105,6 +131,8 @@ class UI(object):
     def show_management(self):
         self.main_frame.pack_forget()
         self.management_frame.pack(fill="both", expand=True)
+        # Refresh the management interface to show current data
+        self.managment.refresh_all_displays()
         self.root.update_idletasks()  # Force UI update
 
     def show_main(self):
