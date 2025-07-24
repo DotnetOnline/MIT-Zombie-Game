@@ -3,15 +3,14 @@ from random import choice
 import json
 
 class Survivor():
-    def __init__(self, role, medicine, morale, agriculture, technology, defense, icon_path, position = "Idle"):
-        
-        self.role = role
+    def __init__(self, profession, medicine, morale, agriculture, technology, defense, icon_path=None, position="Idle"):
+        self.profession = profession  # Doctor, Officer, etc.
+        self.position = position      # Idle, Clown School, etc.
         self.medicine = medicine
         self.morale = morale
         self.agriculture = agriculture
         self.technology = technology
         self.defense = defense
-        self.position = position
         self.icon_path = icon_path
         self.name = Survivor.generate_name()
 
@@ -19,13 +18,12 @@ class Survivor():
         """
         Generate a random name.
         """
-        with open(r"data\names.json", "r") as f: # loads names.json
+        with open("data/names.json", "r") as f:
             name_data = json.load(f)
-        first_name = choice(name_data["first_names"]) # selects a random first name from names.json
-        last_name = choice(name_data["last_names"]) # selects a random last name from names.json
-        full_name = f"{first_name} {last_name}" # makes them into one full name
+        first_name = choice(name_data["first_names"])
+        last_name = choice(name_data["last_names"])
+        full_name = f"{first_name} {last_name}"
         return full_name
-
 
 survivor_list = []
 
