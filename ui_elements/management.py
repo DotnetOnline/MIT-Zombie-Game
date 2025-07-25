@@ -18,6 +18,114 @@ import json
 from ui_elements.end_screen import EndScreen
 import random
 from ui_elements.event_layout import EventLayout
+import functools
+
+# Define unique events and effects for each type
+def medical_kill_survivors(self, n):
+    global survivor_list
+    if len(survivor_list) > 0:
+        to_remove = min(n, len(survivor_list))
+        removed = random.sample(survivor_list, to_remove)
+        survivor_list = [s for s in survivor_list if s not in removed]
+        messagebox.showinfo("Medical Event", f"A deadly outbreak! {to_remove} survivors died.")
+        self.update_colony_gains()
+        self.survivor_count_label.config(text=str(len(survivor_list)))
+
+def medical_reduce_stat(self):
+    self.accumulated_stats["Medicine"] = max(0, self.accumulated_stats["Medicine"] - 5)
+    messagebox.showinfo("Medical Event", "Infection spreads! -5 Medicine stat.")
+
+def medical_no_gain(self):
+    self._medical_no_gain = True
+    messagebox.showinfo("Medical Event", "Medical supplies spoiled! No medicine gain today.")
+
+def morale_double_drop(self):
+    self._morale_double_drop = True
+    messagebox.showinfo("Morale Event", "Panic! Morale drop is doubled today.")
+
+def morale_desertion(self):
+    global survivor_list
+    if len(survivor_list) > 0:
+        s = random.choice(survivor_list)
+        survivor_list.remove(s)
+        messagebox.showinfo("Morale Event", f"Desertion! {s.name} left the colony.")
+        self.update_colony_gains()
+        self.survivor_count_label.config(text=str(len(survivor_list)))
+
+def morale_minimum(self):
+    self.morale = min(self.morale, 10)
+    if hasattr(self, 'morale_label'):
+        self.morale_label.config(text=str(self.morale))
+    messagebox.showinfo("Morale Event", "Rumors spread! Morale set to minimum (10) for today.")
+
+def agriculture_reduce_gain(self):
+    self._agriculture_reduce_gain = 0.25
+    messagebox.showinfo("Agriculture Event", "Crop blight! Food gain reduced by 75% today.")
+
+def agriculture_spoil_food(self):
+    loss = min(30, self.total_food_storage)
+    self.total_food_storage -= loss
+    self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
+    messagebox.showinfo("Agriculture Event", f"Pests! Lost {loss} food from storage.")
+
+def agriculture_no_gain(self):
+    self._agriculture_no_gain = True
+    messagebox.showinfo("Agriculture Event", "Drought! No food gain this day.")
+
+def technology_van_seats(self):
+    self._van_seat_penalty = 3
+    messagebox.showinfo("Technology Event", "Van breakdown! Lose 3 seats for today.")
+
+def technology_disable_auto(self):
+    self._auto_assign_disabled = True
+    messagebox.showinfo("Technology Event", "Power outage! No auto-assign available this day.")
+
+def technology_reduce_stat(self):
+    self.accumulated_stats["Technology"] = max(0, self.accumulated_stats["Technology"] - 5)
+    messagebox.showinfo("Technology Event", "Sabotage! -5 Technology stat.")
+
+def defense_breach(self):
+    self.accumulated_stats["Defense"] = max(0, self.accumulated_stats["Defense"] - 10)
+    messagebox.showinfo("Defense Event", "Zombie breach! Defense stat -10.")
+
+def defense_double_event(self):
+    self._defense_double_event = True
+    messagebox.showinfo("Defense Event", "Security lapse! Next day, double event chance.")
+
+def defense_supplies_stolen(self):
+    food_loss = min(20, self.total_food_storage)
+    med_loss = min(10, self.accumulated_stats["Medicine"])
+    self.total_food_storage -= food_loss
+    self.accumulated_stats["Medicine"] -= med_loss
+    self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
+    messagebox.showinfo("Defense Event", f"Supplies stolen! Lost {food_loss} food and {med_loss} medicine.")
+
+medical_events = [
+    ("A deadly outbreak! 2 survivors die.", functools.partial(medical_kill_survivors, n=2)),
+    ("Infection spreads! -5 Medicine stat.", medical_reduce_stat),
+    ("Medical supplies spoiled! No medicine gain today.", medical_no_gain),
+]
+morale_events = [
+    ("Panic! Morale drop is doubled today.", morale_double_drop),
+    ("Desertion! 1 survivor leaves the colony.", morale_desertion),
+    ("Rumors spread! Morale set to minimum (10) for today.", morale_minimum),
+]
+agriculture_events = [
+    ("Crop blight! Food gain reduced by 75% today.", agriculture_reduce_gain),
+    ("Pests! Lose 30 food from storage.", agriculture_spoil_food),
+    ("Drought! No food gain this day.", agriculture_no_gain),
+]
+technology_events = [
+    ("Van breakdown! Lose 3 seats for today.", technology_van_seats),
+    ("Power outage! No auto-assign available this day.", technology_disable_auto),
+    ("Sabotage! -5 Technology stat.", technology_reduce_stat),
+]
+defense_events = [
+    ("Zombie breach! Defense stat -10.", defense_breach),
+    ("Security lapse! Next day, double event chance.", defense_double_event),
+    ("Supplies stolen! Lose 20 food and 10 medicine.", defense_supplies_stolen),
+]
+
 # Load rolestats.json
 ROLES_PATH = os.path.join('data', 'roledata.json')
 with open(ROLES_PATH) as f:
@@ -88,7 +196,6 @@ class Managment(object):
         self.refresh_event_probability_display()
 
     def refresh_event_probability_display(self):
-        """Recalculate and refresh the event probability display boxes on the Stats Page."""
         for widget in self.prob_side_frame.winfo_children():
             widget.destroy()
 
@@ -103,12 +210,32 @@ class Managment(object):
             ("Defense", "#4a204a"),
         ]
 
-        all_survivors = self.get_all_survivors()
-        event_threshold = pow(2, self.current_day)
+        # Calculate daily_gains as if next day started now
+        daily_gains = {
+            "Medicine": sum(1 for s in survivor_list if s.position == "Hospital"),
+            "Morale": sum(1 for s in survivor_list if s.position == "Clown School"),
+            "Agriculture": sum(1 for s in survivor_list if s.position == "Farm"),
+            "Technology": sum(1 for s in survivor_list if s.position == "Engineering Lab"),
+            "Defense": sum(1 for s in survivor_list if s.position == "Defense")
+        }
+        for survivor in survivor_list:
+            if survivor.position == "Hospital":
+                daily_gains["Medicine"] += survivor.medicine
+            elif survivor.position == "Clown School":
+                daily_gains["Morale"] += survivor.morale
+            elif survivor.position == "Farm":
+                daily_gains["Agriculture"] += survivor.agriculture
+            elif survivor.position == "Lab":
+                daily_gains["Technology"] += survivor.technology
+            elif survivor.position == "Defense":
+                daily_gains["Defense"] += survivor.defense
+
+        # Use next day's threshold
+        event_threshold = pow(2, self.current_day + 1)
 
         for stat, color in stat_defs:
-            stat_val = self.accumulated_stats.get(stat, 0)
-            chance = int(max(0, 1 - (stat_val / event_threshold)) * 100) if event_threshold > 0 else 100
+            gain = daily_gains.get(stat, 0)
+            chance = int(max(0, 1 - (gain / event_threshold)) * 100) if event_threshold > 0 else 100
             box = tk.Frame(prob_center_frame, bg=color, bd=2, relief="groove")
             box.pack(pady=12, fill="x", padx=10)
             tk.Label(box, text=f"{stat.upper()} EVENT", font=("Segoe UI", 11, "bold"), bg=color, fg="#fffbe0").pack(pady=(8, 0))
@@ -697,15 +824,13 @@ class Managment(object):
     def handle_events(self):
         if self.current_day <= 1:
             return
-
         event_switch = {
             "morale": morale_events,
             "technology": technology_events,
-            "medicine": medicine_events,
+            "medicine": medical_events,
             "defense": defense_events,
             "agriculture": agriculture_events
         }
-
         stat_colors = {
             "morale":"#4a4a20",
             "technology": "#20204a",
@@ -713,32 +838,42 @@ class Managment(object):
             "agriculture": "#204a20",
             "defense": "#4a204a",
         }
-
         if len(survivor_list) > 0:
-            threshold = pow(2,self.current_day-1)
-
-            for stat in self.accumulated_stats.keys():
-                chance = round((self.accumulated_stats[stat]/threshold)*100)
+            daily_gains = {
+                "Medicine": sum(1 for s in survivor_list if s.position == "Hospital"),
+                "Morale": sum(1 for s in survivor_list if s.position == "Clown School"),
+                "Agriculture": sum(1 for s in survivor_list if s.position == "Farm"),
+                "Technology": sum(1 for s in survivor_list if s.position == "Engineering Lab"),
+                "Defense": sum(1 for s in survivor_list if s.position == "Defense")
+            }
+            for survivor in survivor_list:
+                if survivor.position == "Hospital":
+                    daily_gains["Medicine"] += survivor.medicine
+                elif survivor.position == "Clown School":
+                    daily_gains["Morale"] += survivor.morale
+                elif survivor.position == "Farm":
+                    daily_gains["Agriculture"] += survivor.agriculture
+                elif survivor.position == "Lab":
+                    daily_gains["Technology"] += survivor.technology
+                elif survivor.position == "Defense":
+                    daily_gains["Defense"] += survivor.defense
+            threshold = pow(2, self.current_day-1)
+            events_triggered = 0
+            for stat in daily_gains.keys():
+                if events_triggered >= 3:
+                    break
+                gain = daily_gains[stat]
+                chance = round((gain/threshold)*100)
                 chance = min(100, chance)
                 if chance < random.randint(0,100):
-                    possible_events = event_switch.get(stat.lower(), [])
-                    severity = random.randint(0,100)
-                    if severity > 95:
-                        percent = 20
-                        event_n = 2
-                    elif severity > 60:
-                        percent = 10
-                        event_n = 1
-                    else:
-                        percent = 5
-                        event_n = 0
-
-                    event_window = tk.Toplevel(self.root)
-                    EventLayout(event_window,possible_events[event_n], stat_colors[stat.lower()])
-                    event_window.grab_set()
-                    event_window.wait_window()
-
-                    self.remove_percent_of_survivors(percent)
+                    stat_key = stat.lower()
+                    possible_events = event_switch.get(stat_key, [])
+                    if not possible_events:
+                        continue
+                    event_idx = random.randint(0, len(possible_events)-1)
+                    event_msg, event_func = possible_events[event_idx]
+                    event_func(self)
+                    events_triggered += 1
 
     def remove_percent_of_survivors(self, percent):
         global survivor_list
@@ -768,111 +903,117 @@ class Managment(object):
     def create_stats_page(self, parent):
         self.stats_page_frame = tk.Frame(parent, bg=BG_COLOR)
         self.stats_page_frame.pack(fill="both", expand=True)
-        main_container = tk.Frame(self.stats_page_frame, bg="#1a1a1a", relief="raised", bd=2)
-        main_container.pack(side="left", fill="both", expand=True, padx=40, pady=30)
-        main_container.config(width=900)
-        main_container.pack_propagate(False)
-        tk.Label(main_container, text="Stats & Management", font=("Segoe UI", 22, "bold"), bg="#1a1a1a", fg=FG_COLOR).pack(pady=(20, 10))
+        # --- Make main_container scrollable vertically ---
+        container_canvas = tk.Canvas(self.stats_page_frame, bg="#1a1a1a", highlightthickness=0, width=900, height=900)
+        container_scrollbar = tk.Scrollbar(self.stats_page_frame, orient="vertical", command=container_canvas.yview)
+        scrollable_main_container = tk.Frame(container_canvas, bg="#1a1a1a", relief="raised", bd=2)
+        scrollable_main_container.bind(
+            "<Configure>",
+            lambda e: container_canvas.configure(scrollregion=container_canvas.bbox("all"))
+        )
+        container_canvas.create_window((0, 0), window=scrollable_main_container, anchor="nw")
+        container_canvas.configure(yscrollcommand=container_scrollbar.set)
+        container_canvas.pack(side="left", fill="both", expand=True)
+        container_scrollbar.pack(side="right", fill="y")
+        main_container = scrollable_main_container
+        tk.Label(main_container, text="Stats & Management", font=("Segoe UI", 28, "bold"), bg="#1a1a1a", fg=FG_COLOR).pack(pady=(24, 16))
         resources_frame = tk.Frame(main_container, bg="#1a1a1a", relief="raised", bd=2)
-        resources_frame.pack(fill="x", pady=(0, 20))
-        tk.Label(resources_frame, text="BASE RESOURCES", font=("Segoe UI", 16, "bold"), bg="#1a1a1a", fg="#ffffff").pack(pady=(10, 5))
+        resources_frame.pack(fill="x", pady=(0, 8))
+        tk.Label(resources_frame, text="BASE RESOURCES", font=("Segoe UI", 20, "bold"), bg="#1a1a1a", fg="#ffffff").pack(pady=(8, 4))
         resource_grid = tk.Frame(resources_frame, bg="#1a1a1a")
-        resource_grid.pack(pady=(0, 10))
+        resource_grid.pack(pady=(0, 8))
         for i in range(4):
             resource_grid.grid_columnconfigure(i, weight=1)
-        food_card = tk.Frame(resource_grid, bg="#1a2e1a", relief="raised", bd=1, width=180, height=80)
-        food_card.grid(row=0, column=0, padx=12, pady=8, ipadx=10, ipady=10, sticky="nsew")
+        card_width = 180
+        card_height = 90
+        food_card = tk.Frame(resource_grid, bg="#1a2e1a", relief="raised", bd=1, width=card_width, height=card_height)
+        food_card.grid(row=0, column=0, padx=18, pady=10, ipadx=10, ipady=10, sticky="nsew")
         food_card.pack_propagate(False)
-        tk.Label(food_card, text="FOOD", font=("Segoe UI", 12, "bold"), bg="#1a2e1a", fg="#ffffff").pack()
-        tk.Label(food_card, text="Storage", font=("Segoe UI", 10), bg="#1a2e1a", fg="#cccccc").pack()
-        self.food_label = tk.Label(food_card, text=f"{self.total_food_storage} / {self.max_food_storage}", font=("Segoe UI", 16, "bold"), bg="#1a2e1a", fg="#ffffff")
-        self.food_label.pack(pady=2)
-
-        # Morale card (replaces Technology)
-        morale_card = tk.Frame(resource_grid, bg="#1c1a2e", relief="raised", bd=1, width=180, height=80)
-        morale_card.grid(row=0, column=1, padx=12, pady=8, ipadx=10, ipady=10, sticky="nsew")
+        tk.Label(food_card, text="FOOD", font=("Segoe UI", 14, "bold"), bg="#1a2e1a", fg="#ffffff").pack()
+        tk.Label(food_card, text="Storage", font=("Segoe UI", 11), bg="#1a2e1a", fg="#cccccc").pack()
+        self.food_label = tk.Label(food_card, text=f"{self.total_food_storage} / {self.max_food_storage}", font=("Segoe UI", 22, "bold"), bg="#1a2e1a", fg="#ffffff")
+        self.food_label.pack(pady=4)
+        morale_card = tk.Frame(resource_grid, bg="#1c1a2e", relief="raised", bd=1, width=card_width, height=card_height)
+        morale_card.grid(row=0, column=1, padx=18, pady=10, ipadx=10, ipady=10, sticky="nsew")
         morale_card.pack_propagate(False)
-        tk.Label(morale_card, text="MORALE", font=("Segoe UI", 12, "bold"), bg="#1c1a2e", fg="#ffffff").pack()
-        tk.Label(morale_card, text="Current", font=("Segoe UI", 10), bg="#1c1a2e", fg="#cccccc").pack()
-        self.morale_label = tk.Label(morale_card, text=str(self.morale), font=("Segoe UI", 16, "bold"), bg="#1c1a2e", fg="#ffffff")
-        self.morale_label.pack(pady=2)
-        checkpoint_card = tk.Frame(resource_grid, bg="#2e2e1a", relief="raised", bd=1, width=180, height=80)
-        checkpoint_card.grid(row=0, column=2, padx=12, pady=8, ipadx=10, ipady=10, sticky="nsew")
+        tk.Label(morale_card, text="MORALE", font=("Segoe UI", 14, "bold"), bg="#1c1a2e", fg="#ffffff").pack()
+        tk.Label(morale_card, text="Current", font=("Segoe UI", 11), bg="#1c1a2e", fg="#cccccc").pack()
+        self.morale_label = tk.Label(morale_card, text=str(self.morale), font=("Segoe UI", 22, "bold"), bg="#1c1a2e", fg="#ffffff")
+        self.morale_label.pack(pady=4)
+        checkpoint_card = tk.Frame(resource_grid, bg="#2e2e1a", relief="raised", bd=1, width=card_width, height=card_height)
+        checkpoint_card.grid(row=0, column=2, padx=18, pady=10, ipadx=10, ipady=10, sticky="nsew")
         checkpoint_card.pack_propagate(False)
-        tk.Label(checkpoint_card, text="MILESTONES", font=("Segoe UI", 12, "bold"), bg="#2e2e1a", fg="#ffffff").pack()
-        tk.Label(checkpoint_card, text="Reached", font=("Segoe UI", 10), bg="#2e2e1a", fg="#cccccc").pack()
-        self.checkpoint_label = tk.Label(checkpoint_card, text=str(self.checkpoint_count), font=("Segoe UI", 16, "bold"), bg="#2e2e1a", fg="#ffffff")
-        self.checkpoint_label.pack(pady=2)
-        day_card = tk.Frame(resource_grid, bg="#2e1a2e", relief="raised", bd=1, width=180, height=80)
-        day_card.grid(row=0, column=3, padx=12, pady=8, ipadx=10, ipady=10, sticky="nsew")
+        tk.Label(checkpoint_card, text="MILESTONES", font=("Segoe UI", 14, "bold"), bg="#2e2e1a", fg="#ffffff").pack()
+        tk.Label(checkpoint_card, text="Reached", font=("Segoe UI", 11), bg="#2e2e1a", fg="#cccccc").pack()
+        self.checkpoint_label = tk.Label(checkpoint_card, text=str(self.checkpoint_count), font=("Segoe UI", 22, "bold"), bg="#2e2e1a", fg="#ffffff")
+        self.checkpoint_label.pack(pady=4)
+        day_card = tk.Frame(resource_grid, bg="#2e1a2e", relief="raised", bd=1, width=card_width, height=card_height)
+        day_card.grid(row=0, column=3, padx=18, pady=10, ipadx=10, ipady=10, sticky="nsew")
         day_card.pack_propagate(False)
-        tk.Label(day_card, text="DAY", font=("Segoe UI", 12, "bold"), bg="#2e1a2e", fg="#ffffff").pack()
-        tk.Label(day_card, text="Current", font=("Segoe UI", 10), bg="#2e1a2e", fg="#cccccc").pack()
-        self.day_label = tk.Label(day_card, text=str(self.current_day), font=("Segoe UI", 16, "bold"), bg="#2e1a2e", fg="#ffffff")
-        self.day_label.pack(pady=2)
-
-        # --- Base Stats Section (replaces radar chart) ---
-        base_stats_frame = tk.Frame(main_container, bg="#181818", relief="ridge", bd=2)
-        base_stats_frame.pack(fill="x", pady=(0, 20))
-        tk.Label(base_stats_frame, text="BASE STATS", font=("Segoe UI", 16, "bold"), bg="#181818", fg="#ffffff").pack(pady=(10, 5))
-        stats_grid = tk.Frame(base_stats_frame, bg="#181818")
-        stats_grid.pack(pady=(0, 10), fill="x", expand=True)
-        stats_grid.grid_columnconfigure(0, weight=1)
-        stat_names = ["Medicine", "Morale", "Agriculture", "Technology", "Defense"]
-        stat_colors = ["#e74c3c", "#2980b9", "#27ae60", "#f1c40f", "#8e44ad"]
-        for i, stat in enumerate(stat_names):
-            stat_row = tk.Frame(stats_grid, bg="#181818")
-            stat_row.pack(fill="x", pady=6, expand=True)
-            tk.Label(stat_row, text=stat, font=("Segoe UI", 12, "bold"), bg="#181818", fg=stat_colors[i], width=12, anchor="w").pack(side="left")
-            value = self.accumulated_stats.get(stat, 0)
-            bar = tk.Canvas(stat_row, width=220, height=22, bg="#222222", highlightthickness=0)
-            bar.pack(side="left", padx=8, fill="x", expand=True)
-            bar_length = min(220, value * 8)
-            bar.create_rectangle(2, 2, bar_length, 20, fill=stat_colors[i], outline=stat_colors[i], width=0)
-            bar.create_oval(bar_length-10, 2, bar_length+10, 22, fill=stat_colors[i], outline=stat_colors[i])
-            tk.Label(stat_row, text=str(value), font=("Segoe UI", 12, "bold"), bg="#181818", fg=stat_colors[i], width=4, anchor="e").pack(side="left")
-
+        tk.Label(day_card, text="DAY", font=("Segoe UI", 14, "bold"), bg="#2e1a2e", fg="#ffffff").pack()
+        tk.Label(day_card, text="Current", font=("Segoe UI", 11), bg="#2e1a2e", fg="#cccccc").pack()
+        self.day_label = tk.Label(day_card, text=str(self.current_day), font=("Segoe UI", 22, "bold"), bg="#2e1a2e", fg="#ffffff")
+        self.day_label.pack(pady=4)
         # Add new stats: Survivor count, average food cost per day, daily food usage
-        extra_stats_frame = tk.Frame(main_container, bg="#1a1a1a", relief="raised", bd=2)
-        extra_stats_frame.pack(fill="x", pady=(0, 20))
-        tk.Label(extra_stats_frame, text="COLONY DAILY STATS", font=("Segoe UI", 16, "bold"), bg="#1a1a1a", fg="#ffffff").pack(pady=(10, 5))
-        extra_grid = tk.Frame(extra_stats_frame, bg="#1a1a1a")
-        extra_grid.pack(pady=(0, 10))
-        for i in range(3):
-            extra_grid.grid_columnconfigure(i, weight=1)
         all_survivors = self.get_all_survivors()
         survivor_count = len(all_survivors)
-        survivor_card = tk.Frame(extra_grid, bg="#1a2e2e", relief="raised", bd=1, width=180, height=80)
-        survivor_card.grid(row=0, column=0, padx=12, pady=8, ipadx=10, ipady=10, sticky="nsew")
+        extra_stats_frame = tk.Frame(main_container, bg="#1a1a1a", relief="raised", bd=2)
+        extra_stats_frame.pack(fill="x", pady=(0, 8))
+        tk.Label(extra_stats_frame, text="COLONY DAILY USAGE", font=("Segoe UI", 20, "bold"), bg="#1a1a1a", fg="#ffffff").pack(pady=(8, 4))
+        extra_grid = tk.Frame(extra_stats_frame, bg="#1a1a1a")
+        extra_grid.pack(pady=(0, 8))
+        for i in range(4):
+            extra_grid.grid_columnconfigure(i, weight=1)
+        stat_card_width = 140
+        stat_card_height = 70
+        survivor_card = tk.Frame(extra_grid, bg="#1a2e2e", relief="raised", bd=1, width=stat_card_width, height=stat_card_height)
+        survivor_card.grid(row=0, column=0, padx=14, pady=8, ipadx=10, ipady=10, sticky="nsew")
         survivor_card.pack_propagate(False)
-        tk.Label(survivor_card, text="SURVIVORS", font=("Segoe UI", 12, "bold"), bg="#1a2e2e", fg="#ffffff").pack()
-        self.survivor_count_label = tk.Label(survivor_card, text=str(survivor_count), font=("Segoe UI", 16, "bold"), bg="#1a2e2e", fg="#ffffff")
+        tk.Label(survivor_card, text="SURVIVORS", font=("Segoe UI", 13, "bold"), bg="#1a2e2e", fg="#ffffff").pack()
+        self.survivor_count_label = tk.Label(survivor_card, text=str(survivor_count), font=("Segoe UI", 18, "bold"), bg="#1a2e2e", fg="#ffffff")
         self.survivor_count_label.pack(pady=2)
         avg_food_cost = self.food_cost_per_survivor
-        avg_food_card = tk.Frame(extra_grid, bg="#2e1a1a", relief="raised", bd=1, width=180, height=80)
-        avg_food_card.grid(row=0, column=1, padx=12, pady=8, ipadx=10, ipady=10, sticky="nsew")
+        avg_food_card = tk.Frame(extra_grid, bg="#2e1a1a", relief="raised", bd=1, width=stat_card_width, height=stat_card_height)
+        avg_food_card.grid(row=0, column=1, padx=14, pady=8, ipadx=10, ipady=10, sticky="nsew")
         avg_food_card.pack_propagate(False)
-        tk.Label(avg_food_card, text="AVG FOOD COST", font=("Segoe UI", 12, "bold"), bg="#2e1a1a", fg="#ffffff").pack()
-        self.avg_food_label = tk.Label(avg_food_card, text=f"{avg_food_cost} / day", font=("Segoe UI", 16, "bold"), bg="#2e1a1a", fg="#ffffff")
+        tk.Label(avg_food_card, text="FOOD COST/PERSON", font=("Segoe UI", 13, "bold"), bg="#2e1a1a", fg="#ffffff").pack()
+        self.avg_food_label = tk.Label(avg_food_card, text=f"{avg_food_cost} / day", font=("Segoe UI", 18, "bold"), bg="#2e1a1a", fg="#ffffff")
         self.avg_food_label.pack(pady=2)
-        daily_food_usage = survivor_count * self.food_cost_per_survivor
-        daily_food_card = tk.Frame(extra_grid, bg="#2e2e1a", relief="raised", bd=1, width=180, height=80)
-        daily_food_card.grid(row=0, column=2, padx=12, pady=8, ipadx=10, ipady=10, sticky="nsew")
+        daily_food_usage = survivor_count * 5
+        daily_food_card = tk.Frame(extra_grid, bg="#2e2e1a", relief="raised", bd=1, width=stat_card_width, height=stat_card_height)
+        daily_food_card.grid(row=0, column=2, padx=14, pady=8, ipadx=10, ipady=10, sticky="nsew")
         daily_food_card.pack_propagate(False)
-        tk.Label(daily_food_card, text="DAILY FOOD USAGE", font=("Segoe UI", 12, "bold"), bg="#2e2e1a", fg="#ffffff").pack()
-        self.daily_food_label = tk.Label(daily_food_card, text=f"{daily_food_usage}", font=("Segoe UI", 16, "bold"), bg="#2e2e1a", fg="#ffffff")
+        tk.Label(daily_food_card, text="DAILY FOOD USAGE", font=("Segoe UI", 13, "bold"), bg="#2e2e1a", fg="#ffffff").pack()
+        self.daily_food_label = tk.Label(daily_food_card, text=f"{daily_food_usage}", font=("Segoe UI", 18, "bold"), bg="#2e2e1a", fg="#ffffff")
         self.daily_food_label.pack(pady=2)
-        
-        # --- Survivor Roster Section ---
-        self.roster_frame = tk.Frame(main_container, bg="#181818", relief="ridge", bd=2)
-        self.roster_frame.pack(fill="x", pady=(0, 20))
-        tk.Label(self.roster_frame, text="Survivor Roster", font=("Segoe UI", 16, "bold"), bg="#181818", fg="#ffffff").pack(pady=(10, 5))
-        
-        # Show both permanent colony members and van passengers
-        all_survivors = self.get_all_survivors()
-        for survivor in all_survivors:
-            info = f"{survivor.name}  |  {getattr(survivor, 'profession', 'Unknown')}  |  Role: {survivor.position}"
-            tk.Label(self.roster_frame, text=info, font=("Segoe UI", 12), bg="#181818", fg="#e0e0e0", anchor="w").pack(fill="x", padx=20, pady=2)
+        # Add Daily Morale Cost card here
+        morale_cost = survivor_count * 2
+        morale_cost_card = tk.Frame(extra_grid, bg="#1c1a2e", relief="raised", bd=1, width=stat_card_width, height=stat_card_height)
+        morale_cost_card.grid(row=0, column=3, padx=14, pady=8, ipadx=10, ipady=10, sticky="nsew")
+        morale_cost_card.pack_propagate(False)
+        tk.Label(morale_cost_card, text="DAILY MORALE COST", font=("Segoe UI", 13, "bold"), bg="#1c1a2e", fg="#ffffff").pack()
+        self.daily_morale_cost_label = tk.Label(morale_cost_card, text=str(morale_cost), font=("Segoe UI", 18, "bold"), bg="#1c1a2e", fg="#ffffff")
+        self.daily_morale_cost_label.pack(pady=2)
+        # --- Only one Daily Colony Stat Gains Section ---
+        gains_section_frame = tk.Frame(main_container, bg="#181818", relief="ridge", bd=2)
+        gains_section_frame.pack(fill="x", pady=(0, 8))
+        tk.Label(gains_section_frame, text="DAILY COLONY STAT GAINS", font=("Segoe UI", 16, "bold"), bg="#181818", fg="#ffffff").pack(pady=(8, 4))
+        gains_grid = tk.Frame(gains_section_frame, bg="#181818")
+        gains_grid.pack(pady=(0, 8), fill="x", expand=True)
+        stat_names = ["Medicine", "Morale", "Agriculture", "Technology", "Defense"]
+        stat_colors = ["#1a2e2e", "#1c1a2e", "#1a2e1a", "#2e1a1a", "#2e2e1a"]
+        card_width = 140
+        card_height = 55
+        self.daily_colony_gain_labels = {}
+        for i, stat in enumerate(stat_names):
+            stat_card = tk.Frame(gains_grid, bg=stat_colors[i], relief="raised", bd=2, width=card_width, height=card_height)
+            stat_card.pack(side="left", padx=6, pady=2, fill="y", expand=True)
+            stat_card.pack_propagate(False)
+            tk.Label(stat_card, text=stat, font=("Segoe UI", 11, "bold"), bg=stat_colors[i], fg="#ffffff").pack(pady=(6, 0))
+            label = tk.Label(stat_card, text="0", font=("Segoe UI", 15, "bold"), bg=stat_colors[i], fg="#ffffff")
+            label.pack(pady=(0, 6))
+            self.daily_colony_gain_labels[stat] = label
+        self.update_colony_gains()
 
         # Probability boxes frame (right, in the empty area)
         self.prob_side_frame = tk.Frame(self.stats_page_frame, bg=BG_COLOR)
@@ -913,6 +1054,66 @@ class Managment(object):
         # Initialize the dropdown values (if needed elsewhere)
         self.update_survivor_dropdown()
 
+        # --- Projected Gains Next Day Section (replaces old BASE STATS) ---
+        projected_gains_frame = tk.Frame(main_container, bg="#181818", relief="ridge", bd=2)
+        projected_gains_frame.pack(fill="x", pady=(0, 20))
+        tk.Label(projected_gains_frame, text="PROJECTED GAINS NEXT DAY", font=("Segoe UI", 16, "bold"), bg="#181818", fg="#ffffff").pack(pady=(10, 5))
+        gains_grid = tk.Frame(projected_gains_frame, bg="#181818")
+        gains_grid.pack(pady=(0, 10), fill="x", expand=True)
+        gains_grid.grid_columnconfigure(0, weight=1)
+        stat_names = ["Medicine", "Morale", "Agriculture", "Technology", "Defense"]
+        stat_colors = ["#e74c3c", "#2980b9", "#27ae60", "#f1c40f", "#8e44ad"]
+        self.projected_gain_labels = {}
+        for i, stat in enumerate(stat_names):
+            stat_row = tk.Frame(gains_grid, bg="#181818")
+            stat_row.pack(fill="x", pady=6, expand=True)
+            tk.Label(stat_row, text=stat, font=("Segoe UI", 12, "bold"), bg="#181818", fg=stat_colors[i], width=12, anchor="w").pack(side="left")
+            bar = tk.Canvas(stat_row, width=220, height=22, bg="#222222", highlightthickness=0)
+            bar.pack(side="left", padx=8, fill="x", expand=True)
+            # Initial value is 0, will update in update_projected_gains
+            bar_length = 0
+            bar.create_rectangle(2, 2, bar_length, 20, fill=stat_colors[i], outline=stat_colors[i], width=0)
+            bar.create_oval(bar_length-10, 2, bar_length+10, 22, fill=stat_colors[i], outline=stat_colors[i])
+            label = tk.Label(stat_row, text="0", font=("Segoe UI", 12, "bold"), bg="#181818", fg=stat_colors[i], width=4, anchor="e")
+            label.pack(side="left")
+            self.projected_gain_labels[stat] = (label, bar)
+        self.update_projected_gains()
+
+        # --- Daily Gains & Predictions Section (replaces old BASE STATS) ---
+        predictions_frame = tk.Frame(main_container, bg="#181818", relief="ridge", bd=2)
+        predictions_frame.pack(fill="x", pady=(0, 20))
+        tk.Label(predictions_frame, text="DAILY GAINS & PREDICTIONS", font=("Segoe UI", 16, "bold"), bg="#181818", fg="#ffffff").pack(pady=(10, 5))
+        gains_grid = tk.Frame(predictions_frame, bg="#181818")
+        gains_grid.pack(pady=(0, 10), fill="x", expand=True)
+        gains_grid.grid_columnconfigure(0, weight=1)
+        stat_names = ["Medicine", "Morale", "Agriculture", "Technology", "Defense"]
+        stat_colors = ["#e74c3c", "#2980b9", "#27ae60", "#f1c40f", "#8e44ad"]
+        self.daily_gain_labels = {}
+        for i, stat in enumerate(stat_names):
+            stat_row = tk.Frame(gains_grid, bg="#181818")
+            stat_row.pack(fill="x", pady=6, expand=True)
+            tk.Label(stat_row, text=stat, font=("Segoe UI", 12, "bold"), bg="#181818", fg=stat_colors[i], width=12, anchor="w").pack(side="left")
+            bar = tk.Canvas(stat_row, width=220, height=22, bg="#222222", highlightthickness=0)
+            bar.pack(side="left", padx=8, fill="x", expand=True)
+            bar_length = 0
+            bar.create_rectangle(2, 2, bar_length, 20, fill=stat_colors[i], outline=stat_colors[i], width=0)
+            bar.create_oval(bar_length-10, 2, bar_length+10, 22, fill=stat_colors[i], outline=stat_colors[i])
+            label = tk.Label(stat_row, text="0", font=("Segoe UI", 12, "bold"), bg="#181818", fg=stat_colors[i], width=4, anchor="e")
+            label.pack(side="left")
+            self.daily_gain_labels[stat] = (label, bar)
+        # Predictions
+        self.prediction_labels = {}
+        pred_grid = tk.Frame(predictions_frame, bg="#181818")
+        pred_grid.pack(pady=(0, 10), fill="x", expand=True)
+        pred_grid.grid_columnconfigure(0, weight=1)
+        pred_food = tk.Label(pred_grid, text="Predicted Food Usage: 0", font=("Segoe UI", 12), bg="#181818", fg="#e67e22")
+        pred_food.pack(anchor="w", pady=2)
+        pred_morale = tk.Label(pred_grid, text="Predicted Morale Drop: 0", font=("Segoe UI", 12), bg="#181818", fg="#3498db")
+        pred_morale.pack(anchor="w", pady=2)
+        self.prediction_labels['food'] = pred_food
+        self.prediction_labels['morale'] = pred_morale
+        self.update_predictions()
+
     def auto_assign_roles(self):
         # Assign each survivor to the job corresponding to their profession's preferred stat
         profession_to_job = {
@@ -951,6 +1152,7 @@ class Managment(object):
         self.update_base_stats()
         self.update_survivor_stats()
         self.refresh_event_probability_display()
+        self.update_colony_gains()
         messagebox.showinfo("Auto Assign", "All survivors assigned to jobs based on their professions!")
 
     def create_survivor_actions_page(self, parent):
@@ -1041,6 +1243,7 @@ class Managment(object):
                 self.create_survivor_action_widgets()
                 self.update_base_stats()
                 self.refresh_event_probability_display()
+                self.update_colony_gains()
             role_dropdown = ttk.Combobox(info_container, values=role_options, textvariable=role_var, state='readonly', width=12)
             role_dropdown.pack(anchor="w", pady=1)
             role_dropdown.bind("<<ComboboxSelected>>", on_role_change)
@@ -1051,9 +1254,7 @@ class Managment(object):
             ttk.Button(actions_frame, text="Feed", command=lambda s=survivor: self.feed_survivor(s), style="TButton").pack(side="left", padx=(0, 5))
             ttk.Button(actions_frame, text="Kick Out", command=lambda s=survivor: self.kick_survivor(s), style="TButton").pack(side="left")
     def feed_survivor(self, survivor):
-        all_survivors = self.get_all_survivors()
-        idx = all_survivors.index(survivor)
-        cost = idx + 1  # 1 for first, 2 for second, etc.
+        cost = 5
         if self.total_food_storage >= cost:
             self.total_food_storage -= cost
             self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
@@ -1070,9 +1271,9 @@ class Managment(object):
     def feed_all_survivors(self):
         all_survivors = self.get_all_survivors()
         fed_count = 0
-        for idx, survivor in enumerate(all_survivors):
+        cost = 5
+        for survivor in all_survivors:
             if not getattr(survivor, 'fed_today', False):
-                cost = idx + 1  # 1 for first, 2 for second, etc.
                 if self.total_food_storage >= cost:
                     self.total_food_storage -= cost
                     survivor.morale += 2
@@ -1125,15 +1326,16 @@ class Managment(object):
             self.create_survivor_action_widgets()
             self.update_base_stats()
             self.refresh_event_probability_display()
+            self.update_colony_gains()
             messagebox.showinfo("Auto Assign", f"Assigned {assigned_count} idle survivors to jobs based on their highest stats!")
         else:
             self.refresh_event_probability_display()
+            self.update_colony_gains()
             messagebox.showinfo("Auto Assign", "No idle survivors to assign!")
     
     def kick_survivor(self, survivor):
         result = messagebox.askyesno("Kick Survivor", f"Are you sure you want to kick {survivor.name} out of the base? This action cannot be undone!")
         if result:
-            # Remove from the appropriate list (van or colony)
             if hasattr(self, 'scorekeeper') and survivor in self.scorekeeper.van_list:
                 self.scorekeeper.van_list.remove(survivor)
             elif survivor in survivor_list:
@@ -1144,9 +1346,11 @@ class Managment(object):
             if hasattr(self, 'morale_label'):
                 self.morale_label.config(text=str(self.morale))
             messagebox.showinfo("Survivor Kicked", f"{survivor.name} has been kicked out of the base. Morale dropped by 10!")
-            self.create_survivor_action_widgets()  # Refresh display
-            self.update_survivor_dropdown()  # Update dropdown
-            self.update_base_stats()  # Update charts
+            self.create_survivor_action_widgets()
+            self.update_survivor_dropdown()
+            self.update_base_stats()
+            self.update_colony_gains()
+            self.survivor_count_label.config(text=str(len(survivor_list)))
     
     def show_stats_page(self):
         if hasattr(self, 'survivor_actions_frame') and self.survivor_actions_frame:
@@ -1204,23 +1408,11 @@ class Managment(object):
     
     def advance_day(self):
         all_survivors = self.get_all_survivors()
-        unfed_survivors = [s for s in all_survivors if not getattr(s, 'fed_today', False)]
-        food_needed = 0
-        food_costs = []
-        for i in range(len(all_survivors)):
-            cost = self.food_cost_per_survivor
-            food_costs.append(cost)
-            food_needed += cost
+        food_needed = len(all_survivors) * self.food_cost_per_survivor
         survivors_fed = len(all_survivors)
         if self.total_food_storage < food_needed:
             running_food = self.total_food_storage
-            survivors_fed = 0
-            for cost in food_costs:
-                if running_food >= cost:
-                    running_food -= cost
-                    survivors_fed += 1
-                else:
-                    break
+            survivors_fed = running_food // self.food_cost_per_survivor
             survivors_unfed = all_survivors[survivors_fed:]
             if survivors_unfed:
                 names = ', '.join(s.name for s in survivors_unfed)
@@ -1237,7 +1429,7 @@ class Managment(object):
                         self.morale = 0
                     if hasattr(self, 'morale_label'):
                         self.morale_label.config(text=str(self.morale))
-            self.total_food_storage -= sum(food_costs[:survivors_fed])
+            self.total_food_storage -= survivors_fed * self.food_cost_per_survivor
         else:
             self.total_food_storage -= food_needed
         self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
@@ -1417,6 +1609,7 @@ class Managment(object):
         self.update_stats()
         self.update_base_stats()
         self.refresh_event_probability_display()
+        self.update_colony_gains()
         messagebox.showinfo("Assignment", f"Assigned {name} ({profession}) to {selected_work}")
 
     def get_survivor_stats(self):
@@ -1560,3 +1753,102 @@ class Managment(object):
 
     def get_professions_by_lab_survivors(self):
         return {s.name: s.profession for s in survivor_list if s.position == "Engineering Lab"}
+
+    def update_projected_gains(self):
+        stat_names = ["Medicine", "Morale", "Agriculture", "Technology", "Defense"]
+        stat_colors = ["#e74c3c", "#2980b9", "#27ae60", "#f1c40f", "#8e44ad"]
+        daily_gains = {
+            "Medicine": sum(1 for s in survivor_list if s.position == "Hospital"),
+            "Morale": sum(1 for s in survivor_list if s.position == "Clown School"),
+            "Agriculture": sum(1 for s in survivor_list if s.position == "Farm"),
+            "Technology": sum(1 for s in survivor_list if s.position == "Engineering Lab"),
+            "Defense": sum(1 for s in survivor_list if s.position == "Defense")
+        }
+        for survivor in survivor_list:
+            if survivor.position == "Hospital":
+                daily_gains["Medicine"] += survivor.medicine
+            elif survivor.position == "Clown School":
+                daily_gains["Morale"] += survivor.morale
+            elif survivor.position == "Farm":
+                daily_gains["Agriculture"] += survivor.agriculture
+            elif survivor.position == "Lab":
+                daily_gains["Technology"] += survivor.technology
+            elif survivor.position == "Defense":
+                daily_gains["Defense"] += survivor.defense
+        for i, stat in enumerate(stat_names):
+            value = daily_gains[stat]
+            label, bar = self.projected_gain_labels[stat]
+            label.config(text=str(value))
+            bar_length = min(220, value * 8)
+            bar.delete("all")
+            bar.create_rectangle(2, 2, bar_length, 20, fill=stat_colors[i], outline=stat_colors[i], width=0)
+            bar.create_oval(bar_length-10, 2, bar_length+10, 22, fill=stat_colors[i], outline=stat_colors[i])
+
+    def update_predictions(self):
+        stat_names = ["Medicine", "Morale", "Agriculture", "Technology", "Defense"]
+        stat_colors = ["#e74c3c", "#2980b9", "#27ae60", "#f1c40f", "#8e44ad"]
+        daily_gains = {
+            "Medicine": sum(1 for s in survivor_list if s.position == "Hospital"),
+            "Morale": sum(1 for s in survivor_list if s.position == "Clown School"),
+            "Agriculture": sum(1 for s in survivor_list if s.position == "Farm"),
+            "Technology": sum(1 for s in survivor_list if s.position == "Engineering Lab"),
+            "Defense": sum(1 for s in survivor_list if s.position == "Defense")
+        }
+        for survivor in survivor_list:
+            if survivor.position == "Hospital":
+                daily_gains["Medicine"] += survivor.medicine
+            elif survivor.position == "Clown School":
+                daily_gains["Morale"] += survivor.morale
+            elif survivor.position == "Farm":
+                daily_gains["Agriculture"] += survivor.agriculture
+            elif survivor.position == "Lab":
+                daily_gains["Technology"] += survivor.technology
+            elif survivor.position == "Defense":
+                daily_gains["Defense"] += survivor.defense
+        for i, stat in enumerate(stat_names):
+            value = daily_gains[stat]
+            label, bar = self.daily_gain_labels[stat]
+            label.config(text=str(value))
+            bar_length = min(220, value * 8)
+            bar.delete("all")
+            bar.create_rectangle(2, 2, bar_length, 20, fill=stat_colors[i], outline=stat_colors[i], width=0)
+            bar.create_oval(bar_length-10, 2, bar_length+10, 22, fill=stat_colors[i], outline=stat_colors[i])
+        # Predictions
+        survivor_count = len(survivor_list)
+        avg_food_cost = self.food_cost_per_survivor
+        food_usage = survivor_count * avg_food_cost
+        morale_drop = survivor_count * 2
+        self.prediction_labels['food'].config(text=f"Predicted Food Usage: {food_usage}")
+        self.daily_food_label.config(text=str(food_usage))
+        self.avg_food_label.config(text=f"{avg_food_cost} / day")
+        self.prediction_labels['morale'].config(text=f"Predicted Morale Drop: {morale_drop}")
+
+    def update_colony_gains(self):
+        stat_names = ["Medicine", "Morale", "Agriculture", "Technology", "Defense"]
+        daily_gains = {
+            "Medicine": sum(1 for s in survivor_list if s.position == "Hospital"),
+            "Morale": sum(1 for s in survivor_list if s.position == "Clown School"),
+            "Agriculture": sum(1 for s in survivor_list if s.position == "Farm"),
+            "Technology": sum(1 for s in survivor_list if s.position == "Engineering Lab"),
+            "Defense": sum(1 for s in survivor_list if s.position == "Defense")
+        }
+        for survivor in survivor_list:
+            if survivor.position == "Hospital":
+                daily_gains["Medicine"] += survivor.medicine
+            elif survivor.position == "Clown School":
+                daily_gains["Morale"] += survivor.morale
+            elif survivor.position == "Farm":
+                daily_gains["Agriculture"] += survivor.agriculture
+            elif survivor.position == "Lab":
+                daily_gains["Technology"] += survivor.technology
+            elif survivor.position == "Defense":
+                daily_gains["Defense"] += survivor.defense
+        for stat in stat_names:
+            self.daily_colony_gain_labels[stat].config(text=str(daily_gains[stat]))
+        # Update morale cost and food usage
+        survivor_count = len(survivor_list)
+        morale_cost = survivor_count * 2
+        self.daily_morale_cost_label.config(text=str(morale_cost))
+        daily_food_usage = survivor_count * 5
+        self.daily_food_label.config(text=str(daily_food_usage))
+        self.survivor_count_label.config(text=str(survivor_count))
