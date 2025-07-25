@@ -102,6 +102,35 @@ def defense_supplies_stolen(self):
     self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
     messagebox.showinfo("Defense Event", f"Supplies stolen! Lost {food_loss} food and {med_loss} medicine.")
 
+def defense_zombie_raid(self):
+    global survivor_list
+    all_survivors = survivor_list.copy()
+    
+    # Steal significant resources
+    food_loss = min(50, self.total_food_storage)
+    med_loss = min(25, self.accumulated_stats["Medicine"])
+    tech_loss = min(15, self.accumulated_stats["Technology"])
+    
+    self.total_food_storage -= food_loss
+    self.accumulated_stats["Medicine"] -= med_loss
+    self.accumulated_stats["Technology"] -= tech_loss
+    self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
+    
+    # Take 2-3 survivors (or all if less than 3)
+    survivors_to_take = min(3, max(2, len(all_survivors)))
+    if all_survivors:
+        taken_survivors = random.sample(all_survivors, survivors_to_take)
+        for survivor in taken_survivors:
+            if survivor in survivor_list:
+                survivor_list.remove(survivor)
+            if hasattr(self, 'scorekeeper') and survivor in self.scorekeeper.van_list:
+                self.scorekeeper.van_list.remove(survivor)
+    
+    # Major morale hit
+    self.morale = max(0, self.morale - 30)
+    
+    messagebox.showerror("ZOMBIE RAID!", f"Zombies have raided your base!\n\nResources stolen:\n- {food_loss} food\n- {med_loss} medicine\n- {tech_loss} technology\n\nSurvivors taken: {survivors_to_take}\n\nMorale dropped by 30!")
+
 medical_events = [
     ("A deadly outbreak! 2 survivors die.", functools.partial(medical_kill_survivors, n=2)),
     ("Infection spreads! -5 Medicine stat.", medical_reduce_stat),
@@ -126,6 +155,7 @@ defense_events = [
     ("Zombie breach! Defense stat -10.", defense_breach),
     ("Security lapse! Next day, double event chance.", defense_double_event),
     ("Supplies stolen! Lose 20 food and 10 medicine.", defense_supplies_stolen),
+    ("ZOMBIE RAID! Resources stolen and survivors taken!", defense_zombie_raid),
 ]
 
 # Load rolestats.json
@@ -360,14 +390,14 @@ class Managment(object):
             },
             "advanced_farming": {
                 "name": "Advanced Agriculture",
-                "requirements": {"Agriculture": 24},
-                "benefit": "+50 food storage capacity",
+                "requirements": {"Agriculture": 16},
+                "benefit": "+30 food storage capacity",
                 "description": "Advanced farming techniques"
             },
             "master_farmer": {
                 "name": "Master Farmer",
-                "requirements": {"Agriculture": 16},
-                "benefit": "+100 food storage capacity",
+                "requirements": {"Agriculture": 24},
+                "benefit": "+50 food storage capacity, 15% less agriculture events",
                 "description": "Master level agriculture"
             },
             
@@ -428,7 +458,7 @@ class Managment(object):
             "sustainable_farming": {
                 "name": "Sustainable Farming",
                 "requirements": {"Agriculture": 30, "Technology": 20},
-                "benefit": "+2 food per day",
+                "benefit": "Double food production per agriculture stat",
                 "description": "Robots now grow your vegetables. They're surprisingly good at it, though they keep trying to water the plants with motor oil"
             },
             "morale_boost_farming": {
@@ -870,6 +900,15 @@ class Managment(object):
                 gain = daily_gains[stat]
                 chance = round((gain/threshold)*100)
                 chance = min(100, chance)
+                
+                # Apply event reduction based on skills
+                if stat.lower() == "agriculture" and getattr(self, '_agriculture_event_reduction', 0) > 0:
+                    chance = max(0, chance - (chance * self._agriculture_event_reduction))
+                elif stat.lower() == "medicine" and getattr(self, '_medical_event_reduction', 0) > 0:
+                    chance = max(0, chance - (chance * self._medical_event_reduction))
+                elif stat.lower() == "defense" and getattr(self, '_defense_event_reduction', 0) > 0:
+                    chance = max(0, chance - (chance * self._defense_event_reduction))
+                
                 if chance < random.randint(0,100):
                     stat_key = stat.lower()
                     possible_events = event_switch.get(stat_key, [])
@@ -1245,6 +1284,10 @@ class Managment(object):
         messagebox.showinfo("Fed All Survivors", f"Fed {fed_count} survivors. Remaining food: {self.total_food_storage}")
     
     def auto_assign_idle_roles(self):
+        if getattr(self, '_auto_assign_disabled', False):
+            messagebox.showwarning("Auto Assign Disabled", "Auto-assign is currently disabled due to a power outage!")
+            return
+            
         profession_to_job = {
             'Doctor': 'Hospital',
             'Therapist': 'Clown School', 
@@ -1779,8 +1822,9 @@ class Managment(object):
             ("morale_boost_farming", lambda: getattr(self, 'morale_boost_farming', False), "Farming increases morale by 1 per farmer each day."),
             ("morale_master", lambda: getattr(self, '_morale_cost_reduction', 0) > 0, f"Daily morale cost reduced by {self._morale_cost_reduction}."),
             ("defense_master", lambda: getattr(self, '_defense_event_reduction', 0) > 0, f"Defense event chance reduced by {int(self._defense_event_reduction*100)}%."),
+            ("master_farmer", lambda: getattr(self, '_agriculture_event_reduction', 0) > 0, f"Agriculture event chance reduced by {int(self._agriculture_event_reduction*100)}%."),
             ("solar_charging", lambda: getattr(self, '_solar_charging', False), "Gain +2 food and +1 medicine per day."),
-            ("sustainable_farming", lambda: getattr(self, 'food_per_agriculture', 1) > 1, f"Each agriculture stat gives {self.food_per_agriculture} food."),
+            ("sustainable_farming", lambda: getattr(self, 'food_per_agriculture', 1) > 1, f"Each agriculture stat gives {self.food_per_agriculture}x food."),
             ("tactical_medicine", lambda: getattr(self, 'tactical_medicine', False), "Half of defense stat is added to medicine for event checks."),
             ("become_god", lambda: getattr(self, '_is_god', False), "All negative events are ignored.")
         ]
@@ -1887,6 +1931,7 @@ class Managment(object):
             food_gained = 0
         self.total_food_storage = min(self.total_food_storage + food_gained, self.max_food_storage)
         self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
+        
         gain_text = []
         for stat, gain in daily_gains.items():
             if gain > 0:
@@ -1895,6 +1940,10 @@ class Managment(object):
                 # Add morale gains to base morale
                 if stat == "Morale":
                     self.morale += gain
+        
+        # Add food gain to the message if any was gained
+        if food_gained > 0:
+            gain_text.append(f"Food: +{food_gained}")
         # Ensure morale stays within bounds
         if self.morale > 100:
             self.morale = 100
@@ -2008,10 +2057,14 @@ class Managment(object):
             buffs.append(f"Daily morale cost reduced by {self._morale_cost_reduction}.")
         if getattr(self, '_defense_event_reduction', 0):
             buffs.append(f"Defense event chance reduced by {int(self._defense_event_reduction*100)}%.")
+        if getattr(self, '_agriculture_event_reduction', 0):
+            buffs.append(f"Agriculture event chance reduced by {int(self._agriculture_event_reduction*100)}%.")
         if getattr(self, '_solar_charging', False):
             buffs.append("Gain +2 food and +1 medicine per day.")
         if getattr(self, 'food_per_agriculture', 1) > 1:
-            buffs.append(f"Each agriculture stat gives {self.food_per_agriculture} food.")
+            buffs.append(f"Each agriculture stat gives {self.food_per_agriculture}x food.")
+        if getattr(self, '_sustainable_farming', False):
+            buffs.append("Sustainable farming active - double food production!")
         if getattr(self, 'tactical_medicine', False):
             buffs.append("Half of defense stat is added to medicine for event checks.")
         if getattr(self, '_is_god', False):
