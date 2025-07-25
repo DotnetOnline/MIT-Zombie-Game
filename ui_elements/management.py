@@ -98,7 +98,6 @@ class Managment(object):
 
     def refresh_event_probability_display(self):
         """Recalculate and refresh the event probability display boxes on the Stats Page."""
-        # Clear the current widgets inside the frame
         for widget in self.prob_side_frame.winfo_children():
             widget.destroy()
 
@@ -118,14 +117,12 @@ class Managment(object):
 
         for stat, color in stat_defs:
             stat_val = self.accumulated_stats.get(stat, 0)
-            prob = max(0, 1 - (stat_val / event_threshold))
-            percent = int(prob * 100)
+            chance = int(max(0, 1 - (stat_val / event_threshold)) * 100) if event_threshold > 0 else 100
             box = tk.Frame(prob_center_frame, bg=color, bd=2, relief="groove")
             box.pack(pady=12, fill="x", padx=10)
-            tk.Label(box, text=f"{stat.upper()} EVENT", font=("Segoe UI", 11, "bold"), bg=color, fg="#fffbe0").pack(
-                pady=(8, 0))
-            tk.Label(box, text="Probability", font=("Segoe UI", 9), bg=color, fg="#fffbe0").pack()
-            tk.Label(box, text=f"{percent}%", font=("Segoe UI", 18, "bold"), bg=color, fg="#fffbe0").pack(pady=(0, 8))
+            tk.Label(box, text=f"{stat.upper()} EVENT", font=("Segoe UI", 11, "bold"), bg=color, fg="#fffbe0").pack(pady=(8, 0))
+            tk.Label(box, text="Chance of Event", font=("Segoe UI", 9), bg=color, fg="#fffbe0").pack()
+            tk.Label(box, text=f"{chance}%", font=("Segoe UI", 18, "bold"), bg=color, fg="#fffbe0").pack(pady=(0, 8))
 
     def refresh_survivor_roster(self):
         """Refresh the survivor roster display"""
@@ -710,42 +707,13 @@ class Managment(object):
                 card_info["value"].config(bg=dimmed_color)
 
     def handle_events(self):
-        global survivor_list
-
-        medicine_events = [
-            "A strange flu swept through the colony. Those without care didn't make it.\n-5% population lost",
-            "An infection outbreak spread rapidly before it could be contained.\n-10% population lost",
-            "A mutated virus tore through the colony. Without advanced treatment, many perished.\n-20% population lost"
-        ]
-
-        morale_events = [
-            "A group of settlers abandoned the colony, citing hopelessness.\n-5% population lost",
-            "Unrest turned violent. Several colonists were lost in the chaos.\n-10% population lost",
-            "A mass panic triggered an exodus and self-harm. Spirits broke beyond repair.\n-20% population lost"
-        ]
-
-        technology_events = [
-            "A malfunctioning power grid caused a fatal systems crash.\n-5% population lost",
-            "A rogue AI system misfired security protocols, targeting colonists.\n-10% population lost",
-            "A critical reactor failure led to widespread destruction and death.\n-20% population lost"
-        ]
-
-        defense_events = [
-            "Raiders breached a weak perimeter, killing some before fleeing.\n-5% population lost",
-            "A hostile force attacked. With poor defenses, the colony suffered heavy casualties.\n-10% population lost",
-            "An overwhelming assault razed key structures. Survivors are few.\n-20% population lost"
-        ]
-
-        agriculture_events = [
-            "A crop blight left many hungry. Some didn’t survive the famine.\n-5% population lost",
-            "Water contamination poisoned food stores. Lives were lost before it was caught.\n-10% population lost",
-            "A total harvest failure caused mass starvation. The weak succumbed first.\n-20% population lost"
-        ]
+        if self.current_day <= 1:
+            return
 
         event_switch = {
-            "medicine": medicine_events,
             "morale": morale_events,
             "technology": technology_events,
+            "medicine": medicine_events,
             "defense": defense_events,
             "agriculture": agriculture_events
         }
@@ -758,10 +726,7 @@ class Managment(object):
             "defense": "#4a204a",
         }
 
-        #if self.current_day > 1:
         if len(survivor_list) > 0:
-
-
             threshold = pow(2,self.current_day-1)
 
             for stat in self.accumulated_stats.keys():
@@ -971,7 +936,7 @@ class Managment(object):
             box = tk.Frame(prob_center_frame, bg=color, bd=2, relief="groove")
             box.pack(pady=12, fill="x", padx=10)
             tk.Label(box, text=f"{stat.upper()} EVENT", font=("Segoe UI", 11, "bold"), bg=color, fg="#fffbe0").pack(pady=(8, 0))
-            tk.Label(box, text="Probability", font=("Segoe UI", 9), bg=color, fg="#fffbe0").pack()
+            tk.Label(box, text="Chance of Event", font=("Segoe UI", 9), bg=color, fg="#fffbe0").pack()
             tk.Label(box, text=f"{percent}%", font=("Segoe UI", 18, "bold"), bg=color, fg="#fffbe0").pack(pady=(0, 8))
 
         # Initialize the dropdown values (if needed elsewhere)
@@ -992,11 +957,9 @@ class Managment(object):
             'Boxer': 'Defense'  # Defense focus
         }
         for survivor in self.get_all_survivors():
-            # Use profession attribute to determine job assignment
             if hasattr(survivor, 'profession') and survivor.profession in profession_to_job:
                 survivor.position = profession_to_job[survivor.profession]
             else:
-                # Fallback: assign based on highest stat
                 stats = {
                     'medicine': getattr(survivor, 'medicine', 0),
                     'morale': getattr(survivor, 'morale', 0),
@@ -1016,6 +979,7 @@ class Managment(object):
         self.update_survivor_dropdown()
         self.update_base_stats()
         self.update_survivor_stats()
+        self.refresh_event_probability_display()
         messagebox.showinfo("Auto Assign", "All survivors assigned to jobs based on their professions!")
 
     def create_survivor_actions_page(self, parent):
@@ -1103,6 +1067,7 @@ class Managment(object):
                 s.position = v.get()
                 self.create_survivor_action_widgets()
                 self.update_base_stats()
+                self.refresh_event_probability_display()
             role_dropdown = ttk.Combobox(info_container, values=role_options, textvariable=role_var, state='readonly', width=12)
             role_dropdown.pack(anchor="w", pady=1)
             role_dropdown.bind("<<ComboboxSelected>>", on_role_change)
@@ -1145,7 +1110,6 @@ class Managment(object):
             messagebox.showwarning("Not Enough Food", f"You need at least {total_cost} food to feed all survivors! You have {self.total_food_storage}.")
     
     def auto_assign_idle_roles(self):
-        # Only assign jobs to survivors who are currently "Idle"
         profession_to_job = {
             'Doctor': 'Hospital',
             'Therapist': 'Clown School', 
@@ -1162,9 +1126,6 @@ class Managment(object):
         all_survivors = self.get_all_survivors()
         for survivor in all_survivors:
             if survivor.position == "Idle":
-                # First check if we can restore their profession-based job
-                # (This assumes they had a profession before being set to Idle)
-                # For now, assign based on highest stat
                 stats = {
                     'medicine': getattr(survivor, 'medicine', 0),
                     'morale': getattr(survivor, 'morale', 0),
@@ -1183,10 +1144,12 @@ class Managment(object):
                 survivor.position = stat_to_job[highest_stat]
                 assigned_count += 1
         if assigned_count > 0:
-            self.create_survivor_action_widgets()  # Refresh display
+            self.create_survivor_action_widgets()
             self.update_base_stats()
+            self.refresh_event_probability_display()
             messagebox.showinfo("Auto Assign", f"Assigned {assigned_count} idle survivors to jobs based on their highest stats!")
         else:
+            self.refresh_event_probability_display()
             messagebox.showinfo("Auto Assign", "No idle survivors to assign!")
     
     def kick_survivor(self, survivor):
@@ -1250,17 +1213,9 @@ class Managment(object):
         messagebox.showinfo("Checkpoint", f"Checkpoint reached! Technology bar increased to {self.technology_bar}")
     
     def test_add_stats(self):
-        """Test function to manually add accumulated stats for testing"""
-        # Add 3 points to each stat for testing
         for stat in self.accumulated_stats.keys():
             self.accumulated_stats[stat] += 3
-        
-        # Update displays
-        if hasattr(self, 'accumulated_stat_labels') and self.accumulated_stat_labels:
-            for stat, value in self.accumulated_stats.items():
-                if stat in self.accumulated_stat_labels:
-                    self.accumulated_stat_labels[stat].config(text=str(value))
-        
+        self.refresh_event_probability_display()
         self.update_skill_tree_display()
         messagebox.showinfo("Test Stats Added", "Added 3 points to all accumulated stats for testing!")
     
@@ -1445,17 +1400,12 @@ class Managment(object):
                                     grandchild.config(fg="#ffffff")
 
     def add_accumulated_stat(self, stat, amount):
-        """Add to accumulated stats and update displays"""
         self.accumulated_stats[stat] = self.accumulated_stats.get(stat, 0) + amount
-        
-        # Update accumulated stat labels
         if hasattr(self, 'accumulated_stat_labels') and stat in self.accumulated_stat_labels:
             self.accumulated_stat_labels[stat].config(text=str(self.accumulated_stats[stat]))
-        
-        # Update skill tree display
         self.update_skill_tree_display()
         self.check_and_apply_skill_benefits()
-        
+        self.refresh_event_probability_display()
         messagebox.showinfo("Stat Added", f"Added {amount} {stat}! Total: {self.accumulated_stats[stat]}")
 
     # Logic Functions    
@@ -1474,7 +1424,6 @@ class Managment(object):
         if not selected_survivor or not selected_work:
             messagebox.showwarning("Missing Selection", "Please select both a survivor and a work assignment.")
             return
-        # Parse name and profession from dropdown string
         match = re.match(r"(.+?) \((.+?)\) - (.+)", selected_survivor)
         if not match:
             messagebox.showerror("Error", "Could not parse survivor selection.")
@@ -1487,6 +1436,7 @@ class Managment(object):
         self.update_survivor_dropdown()
         self.update_stats()
         self.update_base_stats()
+        self.refresh_event_probability_display()
         messagebox.showinfo("Assignment", f"Assigned {name} ({profession}) to {selected_work}")
 
     def get_survivor_stats(self):
