@@ -1333,14 +1333,19 @@ class Managment(object):
         for survivor in survivor_list:
             if survivor.position == "Hospital":
                 daily_gains["Medicine"] += survivor.medicine
+                survivor.medicine += 1
             elif survivor.position == "Clown School":
                 daily_gains["Morale"] += survivor.morale
+                survivor.morale += 1
             elif survivor.position == "Farm":
                 daily_gains["Agriculture"] += survivor.agriculture
+                survivor.agriculture += 1
             elif survivor.position == "Lab":
                 daily_gains["Technology"] += survivor.technology
+                survivor.technology += 1
             elif survivor.position == "Defense":
                 daily_gains["Defense"] += survivor.defense
+                survivor.defense += 1
         # Add food for every point of Agriculture (sum of all survivors' agriculture * food_per_agriculture)
         total_agriculture = sum(s.agriculture for s in survivor_list)
         food_gained = int(total_agriculture * self.food_per_agriculture)
