@@ -11,7 +11,7 @@ from endpoints.heuristic_interface import HeuristicInterface
 from ui_elements.game_viewer import GameViewer
 from ui_elements.machine_menu import MachineMenu
 from os.path import join
-from config import BG_COLOR, FG_COLOR, BUTTON_BG_COLOR
+from config import BG_COLOR, FG_COLOR, BUTTON_BG_COLOR, BORDER_COLOR
 from ui_elements.management import Managment
 from ui_elements.colony_stats import ColonyStats
 
@@ -89,16 +89,17 @@ class UI(object):
         self.colony_stats = ColonyStats(self.main_frame, w, h)
 
         # Display daily stats panel next to colony stats
-        self.daily_stats_frame = tk.Frame(self.main_frame, bg=BG_COLOR, bd=2, relief="ridge")
-        self.daily_stats_frame.place(x=970, y=275, width=220, height=220)
-        self.food_label = tk.Label(self.daily_stats_frame, text="Food: 0", font=("Arial", 13), bg=BG_COLOR, fg=FG_COLOR)
-        self.food_label.pack(anchor="w", padx=10, pady=5)
-        self.morale_label = tk.Label(self.daily_stats_frame, text="Morale: 0", font=("Arial", 13), bg=BG_COLOR, fg=FG_COLOR)
-        self.morale_label.pack(anchor="w", padx=10, pady=5)
-        self.day_label = tk.Label(self.daily_stats_frame, text="Day: 1", font=("Arial", 13), bg=BG_COLOR, fg=FG_COLOR)
-        self.day_label.pack(anchor="w", padx=10, pady=5)
-        self.survivor_label = tk.Label(self.daily_stats_frame, text="Survivors: 0", font=("Arial", 13), bg=BG_COLOR, fg=FG_COLOR)
-        self.survivor_label.pack(anchor="w", padx=10, pady=5)
+        self.daily_stats_frame = tk.Frame(self.main_frame, width=462, height=150, bg=BG_COLOR, bd=2, highlightbackground=BORDER_COLOR)
+        self.daily_stats_frame.place(x=750, y=620)
+        self.food_label = tk.Label(self.daily_stats_frame, text="Food: 0", font=("Arial", 13), bg=BG_COLOR, fg=BORDER_COLOR)
+        self.food_label.pack(anchor="w", padx=70, pady=5)
+        self.morale_label = tk.Label(self.daily_stats_frame, text="Morale: 0", font=("Arial", 13), bg=BG_COLOR, fg=BORDER_COLOR)
+        self.morale_label.pack(anchor="w", padx=70, pady=5)
+        self.day_label = tk.Label(self.daily_stats_frame, text="Day: 1", font=("Arial", 13), bg=BG_COLOR, fg=BORDER_COLOR)
+        self.day_label.pack(anchor="w", padx=70, pady=5)
+        self.survivor_label = tk.Label(self.daily_stats_frame, text="Survivors: 0", font=("Arial", 13), bg=BG_COLOR, fg=BORDER_COLOR)
+        self.survivor_label.pack(anchor="w", padx=70, pady=5)
+        self.title_label = tk.Label(self.main_frame, text="Today's\nStats:", font=("Arial", 13), bg=BG_COLOR, fg=BORDER_COLOR).place(x=750, y=665)
         self.update_daily_stats(scorekeeper)
 
         # Display ambulance capacity

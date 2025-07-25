@@ -17,7 +17,7 @@ class CapacityMeter(object):
         self.render()
 
     def render(self):
-        tk.Label(self.canvas, text="Capacity", font=("Arial", 15), bg=BG_COLOR, fg=FG_COLOR).place(relx=0.5, y=15, anchor=tk.CENTER)
+        tk.Label(self.canvas, text="Capacity", font=("Arial", 15), bg=BG_COLOR, fg=FG_COLOR).place(relx=0.5, y=22, anchor=tk.CENTER)
         # Dynamically determine rows/cols based on max_cap
         cols = 2
         rows = max(5, math.ceil(self.max_cap / cols))
