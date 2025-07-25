@@ -63,8 +63,8 @@ class ScoreKeeper(object):
                                   medicine=char_dict["medicine"], morale=char_dict["morale"], 
                                   agriculture=char_dict["agriculture"], technology=char_dict["technology"], 
                                   defense=char_dict["defense"], icon_path = humanoid.icon)
-            self.van_list.append(new_survivor)
-            print(self.van_list)
+            survivor_list.append(new_survivor)
+            print(survivor_list)
         
     def save_log(self,):
         """
