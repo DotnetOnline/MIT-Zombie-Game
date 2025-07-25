@@ -1407,6 +1407,7 @@ class Managment(object):
             self.total_food_storage -= food_needed
         self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
         self.current_day += 1
+        self.handle_events()
         morale_decrease = 2 * len(all_survivors)
         self.morale -= morale_decrease
         if self.morale > 100:
