@@ -63,8 +63,7 @@ class ScoreKeeper(object):
                                   medicine=char_dict["medicine"], morale=char_dict["morale"], 
                                   agriculture=char_dict["agriculture"], technology=char_dict["technology"], 
                                   defense=char_dict["defense"], icon_path = humanoid.icon)
-            survivor_list.append(new_survivor)
-            print(survivor_list)
+            self.van_list.append(new_survivor)
         
     def save_log(self,):
         """
@@ -135,8 +134,8 @@ class ScoreKeeper(object):
             self.van_list = []
         else:
             self.scorekeeper["saved"] += self.ambulance["injured"] + self.ambulance["healthy"]
-        survivor_list.extend(self.van_list)
-        self.van_list = []
+            survivor_list.extend(self.van_list)
+            self.van_list = []
         self.ambulance["zombie"] = 0
         self.ambulance["injured"] = 0
         self.ambulance["healthy"] = 0
