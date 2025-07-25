@@ -880,7 +880,6 @@ class Managment(object):
                     event_func(self)
                     events_triggered += 1
         # Add new event debuffs
-        import random
         event_debuffs = [
             ("Auto-feed disabled today.", lambda: setattr(self, '_auto_feed_disabled', True)),
             ("Auto-assign disabled today.", lambda: setattr(self, '_auto_assign_disabled', True)),
