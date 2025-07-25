@@ -29,6 +29,8 @@ class UI(object):
         self.managment = Managment(self.root, self.main_frame, self.management_frame, self.start_recruitment_phase, scorekeeper)
         self.days = days
         self.current_day = 0
+        self.data_fp = data_fp
+        self.data_parser = data_parser
 
         self.humanoid = data_parser.get_random()
         
