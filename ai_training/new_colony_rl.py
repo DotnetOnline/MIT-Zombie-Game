@@ -215,7 +215,7 @@ class ColonyEnvironment(gym.Env):
         if self.current_humanoid.is_zombie() or self.current_humanoid.is_corpse():
             return 2.0 # Increased reward for correct squish
         else:
-            return -5.0 # Increased penalty for incorrect squish
+            return -5.0 # Increased penalty for incorrect squish 
     
     def _calculate_scram_reward(self):
         """Calculate reward for scramming (ending day)"""
