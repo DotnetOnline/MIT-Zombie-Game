@@ -2041,7 +2041,6 @@ class Managment(object):
             tk.Label(frame, text="No active buffs or debuffs.", fg="#cccccc", bg=BG_COLOR, font=("Segoe UI", 10, "italic")).pack(anchor="w")
 
     def randomly_assign_roles(self):
-        import random
         survivors = self.get_all_survivors()
         possible_roles = ["Farm", "Hospital", "Defense", "Engineering Lab", "Clown School"]
         for s in survivors:
