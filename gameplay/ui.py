@@ -100,7 +100,6 @@ class UI(object):
         self.survivor_label = tk.Label(self.daily_stats_frame, text="Survivors: 0", font=("Arial", 13), bg=BG_COLOR, fg=BORDER_COLOR)
         self.survivor_label.pack(anchor="w", padx=70, pady=5)
         self.title_label = tk.Label(self.main_frame, text="Today's\nStats:", font=("Arial", 13), bg=BG_COLOR, fg=BORDER_COLOR).place(x=750, y=665)
-        self.update_daily_stats(scorekeeper)
 
         # Display ambulance capacity
         self.capacity_meter = CapacityMeter(self.main_frame, w, h, capacity)
