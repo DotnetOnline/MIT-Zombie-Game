@@ -272,26 +272,25 @@ class Managment(object):
             # Medicine upgrades
             "basic_medicine": {
                 "name": "Basic Medical Training",
-                "requirements": {"Medicine": 2},
+                "requirements": {"Medicine": 5},
                 "benefit": "0.5% less infection chance",
                 "description": "Basic medical knowledge reduces infection risk"
             },
             "advanced_medicine": {
                 "name": "Advanced Medical Care",
-                "requirements": {"Medicine": 5},
+                "requirements": {"Medicine": 15},
                 "benefit": "1% less infection chance",
                 "description": "Advanced medical techniques"
             },
             "medical_expert": {
                 "name": "Medical Expert",
-                "requirements": {"Medicine": 10},
+                "requirements": {"Medicine": 30},
                 "benefit": "2% less infection chance",
                 "description": "Expert level medical care"
             },
             "master_medic": {
                 "name": "Master Medic",
-                "requirements": {"Medicine": 20},
-                "requirements": {"Medicine": 100},
+                "requirements": {"Medicine": 200},
                 "benefit": "5% less infection chance",
                 "description": "Master level medical expertise"
             },
@@ -299,55 +298,55 @@ class Managment(object):
             # Technology upgrades (10 skills)
             "basic_mechanics": {
                 "name": "Basic Mechanics",
-                "requirements": {"Technology": 2},
+                "requirements": {"Technology": 5},
                 "benefit": "Van uses 10% less fuel",
                 "description": "Basic vehicle maintenance and efficiency"
             },
             "fuel_efficiency": {
                 "name": "Fuel Efficiency Upgrade",
-                "requirements": {"Technology": 4},
+                "requirements": {"Technology": 12},
                 "benefit": "Van moves 10% faster",
                 "description": "Optimize engine for better fuel consumption"
             },
             "van_capacity_1": {
                 "name": "Van Seating Upgrade",
-                "requirements": {"Technology": 6},
+                "requirements": {"Technology": 18},
                 "benefit": "+2 van seats",
                 "description": "Install additional seating in the van"
             },
             "fuel_tank_upgrade": {
                 "name": "Extended Fuel Tank",
-                "requirements": {"Technology": 8},
+                "requirements": {"Technology": 24},
                 "benefit": "+50% fuel tank capacity",
                 "description": "Install larger fuel tank for longer trips"
             },
             "van_capacity_2": {
                 "name": "Van Interior Redesign",
-                "requirements": {"Technology": 50},
+                "requirements": {"Technology": 150},
                 "benefit": "+3 more van seats (total +5)",
                 "description": "Redesign interior for maximum passenger capacity"
             },
             "turbo_engine": {
                 "name": "Turbo Engine Upgrade",
-                "requirements": {"Technology": 80},
+                "requirements": {"Technology": 240},
                 "benefit": "Van moves 30% faster between locations",
                 "description": "High-performance engine for faster travel"
             },
             "van_capacity_3": {
                 "name": "Maximum Capacity Mod",
-                "requirements": {"Technology": 100},
+                "requirements": {"Technology": 300},
                 "benefit": "+3 more van seats (total +10)",
                 "description": "Ultimate van capacity modification"
             },
             "hybrid_system": {
                 "name": "Hybrid Power System",
-                "requirements": {"Technology": 120},
+                "requirements": {"Technology": 360},
                 "benefit": "Van moves a total of 50% faster",
                 "description": "Combination electric-gas hybrid system"
             },
             "van_master": {
                 "name": "Van Master Engineer",
-                "requirements": {"Technology": 1000},
+                "requirements": {"Technology": 3000},
                 "benefit": "Van uses no fuel and carries unlimited passengers",
                 "description": "Ultimate van engineering mastery"
             },
@@ -355,13 +354,13 @@ class Managment(object):
             # Agriculture upgrades
             "basic_farming": {
                 "name": "Basic Farming",
-                "requirements": {"Agriculture": 3},
+                "requirements": {"Agriculture": 9},
                 "benefit": "+20 food storage capacity",
                 "description": "Improved food production"
             },
             "advanced_farming": {
                 "name": "Advanced Agriculture",
-                "requirements": {"Agriculture": 8},
+                "requirements": {"Agriculture": 24},
                 "benefit": "+50 food storage capacity",
                 "description": "Advanced farming techniques"
             },
@@ -591,6 +590,10 @@ class Managment(object):
         
         # Show stats page by default
         self.switch_tab("stats")
+        
+        # Add Buffs & Debuffs button
+        buffs_btn = ttk.Button(self.management_frame, text="Buffs & Debuffs", command=self.show_buffs_debuffs_popup, style="TButton")
+        buffs_btn.place(relx=0.98, rely=0.01, anchor="ne")
     
     def switch_tab(self, tab_name):
         """Switch between tabs and update button styles"""
@@ -876,6 +879,18 @@ class Managment(object):
                     event_msg, event_func = possible_events[event_idx]
                     event_func(self)
                     events_triggered += 1
+        # Add new event debuffs
+        import random
+        event_debuffs = [
+            ("Auto-feed disabled today.", lambda: setattr(self, '_auto_feed_disabled', True)),
+            ("Auto-assign disabled today.", lambda: setattr(self, '_auto_assign_disabled', True)),
+            ("Survivor roles randomly reassigned today.", self.randomly_assign_roles)
+        ]
+        # Randomly trigger one of these as a mild event (example logic, integrate with your event system)
+        if random.random() < 0.2:  # 20% chance for a mild event
+            msg, effect = random.choice(event_debuffs)
+            effect()
+            self.active_event_messages.append(msg)
 
     def remove_percent_of_survivors(self, percent):
         global survivor_list
@@ -1740,3 +1755,294 @@ class Managment(object):
         daily_food_usage = survivor_count * 5
         self.daily_food_label.config(text=str(daily_food_usage))
         self.survivor_count_label.config(text=str(survivor_count))
+
+    def update_buffs_debuffs_display(self):
+        if not hasattr(self, 'buffs_debuffs_frame') or self.buffs_debuffs_frame is None:
+            return
+        for widget in self.buffs_debuffs_frame.winfo_children():
+            widget.destroy()
+        buffs = []
+        debuffs = []
+        # Only show buffs for unlocked skills
+        skill_buff_map = [
+            ("basic_medicine", lambda: getattr(self, '_medical_event_reduction', 0) >= 0.005, "Reduced medical event chance by 0.5%."),
+            ("advanced_medicine", lambda: getattr(self, '_medical_event_reduction', 0) >= 0.015, "Reduced medical event chance by 1%."),
+            ("medical_expert", lambda: getattr(self, '_medical_event_reduction', 0) >= 0.035, "Reduced medical event chance by 2%."),
+            ("master_medic", lambda: getattr(self, '_medical_event_reduction', 0) >= 0.085, "Reduced medical event chance by 5%."),
+            ("defensive_medicine", lambda: getattr(self, '_medical_event_severity_reduction', 0) > 0, "Medical event deaths/stat loss reduced."),
+            ("apocalypse_survivor", lambda: getattr(self, '_immune_to_infection', False), "Medical events cannot kill survivors."),
+            ("basic_mechanics", lambda: hasattr(self.scorekeeper, 'save_cost') and self.scorekeeper.save_cost < 10, "Reduced action costs for saving survivors."),
+            ("fuel_efficiency", lambda: hasattr(self.scorekeeper, 'skip_cost') and self.scorekeeper.skip_cost < 10, "Reduced action costs for skipping survivors."),
+            ("turbo_engine", lambda: hasattr(self.scorekeeper, 'scram_cost') and self.scorekeeper.scram_cost < 10, "Reduced action costs for scramming survivors."),
+            ("van_capacity_1", lambda: hasattr(self.scorekeeper, 'capacity') and self.scorekeeper.capacity > 5, f"Increased van capacity: {self.scorekeeper.capacity}"),
+            ("morale_boost_farming", lambda: getattr(self, 'morale_boost_farming', False), "Farming increases morale by 1 per farmer each day."),
+            ("morale_master", lambda: getattr(self, '_morale_cost_reduction', 0) > 0, f"Daily morale cost reduced by {self._morale_cost_reduction}."),
+            ("defense_master", lambda: getattr(self, '_defense_event_reduction', 0) > 0, f"Defense event chance reduced by {int(self._defense_event_reduction*100)}%."),
+            ("solar_charging", lambda: getattr(self, '_solar_charging', False), "Gain +2 food and +1 medicine per day."),
+            ("sustainable_farming", lambda: getattr(self, 'food_per_agriculture', 1) > 1, f"Each agriculture stat gives {self.food_per_agriculture} food."),
+            ("tactical_medicine", lambda: getattr(self, 'tactical_medicine', False), "Half of defense stat is added to medicine for event checks."),
+            ("become_god", lambda: getattr(self, '_is_god', False), "All negative events are ignored.")
+        ]
+        for skill_id, cond, desc in skill_buff_map:
+            if skill_id in getattr(self, 'unlocked_skills', set()):
+                buffs.append(desc)
+        # Debuffs (event-based, always show if active)
+        if getattr(self, '_agriculture_reduce_gain', None) is not None:
+            debuffs.append("Food gain reduced by 75% today.")
+        if getattr(self, '_agriculture_no_gain', False):
+            debuffs.append("No food gain today.")
+        if getattr(self, '_medical_no_gain', False):
+            debuffs.append("No medicine gain today.")
+        if getattr(self, '_morale_double_drop', False):
+            debuffs.append("Morale drop is doubled today.")
+        if getattr(self, '_van_seat_penalty', 0):
+            debuffs.append(f"Van capacity reduced by {self._van_seat_penalty} today.")
+        if getattr(self, '_auto_assign_disabled', False):
+            debuffs.append("Auto-assign disabled today.")
+        if getattr(self, '_defense_double_event', False):
+            debuffs.append("Double defense event chance today.")
+        if buffs:
+            tk.Label(self.buffs_debuffs_frame, text="Buffs:", fg="#00ff00", bg=BG_COLOR, font=("Segoe UI", 11, "bold")).pack(anchor="w")
+            for desc in buffs:
+                tk.Label(self.buffs_debuffs_frame, text=f"• {desc}", fg="#ffffff", bg=BG_COLOR, font=("Segoe UI", 10)).pack(anchor="w")
+        if debuffs:
+            # Always show debuffs directly under buffs
+            tk.Label(self.buffs_debuffs_frame, text="Debuffs:", fg="#ff5555", bg=BG_COLOR, font=("Segoe UI", 11, "bold")).pack(anchor="w", pady=(4,0))
+            for desc in debuffs:
+                tk.Label(self.buffs_debuffs_frame, text=f"• {desc}", fg="#ffffff", bg=BG_COLOR, font=("Segoe UI", 10)).pack(anchor="w")
+        if not buffs and not debuffs:
+            tk.Label(self.buffs_debuffs_frame, text="No active buffs or debuffs.", fg="#cccccc", bg=BG_COLOR, font=("Segoe UI", 10, "italic")).pack(anchor="w")
+
+    # Remove all food deduction from advance_day (no double dipping)
+    def advance_day(self):
+        all_survivors = self.get_all_survivors()
+        # Remove any survivor who is not fed, but first ask the player
+        unfed_survivors = [s for s in all_survivors if not getattr(s, 'fed_today', False)]
+        if unfed_survivors:
+            names = ', '.join(s.name for s in unfed_survivors)
+            proceed = messagebox.askyesno("Unfed Survivors", f"The following survivors are unfed and will die: {names}\nDo you want to continue?")
+            if not proceed:
+                return False
+            for s in unfed_survivors:
+                if hasattr(self, 'scorekeeper') and s in self.scorekeeper.van_list:
+                    self.scorekeeper.van_list.remove(s)
+                elif s in survivor_list:
+                    survivor_list.remove(s)
+            messagebox.showinfo("Unfed Survivors", f"The following survivors died because they were not fed: {names}")
+        # Reset fed_today and is_new_today for all survivors for the next day
+        for s in self.get_all_survivors():
+            s.fed_today = False
+            s.is_new_today = False
+        self.current_day += 1
+        # Solar charging effect
+        if getattr(self, '_solar_charging', False):
+            self.total_food_storage = min(self.total_food_storage + 2, self.max_food_storage)
+            self.accumulated_stats["Medicine"] += 1
+        # Morale cost reduction
+        morale_decrease = 2 * len(self.get_all_survivors()) - getattr(self, '_morale_cost_reduction', 0)
+        if getattr(self, '_morale_double_drop', False):
+            morale_decrease *= 2
+        self.morale -= morale_decrease
+        if self.morale > 100:
+            self.morale = 100
+        if self.morale < 0:
+            self.morale = 0
+        removed = 0
+        while self.morale < 30 and len(survivor_list) > 0:
+            leave_chance = max(1, 10 - int(self.morale / 10))
+            if random.randint(1, 10) <= leave_chance:
+                s = random.choice(survivor_list)
+                survivor_list.remove(s)
+                removed += 1
+            else:
+                break
+        daily_gains = {
+            "Medicine": sum(1 for s in survivor_list if s.position == "Hospital"),
+            "Morale": sum(1 for s in survivor_list if s.position == "Clown School"),
+            "Agriculture": sum(1 for s in survivor_list if s.position == "Farm"),
+            "Technology": sum(1 for s in survivor_list if s.position == "Engineering Lab"),
+            "Defense": sum(1 for s in survivor_list if s.position == "Defense")
+        }
+        for survivor in survivor_list:
+            if survivor.position == "Hospital":
+                daily_gains["Medicine"] += survivor.medicine
+            elif survivor.position == "Clown School":
+                daily_gains["Morale"] += survivor.morale
+            elif survivor.position == "Farm":
+                daily_gains["Agriculture"] += survivor.agriculture
+            elif survivor.position == "Lab":
+                daily_gains["Technology"] += survivor.technology
+            elif survivor.position == "Defense":
+                daily_gains["Defense"] += survivor.defense
+        # Morale boost farming
+        if getattr(self, 'morale_boost_farming', False):
+            daily_gains["Morale"] += sum(1 for s in survivor_list if s.position == "Farm")
+        # Agriculture event effects
+        total_agriculture = sum(s.agriculture for s in survivor_list)
+        food_gained = int(total_agriculture * getattr(self, 'food_per_agriculture', 1))
+        if getattr(self, '_agriculture_reduce_gain', None) is not None:
+            food_gained = int(food_gained * self._agriculture_reduce_gain)
+        if getattr(self, '_agriculture_no_gain', False):
+            food_gained = 0
+        self.total_food_storage = min(self.total_food_storage + food_gained, self.max_food_storage)
+        self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
+        gain_text = []
+        for stat, gain in daily_gains.items():
+            if gain > 0:
+                self.accumulated_stats[stat] += gain
+                gain_text.append(f"{stat}: +{gain}")
+        self.day_label.config(text=str(self.current_day))
+        for stat, value in self.accumulated_stats.items():
+            self.accumulated_stat_labels[stat].config(text=str(value))
+        self.update_skill_tree_display()
+        if hasattr(self, 'morale_label'):
+            self.morale_label.config(text=str(self.morale))
+        if gain_text:
+            messagebox.showinfo("Day Advanced", f"Day {self.current_day}\n\nDaily Gains:\n" + "\n".join(gain_text) + f"\n\nMorale: {self.morale}\nTotal accumulated stats updated!" + (f"\n{removed} survivors left due to low morale!" if removed else ""))
+        else:
+            messagebox.showinfo("Day Advanced", f"Day {self.current_day}\n\nNo workers assigned - no stat gains today!\nMorale: {self.morale}" + (f"\n{removed} survivors left due to low morale!" if removed else ""))
+        # Reset temporary event flags at the end of the day
+        self._agriculture_reduce_gain = None
+        self._agriculture_no_gain = False
+        self._medical_no_gain = False
+        self._morale_double_drop = False
+        self._van_seat_penalty = 0
+        self._auto_assign_disabled = False
+        self._defense_double_event = False
+        self.update_buffs_debuffs_display()
+        self._auto_feed_disabled = False
+        self._random_roles_assigned = False
+        return True
+
+    def update_skill_tree_display(self):
+        # Safe update - only update if skill widgets exist
+        if hasattr(self, 'skill_widgets') and self.skill_widgets:
+            for skill_id, widget in self.skill_widgets.items():
+                skill = self.skill_tree[skill_id]
+                requirements_met = all(self.accumulated_stats.get(stat, 0) >= req for stat, req in skill["requirements"].items())
+                category = widget.get("category", "Medicine")
+                base_color = widget.get("category_color", "#1a1a1a")
+                # Check if skill should be hidden based on active filters
+                should_hide = False
+                if self.active_stat_filters:  # Only filter if there are active filters
+                    skill_uses_active_stat = any(stat in skill["requirements"] for stat in self.active_stat_filters)
+                    if not skill_uses_active_stat:
+                        should_hide = True
+                # Hide or show the skill based on filtering
+                if should_hide:
+                    widget["frame"].grid_remove()  # Hide the skill
+                    continue
+                else:
+                    widget["frame"].grid()  # Show the skill
+                if skill_id not in self.unlocked_skills and requirements_met:
+                    self.checkpoint_count += 1
+                    self.checkpoint_label.config(text=str(self.checkpoint_count))
+                    self.unlocked_skills.add(skill_id)
+                    # Apply the upgrade effect
+                    upgrade_func = getattr(__import__('ui_elements.Tree', fromlist=[skill_id]), f'upgrade_{skill_id}', None)
+                    if upgrade_func:
+                        upgrade_func(self, self.scorekeeper)
+                    self.update_buffs_debuffs_display()
+                if skill_id in self.unlocked_skills or requirements_met:
+                    # Unlocked: Brighter version of category color with bright border
+                    if category == "Medicine":
+                        unlocked_color = "#6a3030"  # even brighter blackish red
+                    elif category == "Technology":
+                        unlocked_color = "#6a6a30"  # even brighter blueish black
+                    elif category == "Agriculture":
+                        unlocked_color = "#306a30"  # even brighter blackish green
+                    elif category == "Defense":
+                        unlocked_color = "#6a306a"  # even brighter blackish magenta
+                    elif category == "Morale":
+                        unlocked_color = "#30306a"  # even brighter blackish yellow
+                    elif category == "Combination":
+                        unlocked_color = "#6a4030"  # brighter orange-brown
+                    elif category == "Legendary":
+                        unlocked_color = "#7a6a30"  # brighter golden yellow
+                    elif category == "GOD":
+                        unlocked_color = "#9a9a9a"  # brighter divine silver/white
+                    else:
+                        unlocked_color = "#333333"
+                    widget["status_label"].config(text="UNLOCKED", fg="#00ff00", font=("Segoe UI", 10, "bold"))
+                    widget["frame"].config(bg=unlocked_color, relief="raised", highlightbackground="#00ff00")
+                    widget["name_label"].config(bg=unlocked_color, fg="#ffffff")
+
+    def show_buffs_debuffs_popup(self):
+        popup = tk.Toplevel(self.root)
+        popup.title("Current Buffs & Debuffs")
+        popup.configure(bg=BG_COLOR)
+        frame = tk.Frame(popup, bg=BG_COLOR)
+        frame.pack(fill="both", expand=True, padx=20, pady=20)
+        buffs = []
+        debuffs = []
+        # Copy logic from update_buffs_debuffs_display
+        if getattr(self, '_medical_event_reduction', 0):
+            buffs.append(f"Reduced medical event chance by {int(self._medical_event_reduction*100)}%.")
+        if getattr(self, '_medical_event_severity_reduction', 0):
+            buffs.append(f"Medical event deaths/stat loss reduced by {int(self._medical_event_severity_reduction*100)}%.")
+        if getattr(self, '_immune_to_infection', False):
+            buffs.append("Medical events cannot kill survivors.")
+        default_cost = 10
+        if hasattr(self.scorekeeper, 'save_cost') and self.scorekeeper.save_cost < default_cost:
+            buffs.append("Reduced action costs for saving survivors.")
+        if hasattr(self.scorekeeper, 'skip_cost') and self.scorekeeper.skip_cost < default_cost:
+            buffs.append("Reduced action costs for skipping survivors.")
+        if hasattr(self.scorekeeper, 'scram_cost') and self.scorekeeper.scram_cost < default_cost:
+            buffs.append("Reduced action costs for scramming survivors.")
+        if hasattr(self.scorekeeper, 'squish_cost') and self.scorekeeper.squish_cost < default_cost:
+            buffs.append("Reduced action costs for squishing survivors.")
+        if hasattr(self.scorekeeper, 'capacity') and self.scorekeeper.capacity > 5:
+            buffs.append(f"Increased van capacity: {self.scorekeeper.capacity}")
+        if getattr(self, 'morale_boost_farming', False):
+            buffs.append("Farming increases morale by 1 per farmer each day.")
+        if getattr(self, '_morale_cost_reduction', 0):
+            buffs.append(f"Daily morale cost reduced by {self._morale_cost_reduction}.")
+        if getattr(self, '_defense_event_reduction', 0):
+            buffs.append(f"Defense event chance reduced by {int(self._defense_event_reduction*100)}%.")
+        if getattr(self, '_solar_charging', False):
+            buffs.append("Gain +2 food and +1 medicine per day.")
+        if getattr(self, 'food_per_agriculture', 1) > 1:
+            buffs.append(f"Each agriculture stat gives {self.food_per_agriculture} food.")
+        if getattr(self, 'tactical_medicine', False):
+            buffs.append("Half of defense stat is added to medicine for event checks.")
+        if getattr(self, '_is_god', False):
+            buffs.append("All negative events are ignored.")
+        if getattr(self, '_medical_event_reduction', 0):
+            buffs.append(f"Medical event chance reduced by {int(self._medical_event_reduction*100)}%.")
+        if getattr(self, '_agriculture_reduce_gain', None) is not None:
+            debuffs.append("Food gain reduced by 75% today.")
+        if getattr(self, '_agriculture_no_gain', False):
+            debuffs.append("No food gain today.")
+        if getattr(self, '_medical_no_gain', False):
+            debuffs.append("No medicine gain today.")
+        if getattr(self, '_morale_double_drop', False):
+            debuffs.append("Morale drop is doubled today.")
+        if getattr(self, '_van_seat_penalty', 0):
+            debuffs.append(f"Van capacity reduced by {self._van_seat_penalty} today.")
+        if getattr(self, '_auto_assign_disabled', False):
+            debuffs.append("Auto-assign disabled today.")
+        if getattr(self, '_defense_double_event', False):
+            debuffs.append("Double defense event chance today.")
+        if getattr(self, '_auto_feed_disabled', False):
+            debuffs.append("Auto-feed disabled today.")
+        if getattr(self, '_random_roles_assigned', False):
+            debuffs.append("Survivor roles randomly reassigned today.")
+        if buffs:
+            tk.Label(frame, text="Buffs:", fg="#00ff00", bg=BG_COLOR, font=("Segoe UI", 11, "bold")).pack(anchor="w")
+            for desc in buffs:
+                tk.Label(frame, text=f"• {desc}", fg="#ffffff", bg=BG_COLOR, font=("Segoe UI", 10)).pack(anchor="w")
+        if debuffs:
+            # Always show debuffs directly under buffs
+            tk.Label(frame, text="Debuffs:", fg="#ff5555", bg=BG_COLOR, font=("Segoe UI", 11, "bold")).pack(anchor="w", pady=(4,0))
+            for desc in debuffs:
+                tk.Label(frame, text=f"• {desc}", fg="#ffffff", bg=BG_COLOR, font=("Segoe UI", 10)).pack(anchor="w")
+        if not buffs and not debuffs:
+            tk.Label(frame, text="No active buffs or debuffs.", fg="#cccccc", bg=BG_COLOR, font=("Segoe UI", 10, "italic")).pack(anchor="w")
+
+    def randomly_assign_roles(self):
+        import random
+        survivors = self.get_all_survivors()
+        possible_roles = ["Farm", "Hospital", "Defense", "Engineering Lab", "Clown School"]
+        for s in survivors:
+            s.position = random.choice(possible_roles)
+        self._random_roles_assigned = True

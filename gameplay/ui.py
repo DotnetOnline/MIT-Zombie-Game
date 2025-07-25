@@ -26,7 +26,7 @@ class UI(object):
         self.main_frame.pack(fill="both", expand=True)
         self.management_frame = tk.Frame(self.root, bg=BG_COLOR)
         self.scorekeeper = scorekeeper
-        self.managment = Managment(self.root, self.main_frame, self.management_frame, lambda: [self.advance_day(scorekeeper)], scorekeeper)
+        self.managment = Managment(self.root, self.main_frame, self.management_frame, self.start_recruitment_phase, scorekeeper)
         self.days = days
         self.current_day = 0
 
@@ -157,6 +157,7 @@ class UI(object):
         self.root.update_idletasks()  # Force UI update
 
     def get_next(self, data_fp, data_parser, scorekeeper):
+        print("DEBUG: get_next called")
         remaining = len(data_parser.unvisited)
 
         # Ran out of humanoids? Disable skip/save/squish
@@ -184,3 +185,16 @@ class UI(object):
             self.show_management()  # Show management page when time runs out
         else:
             self.game_viewer.display_score(scorekeeper.get_score())
+
+    def start_recruitment_phase(self):
+        print("DEBUG: start_recruitment_phase called")
+        self.show_main()
+        # Update van capacity UI if changed
+        if hasattr(self.scorekeeper, 'capacity') and hasattr(self, 'capacity_meter'):
+            self.capacity_meter.set_max_cap(self.scorekeeper.capacity)
+        self.get_next(self.data_fp, self.data_parser, self.scorekeeper)
+        self.root.update_idletasks()  # Force UI update
+        # Re-enable main action buttons (force after all disables)
+        if hasattr(self, 'button_menu'):
+            for btn in self.button_menu.buttons:
+                btn.config(state="normal")
