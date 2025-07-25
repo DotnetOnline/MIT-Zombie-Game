@@ -60,8 +60,9 @@ class Managment(object):
         self.skill_tree_frame = None
         self.survivor_actions_frame = None
         
-        # Initialize UI
-        self.create_ui()
+        # Initialize UI if a frame is provided
+        if self.management_frame:
+            self.create_ui()
 
     def refresh_all_displays(self):
         """Refresh all displays to show current data"""
@@ -1052,12 +1053,13 @@ class Managment(object):
                 highest_stat = max(stats, key=stats.get)
                 survivor.position = stat_to_job[highest_stat]
                 assigned_count += 1
-        if assigned_count > 0:
-            self.create_survivor_action_widgets()  # Refresh display
-            self.update_base_stats()
-            messagebox.showinfo("Auto Assign", f"Assigned {assigned_count} idle survivors to jobs based on their highest stats!")
-        else:
-            messagebox.showinfo("Auto Assign", "No idle survivors to assign!")
+        if self.management_frame:
+            if assigned_count > 0:
+                self.create_survivor_action_widgets()  # Refresh display
+                self.update_base_stats()
+                messagebox.showinfo("Auto Assign", f"Assigned {assigned_count} idle survivors to jobs based on their highest stats!")
+            else:
+                messagebox.showinfo("Auto Assign", "No idle survivors to assign!")
     
     def kick_survivor(self, survivor):
         result = messagebox.askyesno("Kick Survivor", f"Are you sure you want to kick {survivor.name} out of the base? This action cannot be undone!")
@@ -1161,10 +1163,14 @@ class Managment(object):
                     break
             survivors_unfed = all_survivors[survivors_fed:]
             if survivors_unfed:
-                names = ', '.join(s.name for s in survivors_unfed)
-                proceed = messagebox.askyesno("Warning: Unfed Survivors", f"Not enough food! The following survivors will die if you continue: {names}. Proceed?")
+                proceed = True # Default to proceeding in non-UI mode
+                if self.management_frame:
+                    names = ', '.join(s.name for s in survivors_unfed)
+                    proceed = messagebox.askyesno("Warning: Unfed Survivors", f"Not enough food! The following survivors will die if you continue: {names}. Proceed?")
+                
                 if not proceed:
                     return  # User chose not to advance
+                
                 # Remove unfed survivors
                 for s in survivors_unfed:
                     if hasattr(self, 'scorekeeper') and s in self.scorekeeper.van_list:
@@ -1173,7 +1179,7 @@ class Managment(object):
                         survivor_list.remove(s)
         # Deduct food for those who are fed
         self.total_food_storage -= sum(food_costs[:survivors_fed])
-        self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
+        
         self.current_day += 1
         # Replace flat morale decrease with per-survivor decrease
         morale_decrease = 2 * len(all_survivors)
@@ -1215,23 +1221,27 @@ class Managment(object):
         total_agriculture = sum(s.agriculture for s in survivor_list)
         food_gained = int(total_agriculture * self.food_per_agriculture)
         self.total_food_storage = min(self.total_food_storage + food_gained, self.max_food_storage)
-        self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
+        
         gain_text = []
         for stat, gain in daily_gains.items():
             if gain > 0:
                 self.accumulated_stats[stat] += gain
                 gain_text.append(f"{stat}: +{gain}")
-                print(f"DEBUG: Added {gain} to {stat}, total now: {self.accumulated_stats[stat]}")  # Debug output
-        self.day_label.config(text=str(self.current_day))
-        for stat, value in self.accumulated_stats.items():
-            self.accumulated_stat_labels[stat].config(text=str(value))
-        self.update_skill_tree_display()
-        if hasattr(self, 'morale_label'):
-            self.morale_label.config(text=str(self.morale))
-        if gain_text:
-            messagebox.showinfo("Day Advanced", f"Day {self.current_day}\n\nDaily Gains:\n" + "\n".join(gain_text) + f"\n\nMorale: {self.morale}\nTotal accumulated stats updated!" + (f"\n{removed} survivors left due to low morale!" if removed else ""))
-        else:
-            messagebox.showinfo("Day Advanced", f"Day {self.current_day}\n\nNo workers assigned - no stat gains today!\nMorale: {self.morale}" + (f"\n{removed} survivors left due to low morale!" if removed else ""))
+        
+        # --- UI UPDATES (only if UI exists) ---
+        if self.management_frame:
+            self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
+            self.day_label.config(text=str(self.current_day))
+            for stat, value in self.accumulated_stats.items():
+                if stat in self.accumulated_stat_labels:
+                    self.accumulated_stat_labels[stat].config(text=str(value))
+            self.update_skill_tree_display()
+            if hasattr(self, 'morale_label'):
+                self.morale_label.config(text=str(self.morale))
+            if gain_text:
+                messagebox.showinfo("Day Advanced", f"Day {self.current_day}\n\nDaily Gains:\n" + "\n".join(gain_text) + f"\n\nMorale: {self.morale}\nTotal accumulated stats updated!" + (f"\n{removed} survivors left due to low morale!" if removed else ""))
+            else:
+                messagebox.showinfo("Day Advanced", f"Day {self.current_day}\n\nNo workers assigned - no stat gains today!\nMorale: {self.morale}" + (f"\n{removed} survivors left due to low morale!" if removed else ""))
     
     def update_skill_tree_display(self):
         # Safe update - only update if skill widgets exist

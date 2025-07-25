@@ -82,19 +82,19 @@ class UI(object):
         # Display colony stats
         self.colony_stats = ColonyStats(self.main_frame, w, h)
 
-        # Display daily stats panel next to colony stats
-        self.daily_stats_frame = tk.Frame(self.main_frame, bg=BG_COLOR, bd=2, relief="ridge")
-        self.daily_stats_frame.place(x=970, y=275, width=220, height=220)
-        self.food_label = tk.Label(self.daily_stats_frame, text="Food: 0", font=("Arial", 13), bg=BG_COLOR, fg=FG_COLOR)
-        self.food_label.pack(anchor="w", padx=10, pady=5)
-        self.morale_label = tk.Label(self.daily_stats_frame, text="Morale: 0", font=("Arial", 13), bg=BG_COLOR, fg=FG_COLOR)
-        self.morale_label.pack(anchor="w", padx=10, pady=5)
-        self.day_label = tk.Label(self.daily_stats_frame, text="Day: 1", font=("Arial", 13), bg=BG_COLOR, fg=FG_COLOR)
-        self.day_label.pack(anchor="w", padx=10, pady=5)
-        self.survivor_label = tk.Label(self.daily_stats_frame, text="Survivors: 0", font=("Arial", 13), bg=BG_COLOR, fg=FG_COLOR)
-        self.survivor_label.pack(anchor="w", padx=10, pady=5)
-        self.update_daily_stats(scorekeeper)
-
+        # Display daily stats panel next to colony stats (COMMENTED OUT - was causing UI overlap)
+        # self.daily_stats_frame = tk.Frame(self.main_frame, bg=BG_COLOR, bd=2, relief="ridge")
+        # self.daily_stats_frame.place(x=970, y=275, width=220, height=220)
+        # self.food_label = tk.Label(self.daily_stats_frame, text="Food: 0", font=("Arial", 13), bg=BG_COLOR, fg=FG_COLOR)
+        # self.food_label.pack(anchor="w", padx=10, pady=5)
+        # self.morale_label = tk.Label(self.daily_stats_frame, text="Morale: 0", font=("Arial", 13), bg=BG_COLOR, fg=FG_COLOR)
+        # self.morale_label.pack(anchor="w", padx=10, pady=5)
+        # self.day_label = tk.Label(self.daily_stats_frame, text="Day: 1", font=("Arial", 13), bg=BG_COLOR, fg=FG_COLOR)
+        # self.day_label.pack(anchor="w", padx=10, pady=5)
+        # self.survivor_label = tk.Label(self.daily_stats_frame, text="Survivors: 0", font=("Arial", 13), bg=BG_COLOR, fg=FG_COLOR)
+        # self.survivor_label.pack(anchor="w", padx=10, pady=5)
+        # self.update_daily_stats(scorekeeper)
+        
         # Display ambulance capacity
         self.capacity_meter = CapacityMeter(self.main_frame, w, h, capacity)
 
@@ -124,20 +124,22 @@ class UI(object):
         else:
             colony_stats = [0.0, 0.0, 0.0, 0.0, 0.0]
         self.colony_stats.update_stats(colony_stats)
-        self.update_daily_stats(scorekeeper)
+        # self.update_daily_stats(scorekeeper)  # COMMENTED OUT - related to removed daily stats panel
         self.button_menu.disable_buttons(scorekeeper.remaining_time, len(getattr(scorekeeper, 'unvisited', [])), scorekeeper.at_capacity())
         for btn in self.button_menu.buttons:
             btn.config(state="normal")
-    def update_daily_stats(self, scorekeeper):
-        from gameplay.survivors import survivor_list
-        food = getattr(scorekeeper, 'food', 0) if hasattr(scorekeeper, 'food') else 0
-        morale = sum(s.morale for s in (survivor_list + scorekeeper.van_list))
-        day = getattr(scorekeeper, 'day', 1) if hasattr(scorekeeper, 'day') else 1
-        survivors = len(survivor_list + scorekeeper.van_list)
-        self.food_label.config(text=f"Food: {food}")
-        self.morale_label.config(text=f"Morale: {morale}")
-        self.day_label.config(text=f"Day: {day}")
-        self.survivor_label.config(text=f"Survivors: {survivors}")
+
+    # COMMENTED OUT - Daily stats update method (was causing UI overlap with capacity meter)
+    # def update_daily_stats(self, scorekeeper):
+    #     from gameplay.survivors import survivor_list
+    #     food = getattr(scorekeeper, 'food', 0) if hasattr(scorekeeper, 'food') else 0
+    #     morale = sum(s.morale for s in (survivor_list + scorekeeper.van_list))
+    #     day = getattr(scorekeeper, 'day', 1) if hasattr(scorekeeper, 'day') else 1
+    #     survivors = len(survivor_list + scorekeeper.van_list)
+    #     self.food_label.config(text=f"Food: {food}")
+    #     self.morale_label.config(text=f"Morale: {morale}")
+    #     self.day_label.config(text=f"Day: {day}")
+    #     self.survivor_label.config(text=f"Survivors: {survivors}")
 
     def on_resize(self, event):
         w, h = 0.6 * self.root.winfo_width(), 0.7 * self.root.winfo_height()
