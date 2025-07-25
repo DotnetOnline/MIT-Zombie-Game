@@ -227,7 +227,7 @@ class Managment(object):
                 daily_gains["Morale"] += survivor.morale
             elif survivor.position == "Farm":
                 daily_gains["Agriculture"] += survivor.agriculture
-            elif survivor.position == "Lab":
+            elif survivor.position == "Engineering Lab":
                 daily_gains["Technology"] += survivor.technology
             elif survivor.position == "Defense":
                 daily_gains["Defense"] += survivor.defense
@@ -858,7 +858,7 @@ class Managment(object):
                     daily_gains["Morale"] += survivor.morale
                 elif survivor.position == "Farm":
                     daily_gains["Agriculture"] += survivor.agriculture
-                elif survivor.position == "Lab":
+                elif survivor.position == "Engineering Lab":
                     daily_gains["Technology"] += survivor.technology
                 elif survivor.position == "Defense":
                     daily_gains["Defense"] += survivor.defense
@@ -1437,7 +1437,7 @@ class Managment(object):
                 daily_gains["Morale"] += survivor.morale
             elif survivor.position == "Farm":
                 daily_gains["Agriculture"] += survivor.agriculture
-            elif survivor.position == "Lab":
+            elif survivor.position == "Engineering Lab":
                 daily_gains["Technology"] += survivor.technology
             elif survivor.position == "Defense":
                 daily_gains["Defense"] += survivor.defense
@@ -1743,7 +1743,7 @@ class Managment(object):
                 daily_gains["Morale"] += survivor.morale
             elif survivor.position == "Farm":
                 daily_gains["Agriculture"] += survivor.agriculture
-            elif survivor.position == "Lab":
+            elif survivor.position == "Engineering Lab":
                 daily_gains["Technology"] += survivor.technology
             elif survivor.position == "Defense":
                 daily_gains["Defense"] += survivor.defense
@@ -1871,7 +1871,7 @@ class Managment(object):
                 daily_gains["Morale"] += survivor.morale
             elif survivor.position == "Farm":
                 daily_gains["Agriculture"] += survivor.agriculture
-            elif survivor.position == "Lab":
+            elif survivor.position == "Engineering Lab":
                 daily_gains["Technology"] += survivor.technology
             elif survivor.position == "Defense":
                 daily_gains["Defense"] += survivor.defense
