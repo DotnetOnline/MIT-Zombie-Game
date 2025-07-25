@@ -1,5 +1,9 @@
 import math
 import tkinter as tk
+
+from pandas.io.sas.sas_constants import subheader_count_offset
+
+from gameplay import scorekeeper
 from ui_elements.button_menu import ButtonMenu
 from ui_elements.capacity_meter import CapacityMeter
 from ui_elements.clock import Clock
@@ -7,7 +11,7 @@ from endpoints.heuristic_interface import HeuristicInterface
 from ui_elements.game_viewer import GameViewer
 from ui_elements.machine_menu import MachineMenu
 from os.path import join
-from config import BG_COLOR, FG_COLOR, BUTTON_BG_COLOR
+from config import BG_COLOR, FG_COLOR, BUTTON_BG_COLOR, BORDER_COLOR
 from ui_elements.management import Managment
 from ui_elements.colony_stats import ColonyStats
 
@@ -26,9 +30,11 @@ class UI(object):
         self.main_frame.pack(fill="both", expand=True)
         self.management_frame = tk.Frame(self.root, bg=BG_COLOR)
         self.scorekeeper = scorekeeper
-        self.managment = Managment(self.root, self.main_frame, self.management_frame, lambda: [self.advance_day(scorekeeper)], scorekeeper)
+        self.managment = Managment(self.root, self.main_frame, self.management_frame, self.start_recruitment_phase, scorekeeper)
         self.days = days
         self.current_day = 0
+        self.data_fp = data_fp
+        self.data_parser = data_parser
 
         self.humanoid = data_parser.get_random()
         
@@ -82,19 +88,20 @@ class UI(object):
         # Display colony stats
         self.colony_stats = ColonyStats(self.main_frame, w, h)
 
-        # Display daily stats panel next to colony stats (COMMENTED OUT - was causing UI overlap)
-        # self.daily_stats_frame = tk.Frame(self.main_frame, bg=BG_COLOR, bd=2, relief="ridge")
-        # self.daily_stats_frame.place(x=970, y=275, width=220, height=220)
-        # self.food_label = tk.Label(self.daily_stats_frame, text="Food: 0", font=("Arial", 13), bg=BG_COLOR, fg=FG_COLOR)
-        # self.food_label.pack(anchor="w", padx=10, pady=5)
-        # self.morale_label = tk.Label(self.daily_stats_frame, text="Morale: 0", font=("Arial", 13), bg=BG_COLOR, fg=FG_COLOR)
-        # self.morale_label.pack(anchor="w", padx=10, pady=5)
-        # self.day_label = tk.Label(self.daily_stats_frame, text="Day: 1", font=("Arial", 13), bg=BG_COLOR, fg=FG_COLOR)
-        # self.day_label.pack(anchor="w", padx=10, pady=5)
-        # self.survivor_label = tk.Label(self.daily_stats_frame, text="Survivors: 0", font=("Arial", 13), bg=BG_COLOR, fg=FG_COLOR)
-        # self.survivor_label.pack(anchor="w", padx=10, pady=5)
-        # self.update_daily_stats(scorekeeper)
-        
+        # Display daily stats panel next to colony stats
+        self.daily_stats_frame = tk.Frame(self.main_frame, width=462, height=150, bg=BG_COLOR, bd=2, highlightbackground=BORDER_COLOR)
+        self.daily_stats_frame.place(x=750, y=620)
+        self.food_label = tk.Label(self.daily_stats_frame, text="Food: 0", font=("Arial", 13), bg=BG_COLOR, fg=BORDER_COLOR)
+        self.food_label.pack(anchor="w", padx=70, pady=5)
+        self.morale_label = tk.Label(self.daily_stats_frame, text="Morale: 0", font=("Arial", 13), bg=BG_COLOR, fg=BORDER_COLOR)
+        self.morale_label.pack(anchor="w", padx=70, pady=5)
+        self.day_label = tk.Label(self.daily_stats_frame, text="Day: 1", font=("Arial", 13), bg=BG_COLOR, fg=BORDER_COLOR)
+        self.day_label.pack(anchor="w", padx=70, pady=5)
+        self.survivor_label = tk.Label(self.daily_stats_frame, text="Survivors: 0", font=("Arial", 13), bg=BG_COLOR, fg=BORDER_COLOR)
+        self.survivor_label.pack(anchor="w", padx=70, pady=5)
+        self.title_label = tk.Label(self.main_frame, text="Today's\nStats:", font=("Arial", 13), bg=BG_COLOR, fg=BORDER_COLOR).place(x=750, y=665)
+        self.update_daily_stats(scorekeeper)
+
         # Display ambulance capacity
         self.capacity_meter = CapacityMeter(self.main_frame, w, h, capacity)
 
@@ -151,6 +158,7 @@ class UI(object):
         # Refresh the management interface to show current data
         self.managment.refresh_all_displays()
         self.root.update_idletasks()  # Force UI update
+        self.managment.handle_events()
 
     def show_main(self):
         self.management_frame.pack_forget()
@@ -158,6 +166,7 @@ class UI(object):
         self.root.update_idletasks()  # Force UI update
 
     def get_next(self, data_fp, data_parser, scorekeeper):
+        print("DEBUG: get_next called")
         remaining = len(data_parser.unvisited)
 
         # Ran out of humanoids? Disable skip/save/squish
@@ -185,3 +194,18 @@ class UI(object):
             self.show_management()  # Show management page when time runs out
         else:
             self.game_viewer.display_score(scorekeeper.get_score())
+
+    def start_recruitment_phase(self):
+        print("DEBUG: start_recruitment_phase called")
+        self.show_main()
+        # Update van capacity UI if changed
+
+        if hasattr(self.scorekeeper, 'capacity') and hasattr(self, 'capacity_meter'):
+            self.capacity_meter.set_max_cap(self.scorekeeper.capacity)
+        self.get_next(self.data_fp, self.data_parser, self.scorekeeper)
+        self.root.update_idletasks()  # Force UI update
+        # Re-enable main action buttons (force after all disables)
+        self.scorekeeper.reset()
+        if hasattr(self, 'button_menu'):
+            for btn in self.button_menu.buttons:
+                btn.config(state="normal")
