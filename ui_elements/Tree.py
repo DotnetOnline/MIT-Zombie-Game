@@ -91,13 +91,13 @@ def upgrade_defense_master(management, scorekeeper):
 
 # Morale upgrades
 def upgrade_basic_morale(management, scorekeeper):
-    management.food_per_agriculture = max(getattr(management, 'food_per_agriculture', 1), 1.05)
+    management.food_per_agriculture = max(getattr(management, 'food_per_agriculture', 1), 1.25)
 
 def upgrade_high_morale(management, scorekeeper):
-    management.food_per_agriculture = max(getattr(management, 'food_per_agriculture', 1), 1.10)
+    management.food_per_agriculture = max(getattr(management, 'food_per_agriculture', 1), 1.5)
 
 def upgrade_morale_master(management, scorekeeper):
-    management.food_per_agriculture = max(getattr(management, 'food_per_agriculture', 1), 1.20)
+    management.food_per_agriculture = max(getattr(management, 'food_per_agriculture', 1), 2.0)
 
 # Combination upgrades
 def upgrade_medtech(management, scorekeeper):
