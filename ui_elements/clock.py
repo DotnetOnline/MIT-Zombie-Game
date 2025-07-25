@@ -17,6 +17,9 @@ class Clock(object):
         self.length = [30, 55]  # Stick Length
         self.width = [3, 6]
         self.fill = [BORDER_COLOR, BORDER_COLOR]  # Use config border color for both hands
+        self.root = root
+        self.real_time_enabled = False
+        self.update_callback = None
 
         self.render()
         self.update_time(init_h, init_m)
@@ -84,6 +87,20 @@ class Clock(object):
                   self.length[n] * math.sin(math.radians(i * 6) - math.radians(90)) + self.y]
             self.canvas.coords(self.sticks[n], tuple(cr))
         return
+
+    def start_real_time_updates(self, update_callback):
+        self.real_time_enabled = True
+        self.update_callback = update_callback
+        self._update_real_time()
+
+    def stop_real_time_updates(self):
+        self.real_time_enabled = False
+        self.update_callback = None
+
+    def _update_real_time(self):
+        if self.real_time_enabled and self.update_callback:
+            self.update_callback()
+            self.root.after(1000, self._update_real_time)
 
 
 # # Main Function Trigger

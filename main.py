@@ -19,7 +19,7 @@ class Main(object):
         self.data_parser = DataParser(self.data_fp)
         self.days = days
         shift_length = 720
-        capacity = 10
+        capacity = 6
         self.scorekeeper = ScoreKeeper(shift_length, capacity)
 
         if mode == 'heuristic':   # Run in background until all humanoids are processed

@@ -17,6 +17,146 @@ import io
 import json
 from ui_elements.end_screen import EndScreen
 import random
+from ui_elements.event_layout import EventLayout
+import functools
+
+# Define unique events and effects for each type
+def medical_kill_survivors(self, n):
+    global survivor_list
+    eligible = [s for s in survivor_list if not getattr(s, 'is_new_today', False)]
+    if eligible:
+        to_remove = min(n, len(eligible))
+        removed = random.sample(eligible, to_remove)
+        survivor_list = [s for s in survivor_list if s not in removed]
+        messagebox.showinfo("Medical Event", f"A deadly outbreak! {to_remove} survivors died.")
+        self.update_colony_gains()
+        self.survivor_count_label.config(text=str(len(survivor_list)))
+
+def medical_reduce_stat(self):
+    self.accumulated_stats["Medicine"] = max(0, self.accumulated_stats["Medicine"] - 5)
+    messagebox.showinfo("Medical Event", "Infection spreads! -5 Medicine stat.")
+
+def medical_no_gain(self):
+    self._medical_no_gain = True
+    messagebox.showinfo("Medical Event", "Medical supplies spoiled! No medicine gain today.")
+
+def morale_double_drop(self):
+    self._morale_double_drop = True
+    messagebox.showinfo("Morale Event", "Panic! Morale drop is doubled today.")
+
+def morale_desertion(self):
+    global survivor_list
+    eligible = [s for s in survivor_list if not getattr(s, 'is_new_today', False)]
+    if eligible:
+        s = random.choice(eligible)
+        survivor_list.remove(s)
+        messagebox.showinfo("Morale Event", f"Desertion! {s.name} left the colony.")
+        self.update_colony_gains()
+        self.survivor_count_label.config(text=str(len(survivor_list)))
+
+def morale_minimum(self):
+    self.morale = min(self.morale, 10)
+    if hasattr(self, 'morale_label'):
+        self.morale_label.config(text=str(self.morale))
+    messagebox.showinfo("Morale Event", "Rumors spread! Morale set to minimum (10) for today.")
+
+def agriculture_reduce_gain(self):
+    self._agriculture_reduce_gain = 0.25
+    messagebox.showinfo("Agriculture Event", "Crop blight! Food gain reduced by 75% today.")
+
+def agriculture_spoil_food(self):
+    loss = min(30, self.total_food_storage)
+    self.total_food_storage -= loss
+    self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
+    messagebox.showinfo("Agriculture Event", f"Pests! Lost {loss} food from storage.")
+
+def agriculture_no_gain(self):
+    self._agriculture_no_gain = True
+    messagebox.showinfo("Agriculture Event", "Drought! No food gain this day.")
+
+def technology_van_seats(self):
+    self._van_seat_penalty = 3
+    messagebox.showinfo("Technology Event", "Van breakdown! Lose 3 seats for today.")
+
+def technology_disable_auto(self):
+    self._auto_assign_disabled = True
+    messagebox.showinfo("Technology Event", "Power outage! No auto-assign available this day.")
+
+def technology_reduce_stat(self):
+    self.accumulated_stats["Technology"] = max(0, self.accumulated_stats["Technology"] - 5)
+    messagebox.showinfo("Technology Event", "Sabotage! -5 Technology stat.")
+
+def defense_breach(self):
+    self.accumulated_stats["Defense"] = max(0, self.accumulated_stats["Defense"] - 10)
+    messagebox.showinfo("Defense Event", "Zombie breach! Defense stat -10.")
+
+def defense_double_event(self):
+    self._defense_double_event = True
+    messagebox.showinfo("Defense Event", "Security lapse! Next day, double event chance.")
+
+def defense_supplies_stolen(self):
+    food_loss = min(20, self.total_food_storage)
+    med_loss = min(10, self.accumulated_stats["Medicine"])
+    self.total_food_storage -= food_loss
+    self.accumulated_stats["Medicine"] -= med_loss
+    self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
+    messagebox.showinfo("Defense Event", f"Supplies stolen! Lost {food_loss} food and {med_loss} medicine.")
+
+def defense_zombie_raid(self):
+    global survivor_list
+    all_survivors = survivor_list.copy()
+    
+    # Steal significant resources
+    food_loss = min(50, self.total_food_storage)
+    med_loss = min(25, self.accumulated_stats["Medicine"])
+    tech_loss = min(15, self.accumulated_stats["Technology"])
+    
+    self.total_food_storage -= food_loss
+    self.accumulated_stats["Medicine"] -= med_loss
+    self.accumulated_stats["Technology"] -= tech_loss
+    self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
+    
+    # Take 2-3 survivors (or all if less than 3)
+    survivors_to_take = min(3, max(2, len(all_survivors)))
+    if all_survivors:
+        taken_survivors = random.sample(all_survivors, survivors_to_take)
+        for survivor in taken_survivors:
+            if survivor in survivor_list:
+                survivor_list.remove(survivor)
+            if hasattr(self, 'scorekeeper') and survivor in self.scorekeeper.van_list:
+                self.scorekeeper.van_list.remove(survivor)
+    
+    # Major morale hit
+    self.morale = max(0, self.morale - 30)
+    
+    messagebox.showerror("ZOMBIE RAID!", f"Zombies have raided your base!\n\nResources stolen:\n- {food_loss} food\n- {med_loss} medicine\n- {tech_loss} technology\n\nSurvivors taken: {survivors_to_take}\n\nMorale dropped by 30!")
+
+medical_events = [
+    ("A deadly outbreak! 2 survivors die.", functools.partial(medical_kill_survivors, n=2)),
+    ("Infection spreads! -5 Medicine stat.", medical_reduce_stat),
+    ("Medical supplies spoiled! No medicine gain today.", medical_no_gain),
+]
+morale_events = [
+    ("Panic! Morale drop is doubled today.", morale_double_drop),
+    ("Desertion! 1 survivor leaves the colony.", morale_desertion),
+    ("Rumors spread! Morale set to minimum (10) for today.", morale_minimum),
+]
+agriculture_events = [
+    ("Crop blight! Food gain reduced by 75% today.", agriculture_reduce_gain),
+    ("Pests! Lose 30 food from storage.", agriculture_spoil_food),
+    ("Drought! No food gain this day.", agriculture_no_gain),
+]
+technology_events = [
+    ("Van breakdown! Lose 3 seats for today.", technology_van_seats),
+    ("Power outage! No auto-assign available this day.", technology_disable_auto),
+    ("Sabotage! -5 Technology stat.", technology_reduce_stat),
+]
+defense_events = [
+    ("Zombie breach! Defense stat -10.", defense_breach),
+    ("Security lapse! Next day, double event chance.", defense_double_event),
+    ("Supplies stolen! Lose 20 food and 10 medicine.", defense_supplies_stolen),
+    ("ZOMBIE RAID! Resources stolen and survivors taken!", defense_zombie_raid),
+]
 
 # Load rolestats.json
 ROLES_PATH = os.path.join('data', 'roledata.json')
@@ -83,7 +223,57 @@ class Managment(object):
         
         # Update skill tree display
         self.update_skill_tree_display()
-        
+
+        # Update Event Probabilities
+        self.refresh_event_probability_display()
+
+    def refresh_event_probability_display(self):
+        for widget in self.prob_side_frame.winfo_children():
+            widget.destroy()
+
+        prob_center_frame = tk.Frame(self.prob_side_frame, bg=BG_COLOR)
+        prob_center_frame.pack(expand=True)
+
+        stat_defs = [
+            ("Morale", "#4a4a20"),
+            ("Technology", "#20204a"),
+            ("Medicine", "#4a2020"),
+            ("Agriculture", "#204a20"),
+            ("Defense", "#4a204a"),
+        ]
+
+        # Calculate daily_gains as if next day started now
+        daily_gains = {
+            "Medicine": sum(1 for s in survivor_list if s.position == "Hospital"),
+            "Morale": sum(1 for s in survivor_list if s.position == "Clown School"),
+            "Agriculture": sum(1 for s in survivor_list if s.position == "Farm"),
+            "Technology": sum(1 for s in survivor_list if s.position == "Engineering Lab"),
+            "Defense": sum(1 for s in survivor_list if s.position == "Defense")
+        }
+        for survivor in survivor_list:
+            if survivor.position == "Hospital":
+                daily_gains["Medicine"] += survivor.medicine
+            elif survivor.position == "Clown School":
+                daily_gains["Morale"] += survivor.morale
+            elif survivor.position == "Farm":
+                daily_gains["Agriculture"] += survivor.agriculture
+            elif survivor.position == "Engineering Lab":
+                daily_gains["Technology"] += survivor.technology
+            elif survivor.position == "Defense":
+                daily_gains["Defense"] += survivor.defense
+
+        # Use next day's threshold
+        event_threshold = pow(2, self.current_day + 1)
+
+        for stat, color in stat_defs:
+            gain = daily_gains.get(stat, 0)
+            chance = int(max(0, 1 - (gain / event_threshold)) * 100) if event_threshold > 0 else 100
+            box = tk.Frame(prob_center_frame, bg=color, bd=2, relief="groove")
+            box.pack(pady=6, fill="x", padx=10)
+            tk.Label(box, text=f"{stat.upper()} EVENT", font=("Segoe UI", 11, "bold"), bg=color, fg="#fffbe0").pack(pady=(4, 0))
+            tk.Label(box, text="Chance of Event", font=("Segoe UI", 9), bg=color, fg="#fffbe0").pack()
+            tk.Label(box, text=f"{chance}%", font=("Segoe UI", 18, "bold"), bg=color, fg="#fffbe0").pack(pady=(0, 4))
+
     def refresh_survivor_roster(self):
         """Refresh the survivor roster display"""
         if hasattr(self, 'roster_frame'):
@@ -112,26 +302,25 @@ class Managment(object):
             # Medicine upgrades
             "basic_medicine": {
                 "name": "Basic Medical Training",
-                "requirements": {"Medicine": 2},
+                "requirements": {"Medicine": 5},
                 "benefit": "0.5% less infection chance",
                 "description": "Basic medical knowledge reduces infection risk"
             },
             "advanced_medicine": {
                 "name": "Advanced Medical Care",
-                "requirements": {"Medicine": 5},
+                "requirements": {"Medicine": 15},
                 "benefit": "1% less infection chance",
                 "description": "Advanced medical techniques"
             },
             "medical_expert": {
                 "name": "Medical Expert",
-                "requirements": {"Medicine": 10},
+                "requirements": {"Medicine": 30},
                 "benefit": "2% less infection chance",
                 "description": "Expert level medical care"
             },
             "master_medic": {
                 "name": "Master Medic",
-                "requirements": {"Medicine": 20},
-                "requirements": {"Medicine": 100},
+                "requirements": {"Medicine": 200},
                 "benefit": "5% less infection chance",
                 "description": "Master level medical expertise"
             },
@@ -139,55 +328,55 @@ class Managment(object):
             # Technology upgrades (10 skills)
             "basic_mechanics": {
                 "name": "Basic Mechanics",
-                "requirements": {"Technology": 2},
+                "requirements": {"Technology": 5},
                 "benefit": "Van uses 10% less fuel",
                 "description": "Basic vehicle maintenance and efficiency"
             },
             "fuel_efficiency": {
                 "name": "Fuel Efficiency Upgrade",
-                "requirements": {"Technology": 4},
+                "requirements": {"Technology": 12},
                 "benefit": "Van moves 10% faster",
                 "description": "Optimize engine for better fuel consumption"
             },
             "van_capacity_1": {
                 "name": "Van Seating Upgrade",
-                "requirements": {"Technology": 6},
+                "requirements": {"Technology": 18},
                 "benefit": "+2 van seats",
                 "description": "Install additional seating in the van"
             },
             "fuel_tank_upgrade": {
                 "name": "Extended Fuel Tank",
-                "requirements": {"Technology": 8},
+                "requirements": {"Technology": 24},
                 "benefit": "+50% fuel tank capacity",
                 "description": "Install larger fuel tank for longer trips"
             },
             "van_capacity_2": {
                 "name": "Van Interior Redesign",
-                "requirements": {"Technology": 50},
+                "requirements": {"Technology": 150},
                 "benefit": "+3 more van seats (total +5)",
                 "description": "Redesign interior for maximum passenger capacity"
             },
             "turbo_engine": {
                 "name": "Turbo Engine Upgrade",
-                "requirements": {"Technology": 80},
+                "requirements": {"Technology": 240},
                 "benefit": "Van moves 30% faster between locations",
                 "description": "High-performance engine for faster travel"
             },
             "van_capacity_3": {
                 "name": "Maximum Capacity Mod",
-                "requirements": {"Technology": 100},
+                "requirements": {"Technology": 300},
                 "benefit": "+3 more van seats (total +10)",
                 "description": "Ultimate van capacity modification"
             },
             "hybrid_system": {
                 "name": "Hybrid Power System",
-                "requirements": {"Technology": 120},
+                "requirements": {"Technology": 360},
                 "benefit": "Van moves a total of 50% faster",
                 "description": "Combination electric-gas hybrid system"
             },
             "van_master": {
                 "name": "Van Master Engineer",
-                "requirements": {"Technology": 1000},
+                "requirements": {"Technology": 3000},
                 "benefit": "Van uses no fuel and carries unlimited passengers",
                 "description": "Ultimate van engineering mastery"
             },
@@ -195,20 +384,20 @@ class Managment(object):
             # Agriculture upgrades
             "basic_farming": {
                 "name": "Basic Farming",
-                "requirements": {"Agriculture": 3},
+                "requirements": {"Agriculture": 9},
                 "benefit": "+20 food storage capacity",
                 "description": "Improved food production"
             },
             "advanced_farming": {
                 "name": "Advanced Agriculture",
-                "requirements": {"Agriculture": 8},
-                "benefit": "+50 food storage capacity",
+                "requirements": {"Agriculture": 16},
+                "benefit": "+30 food storage capacity",
                 "description": "Advanced farming techniques"
             },
             "master_farmer": {
                 "name": "Master Farmer",
-                "requirements": {"Agriculture": 16},
-                "benefit": "+100 food storage capacity",
+                "requirements": {"Agriculture": 24},
+                "benefit": "+50 food storage capacity, 15% less agriculture events",
                 "description": "Master level agriculture"
             },
             
@@ -269,7 +458,7 @@ class Managment(object):
             "sustainable_farming": {
                 "name": "Sustainable Farming",
                 "requirements": {"Agriculture": 30, "Technology": 20},
-                "benefit": "+2 food per day",
+                "benefit": "Double food production per agriculture stat",
                 "description": "Robots now grow your vegetables. They're surprisingly good at it, though they keep trying to water the plants with motor oil"
             },
             "morale_boost_farming": {
@@ -431,6 +620,10 @@ class Managment(object):
         
         # Show stats page by default
         self.switch_tab("stats")
+        
+        # Add Buffs & Debuffs button
+        buffs_btn = ttk.Button(self.management_frame, text="Buffs & Debuffs", command=self.show_buffs_debuffs_popup, style="TButton")
+        buffs_btn.place(relx=0.98, rely=0.01, anchor="ne")
     
     def switch_tab(self, tab_name):
         """Switch between tabs and update button styles"""
@@ -662,7 +855,97 @@ class Managment(object):
                 card_info["frame"].config(bg=dimmed_color)
                 card_info["label"].config(bg=dimmed_color)
                 card_info["value"].config(bg=dimmed_color)
-    
+
+    def handle_events(self):
+        if self.current_day <= 1:
+            return
+        event_switch = {
+            "morale": morale_events,
+            "technology": technology_events,
+            "medicine": medical_events,
+            "defense": defense_events,
+            "agriculture": agriculture_events
+        }
+        stat_colors = {
+            "morale":"#20204a",
+            "technology": "#4a4a20",
+            "medicine": "#4a2020",
+            "agriculture": "#204a20",
+            "defense": "#4a204a",
+        }
+        if len(survivor_list) > 0:
+            daily_gains = {
+                "Medicine": sum(1 for s in survivor_list if s.position == "Hospital"),
+                "Morale": sum(1 for s in survivor_list if s.position == "Clown School"),
+                "Agriculture": sum(1 for s in survivor_list if s.position == "Farm"),
+                "Technology": sum(1 for s in survivor_list if s.position == "Engineering Lab"),
+                "Defense": sum(1 for s in survivor_list if s.position == "Defense")
+            }
+            for survivor in survivor_list:
+                if survivor.position == "Hospital":
+                    daily_gains["Medicine"] += survivor.medicine
+                elif survivor.position == "Clown School":
+                    daily_gains["Morale"] += survivor.morale
+                elif survivor.position == "Farm":
+                    daily_gains["Agriculture"] += survivor.agriculture
+                elif survivor.position == "Engineering Lab":
+                    daily_gains["Technology"] += survivor.technology
+                elif survivor.position == "Defense":
+                    daily_gains["Defense"] += survivor.defense
+            threshold = pow(2, self.current_day-1)
+            events_triggered = 0
+            for stat in daily_gains.keys():
+                if events_triggered >= 3:
+                    break
+                gain = daily_gains[stat]
+                chance = round((gain/threshold)*100)
+                chance = min(100, chance)
+                
+                # Apply event reduction based on skills
+                if stat.lower() == "agriculture" and getattr(self, '_agriculture_event_reduction', 0) > 0:
+                    chance = max(0, chance - (chance * self._agriculture_event_reduction))
+                elif stat.lower() == "medicine" and getattr(self, '_medical_event_reduction', 0) > 0:
+                    chance = max(0, chance - (chance * self._medical_event_reduction))
+                elif stat.lower() == "defense" and getattr(self, '_defense_event_reduction', 0) > 0:
+                    chance = max(0, chance - (chance * self._defense_event_reduction))
+                
+                if chance < random.randint(0,100):
+                    stat_key = stat.lower()
+                    possible_events = event_switch.get(stat_key, [])
+                    if not possible_events:
+                        continue
+                    event_idx = random.randint(0, len(possible_events)-1)
+                    event_msg, event_func = possible_events[event_idx]
+                    event_func(self)
+                    events_triggered += 1
+        # Add new event debuffs
+        event_debuffs = [
+            ("Auto-feed disabled today.", lambda: setattr(self, '_auto_feed_disabled', True)),
+            ("Auto-assign disabled today.", lambda: setattr(self, '_auto_assign_disabled', True)),
+            ("Survivor roles randomly reassigned today.", self.randomly_assign_roles)
+        ]
+        # Randomly trigger one of these as a mild event (example logic, integrate with your event system)
+        if random.random() < 0.2:  # 20% chance for a mild event
+            msg, effect = random.choice(event_debuffs)
+            effect()
+            self.active_event_messages.append(msg)
+
+    def remove_percent_of_survivors(self, percent):
+        global survivor_list
+
+        if not survivor_list:
+            print("No survivors to remove.")
+            return
+
+        n_to_remove = max(1, int(len(survivor_list) * (percent / 100)))
+        n_to_remove = min(n_to_remove, len(survivor_list))  # Safety cap
+
+        to_remove = random.sample(survivor_list, n_to_remove)
+
+        survivor_list = [x for x in survivor_list if x not in to_remove]
+
+        print(f"Removed {n_to_remove} survivor(s).")
+
     def _darken_color(self, hex_color, amount=0.5):
         """Utility to darken a hex color"""
         hex_color = hex_color.lstrip('#')
@@ -675,117 +958,123 @@ class Managment(object):
     def create_stats_page(self, parent):
         self.stats_page_frame = tk.Frame(parent, bg=BG_COLOR)
         self.stats_page_frame.pack(fill="both", expand=True)
-        main_container = tk.Frame(self.stats_page_frame, bg="#1a1a1a", relief="raised", bd=2)
-        main_container.pack(side="left", fill="both", expand=True, padx=40, pady=30)
-        main_container.config(width=900)
-        main_container.pack_propagate(False)
-        tk.Label(main_container, text="Stats & Management", font=("Segoe UI", 22, "bold"), bg="#1a1a1a", fg=FG_COLOR).pack(pady=(20, 10))
+        # --- Make main_container scrollable vertically ---
+        container_canvas = tk.Canvas(self.stats_page_frame, bg="#1a1a1a", highlightthickness=0, width=900, height=900)
+        container_scrollbar = tk.Scrollbar(self.stats_page_frame, orient="vertical", command=container_canvas.yview)
+        scrollable_main_container = tk.Frame(container_canvas, bg="#1a1a1a", relief="raised", bd=2)
+        scrollable_main_container.bind(
+            "<Configure>",
+            lambda e: container_canvas.configure(scrollregion=container_canvas.bbox("all"))
+        )
+        container_canvas.create_window((0, 0), window=scrollable_main_container, anchor="nw")
+        container_canvas.configure(yscrollcommand=container_scrollbar.set)
+        container_canvas.pack(side="left", fill="both", expand=True)
+        container_scrollbar.pack(side="right", fill="y")
+        main_container = scrollable_main_container
+        tk.Label(main_container, text="Stats & Management", font=("Segoe UI", 28, "bold"), bg="#1a1a1a", fg=FG_COLOR).pack(pady=(24, 16))
         resources_frame = tk.Frame(main_container, bg="#1a1a1a", relief="raised", bd=2)
-        resources_frame.pack(fill="x", pady=(0, 20))
-        tk.Label(resources_frame, text="BASE RESOURCES", font=("Segoe UI", 16, "bold"), bg="#1a1a1a", fg="#ffffff").pack(pady=(10, 5))
+        resources_frame.pack(fill="x", pady=(0, 8))
+        tk.Label(resources_frame, text="BASE RESOURCES", font=("Segoe UI", 20, "bold"), bg="#1a1a1a", fg="#ffffff").pack(pady=(8, 4))
         resource_grid = tk.Frame(resources_frame, bg="#1a1a1a")
-        resource_grid.pack(pady=(0, 10))
+        resource_grid.pack(pady=(0, 8))
         for i in range(4):
             resource_grid.grid_columnconfigure(i, weight=1)
-        food_card = tk.Frame(resource_grid, bg="#1a2e1a", relief="raised", bd=1, width=180, height=80)
-        food_card.grid(row=0, column=0, padx=12, pady=8, ipadx=10, ipady=10, sticky="nsew")
+        card_width = 180
+        card_height = 90
+        food_card = tk.Frame(resource_grid, bg="#1a2e1a", relief="raised", bd=1, width=card_width, height=card_height)
+        food_card.grid(row=0, column=0, padx=18, pady=10, ipadx=10, ipady=10, sticky="nsew")
         food_card.pack_propagate(False)
-        tk.Label(food_card, text="FOOD", font=("Segoe UI", 12, "bold"), bg="#1a2e1a", fg="#ffffff").pack()
-        tk.Label(food_card, text="Storage", font=("Segoe UI", 10), bg="#1a2e1a", fg="#cccccc").pack()
-        self.food_label = tk.Label(food_card, text=f"{self.total_food_storage} / {self.max_food_storage}", font=("Segoe UI", 16, "bold"), bg="#1a2e1a", fg="#ffffff")
-        self.food_label.pack(pady=2)
-
-        # Morale card (replaces Technology)
-        morale_card = tk.Frame(resource_grid, bg="#1c1a2e", relief="raised", bd=1, width=180, height=80)
-        morale_card.grid(row=0, column=1, padx=12, pady=8, ipadx=10, ipady=10, sticky="nsew")
+        tk.Label(food_card, text="FOOD", font=("Segoe UI", 14, "bold"), bg="#1a2e1a", fg="#ffffff").pack()
+        tk.Label(food_card, text="Storage", font=("Segoe UI", 11), bg="#1a2e1a", fg="#cccccc").pack()
+        self.food_label = tk.Label(food_card, text=f"{self.total_food_storage} / {self.max_food_storage}", font=("Segoe UI", 22, "bold"), bg="#1a2e1a", fg="#ffffff")
+        self.food_label.pack(pady=4)
+        morale_card = tk.Frame(resource_grid, bg="#1c1a2e", relief="raised", bd=1, width=card_width, height=card_height)
+        morale_card.grid(row=0, column=1, padx=18, pady=10, ipadx=10, ipady=10, sticky="nsew")
         morale_card.pack_propagate(False)
-        tk.Label(morale_card, text="MORALE", font=("Segoe UI", 12, "bold"), bg="#1c1a2e", fg="#ffffff").pack()
-        tk.Label(morale_card, text="Current", font=("Segoe UI", 10), bg="#1c1a2e", fg="#cccccc").pack()
-        self.morale_label = tk.Label(morale_card, text=str(self.morale), font=("Segoe UI", 16, "bold"), bg="#1c1a2e", fg="#ffffff")
-        self.morale_label.pack(pady=2)
-        checkpoint_card = tk.Frame(resource_grid, bg="#2e2e1a", relief="raised", bd=1, width=180, height=80)
-        checkpoint_card.grid(row=0, column=2, padx=12, pady=8, ipadx=10, ipady=10, sticky="nsew")
+        tk.Label(morale_card, text="MORALE", font=("Segoe UI", 14, "bold"), bg="#1c1a2e", fg="#ffffff").pack()
+        tk.Label(morale_card, text="Current", font=("Segoe UI", 11), bg="#1c1a2e", fg="#cccccc").pack()
+        self.morale_label = tk.Label(morale_card, text=str(self.morale), font=("Segoe UI", 22, "bold"), bg="#1c1a2e", fg="#ffffff")
+        self.morale_label.pack(pady=4)
+        checkpoint_card = tk.Frame(resource_grid, bg="#2e2e1a", relief="raised", bd=1, width=card_width, height=card_height)
+        checkpoint_card.grid(row=0, column=2, padx=18, pady=10, ipadx=10, ipady=10, sticky="nsew")
         checkpoint_card.pack_propagate(False)
-        tk.Label(checkpoint_card, text="MILESTONES", font=("Segoe UI", 12, "bold"), bg="#2e2e1a", fg="#ffffff").pack()
-        tk.Label(checkpoint_card, text="Reached", font=("Segoe UI", 10), bg="#2e2e1a", fg="#cccccc").pack()
-        self.checkpoint_label = tk.Label(checkpoint_card, text=str(self.checkpoint_count), font=("Segoe UI", 16, "bold"), bg="#2e2e1a", fg="#ffffff")
-        self.checkpoint_label.pack(pady=2)
-        day_card = tk.Frame(resource_grid, bg="#2e1a2e", relief="raised", bd=1, width=180, height=80)
-        day_card.grid(row=0, column=3, padx=12, pady=8, ipadx=10, ipady=10, sticky="nsew")
+        tk.Label(checkpoint_card, text="MILESTONES", font=("Segoe UI", 14, "bold"), bg="#2e2e1a", fg="#ffffff").pack()
+        tk.Label(checkpoint_card, text="Reached", font=("Segoe UI", 11), bg="#2e2e1a", fg="#cccccc").pack()
+        self.checkpoint_label = tk.Label(checkpoint_card, text=str(self.checkpoint_count), font=("Segoe UI", 22, "bold"), bg="#2e2e1a", fg="#ffffff")
+        self.checkpoint_label.pack(pady=4)
+        day_card = tk.Frame(resource_grid, bg="#2e1a2e", relief="raised", bd=1, width=card_width, height=card_height)
+        day_card.grid(row=0, column=3, padx=18, pady=10, ipadx=10, ipady=10, sticky="nsew")
         day_card.pack_propagate(False)
-        tk.Label(day_card, text="DAY", font=("Segoe UI", 12, "bold"), bg="#2e1a2e", fg="#ffffff").pack()
-        tk.Label(day_card, text="Current", font=("Segoe UI", 10), bg="#2e1a2e", fg="#cccccc").pack()
-        self.day_label = tk.Label(day_card, text=str(self.current_day), font=("Segoe UI", 16, "bold"), bg="#2e1a2e", fg="#ffffff")
-        self.day_label.pack(pady=2)
-
-        # --- Base Stats Section (replaces radar chart) ---
-        base_stats_frame = tk.Frame(main_container, bg="#181818", relief="ridge", bd=2)
-        base_stats_frame.pack(fill="x", pady=(0, 20))
-        tk.Label(base_stats_frame, text="BASE STATS", font=("Segoe UI", 16, "bold"), bg="#181818", fg="#ffffff").pack(pady=(10, 5))
-        stats_grid = tk.Frame(base_stats_frame, bg="#181818")
-        stats_grid.pack(pady=(0, 10), fill="x", expand=True)
-        stats_grid.grid_columnconfigure(0, weight=1)
-        stat_names = ["Medicine", "Morale", "Agriculture", "Technology", "Defense"]
-        stat_colors = ["#e74c3c", "#2980b9", "#27ae60", "#f1c40f", "#8e44ad"]
-        for i, stat in enumerate(stat_names):
-            stat_row = tk.Frame(stats_grid, bg="#181818")
-            stat_row.pack(fill="x", pady=6, expand=True)
-            tk.Label(stat_row, text=stat, font=("Segoe UI", 12, "bold"), bg="#181818", fg=stat_colors[i], width=12, anchor="w").pack(side="left")
-            value = self.accumulated_stats.get(stat, 0)
-            bar = tk.Canvas(stat_row, width=220, height=22, bg="#222222", highlightthickness=0)
-            bar.pack(side="left", padx=8, fill="x", expand=True)
-            bar_length = min(220, value * 8)
-            bar.create_rectangle(2, 2, bar_length, 20, fill=stat_colors[i], outline=stat_colors[i], width=0)
-            bar.create_oval(bar_length-10, 2, bar_length+10, 22, fill=stat_colors[i], outline=stat_colors[i])
-            tk.Label(stat_row, text=str(value), font=("Segoe UI", 12, "bold"), bg="#181818", fg=stat_colors[i], width=4, anchor="e").pack(side="left")
-
+        tk.Label(day_card, text="DAY", font=("Segoe UI", 14, "bold"), bg="#2e1a2e", fg="#ffffff").pack()
+        tk.Label(day_card, text="Current", font=("Segoe UI", 11), bg="#2e1a2e", fg="#cccccc").pack()
+        self.day_label = tk.Label(day_card, text=str(self.current_day), font=("Segoe UI", 22, "bold"), bg="#2e1a2e", fg="#ffffff")
+        self.day_label.pack(pady=4)
         # Add new stats: Survivor count, average food cost per day, daily food usage
-        extra_stats_frame = tk.Frame(main_container, bg="#1a1a1a", relief="raised", bd=2)
-        extra_stats_frame.pack(fill="x", pady=(0, 20))
-        tk.Label(extra_stats_frame, text="COLONY DAILY STATS", font=("Segoe UI", 16, "bold"), bg="#1a1a1a", fg="#ffffff").pack(pady=(10, 5))
-        extra_grid = tk.Frame(extra_stats_frame, bg="#1a1a1a")
-        extra_grid.pack(pady=(0, 10))
-        for i in range(3):
-            extra_grid.grid_columnconfigure(i, weight=1)
         all_survivors = self.get_all_survivors()
         survivor_count = len(all_survivors)
-        survivor_card = tk.Frame(extra_grid, bg="#1a2e2e", relief="raised", bd=1, width=180, height=80)
-        survivor_card.grid(row=0, column=0, padx=12, pady=8, ipadx=10, ipady=10, sticky="nsew")
+        extra_stats_frame = tk.Frame(main_container, bg="#1a1a1a", relief="raised", bd=2)
+        extra_stats_frame.pack(fill="x", pady=(0, 8))
+        tk.Label(extra_stats_frame, text="COLONY DAILY USAGE", font=("Segoe UI", 20, "bold"), bg="#1a1a1a", fg="#ffffff").pack(pady=(8, 4))
+        extra_grid = tk.Frame(extra_stats_frame, bg="#1a1a1a")
+        extra_grid.pack(pady=(0, 8))
+        for i in range(4):
+            extra_grid.grid_columnconfigure(i, weight=1)
+        stat_card_width = 140
+        stat_card_height = 70
+        survivor_card = tk.Frame(extra_grid, bg="#1a2e2e", relief="raised", bd=1, width=stat_card_width, height=stat_card_height)
+        survivor_card.grid(row=0, column=0, padx=14, pady=8, ipadx=10, ipady=10, sticky="nsew")
         survivor_card.pack_propagate(False)
-        tk.Label(survivor_card, text="SURVIVORS", font=("Segoe UI", 12, "bold"), bg="#1a2e2e", fg="#ffffff").pack()
-        self.survivor_count_label = tk.Label(survivor_card, text=str(survivor_count), font=("Segoe UI", 16, "bold"), bg="#1a2e2e", fg="#ffffff")
+        tk.Label(survivor_card, text="SURVIVORS", font=("Segoe UI", 13, "bold"), bg="#1a2e2e", fg="#ffffff").pack()
+        self.survivor_count_label = tk.Label(survivor_card, text=str(survivor_count), font=("Segoe UI", 18, "bold"), bg="#1a2e2e", fg="#ffffff")
         self.survivor_count_label.pack(pady=2)
         avg_food_cost = self.food_cost_per_survivor
-        avg_food_card = tk.Frame(extra_grid, bg="#2e1a1a", relief="raised", bd=1, width=180, height=80)
-        avg_food_card.grid(row=0, column=1, padx=12, pady=8, ipadx=10, ipady=10, sticky="nsew")
+        avg_food_card = tk.Frame(extra_grid, bg="#2e1a1a", relief="raised", bd=1, width=stat_card_width, height=stat_card_height)
+        avg_food_card.grid(row=0, column=1, padx=14, pady=8, ipadx=10, ipady=10, sticky="nsew")
         avg_food_card.pack_propagate(False)
-        tk.Label(avg_food_card, text="AVG FOOD COST", font=("Segoe UI", 12, "bold"), bg="#2e1a1a", fg="#ffffff").pack()
-        self.avg_food_label = tk.Label(avg_food_card, text=f"{avg_food_cost} / day", font=("Segoe UI", 16, "bold"), bg="#2e1a1a", fg="#ffffff")
+        tk.Label(avg_food_card, text="FOOD COST/PERSON", font=("Segoe UI", 13, "bold"), bg="#2e1a1a", fg="#ffffff").pack()
+        self.avg_food_label = tk.Label(avg_food_card, text=f"{avg_food_cost} / day", font=("Segoe UI", 18, "bold"), bg="#2e1a1a", fg="#ffffff")
         self.avg_food_label.pack(pady=2)
-        daily_food_usage = survivor_count * self.food_cost_per_survivor
-        daily_food_card = tk.Frame(extra_grid, bg="#2e2e1a", relief="raised", bd=1, width=180, height=80)
-        daily_food_card.grid(row=0, column=2, padx=12, pady=8, ipadx=10, ipady=10, sticky="nsew")
+        daily_food_usage = survivor_count * 5
+        daily_food_card = tk.Frame(extra_grid, bg="#2e2e1a", relief="raised", bd=1, width=stat_card_width, height=stat_card_height)
+        daily_food_card.grid(row=0, column=2, padx=14, pady=8, ipadx=10, ipady=10, sticky="nsew")
         daily_food_card.pack_propagate(False)
-        tk.Label(daily_food_card, text="DAILY FOOD USAGE", font=("Segoe UI", 12, "bold"), bg="#2e2e1a", fg="#ffffff").pack()
-        self.daily_food_label = tk.Label(daily_food_card, text=f"{daily_food_usage}", font=("Segoe UI", 16, "bold"), bg="#2e2e1a", fg="#ffffff")
+        tk.Label(daily_food_card, text="DAILY FOOD USAGE", font=("Segoe UI", 13, "bold"), bg="#2e2e1a", fg="#ffffff").pack()
+        self.daily_food_label = tk.Label(daily_food_card, text=f"{daily_food_usage}", font=("Segoe UI", 18, "bold"), bg="#2e2e1a", fg="#ffffff")
         self.daily_food_label.pack(pady=2)
-        
-        # --- Survivor Roster Section ---
-        self.roster_frame = tk.Frame(main_container, bg="#181818", relief="ridge", bd=2)
-        self.roster_frame.pack(fill="x", pady=(0, 20))
-        tk.Label(self.roster_frame, text="Survivor Roster", font=("Segoe UI", 16, "bold"), bg="#181818", fg="#ffffff").pack(pady=(10, 5))
-        
-        # Show both permanent colony members and van passengers
-        all_survivors = self.get_all_survivors()
-        for survivor in all_survivors:
-            info = f"{survivor.name}  |  {getattr(survivor, 'profession', 'Unknown')}  |  Role: {survivor.position}"
-            tk.Label(self.roster_frame, text=info, font=("Segoe UI", 12), bg="#181818", fg="#e0e0e0", anchor="w").pack(fill="x", padx=20, pady=2)
+        # Add Daily Morale Cost card here
+        morale_cost = survivor_count * 2
+        morale_cost_card = tk.Frame(extra_grid, bg="#1c1a2e", relief="raised", bd=1, width=stat_card_width, height=stat_card_height)
+        morale_cost_card.grid(row=0, column=3, padx=14, pady=8, ipadx=10, ipady=10, sticky="nsew")
+        morale_cost_card.pack_propagate(False)
+        tk.Label(morale_cost_card, text="DAILY MORALE COST", font=("Segoe UI", 13, "bold"), bg="#1c1a2e", fg="#ffffff").pack()
+        self.daily_morale_cost_label = tk.Label(morale_cost_card, text=str(morale_cost), font=("Segoe UI", 18, "bold"), bg="#1c1a2e", fg="#ffffff")
+        self.daily_morale_cost_label.pack(pady=2)
+        # --- Only one Daily Colony Stat Gains Section ---
+        gains_section_frame = tk.Frame(main_container, bg="#181818", relief="ridge", bd=2)
+        gains_section_frame.pack(fill="x", pady=(0, 8))
+        tk.Label(gains_section_frame, text="DAILY COLONY STAT GAINS", font=("Segoe UI", 16, "bold"), bg="#181818", fg="#ffffff").pack(pady=(8, 4))
+        gains_grid = tk.Frame(gains_section_frame, bg="#181818")
+        gains_grid.pack(pady=(0, 8), fill="x", expand=True)
+        stat_names = ["Medicine", "Morale", "Agriculture", "Technology", "Defense"]
+        stat_colors = ["#1a2e2e", "#1c1a2e", "#1a2e1a", "#2e1a1a", "#2e2e1a"]
+        card_width = 140
+        card_height = 55
+        self.daily_colony_gain_labels = {}
+        for i, stat in enumerate(stat_names):
+            stat_card = tk.Frame(gains_grid, bg=stat_colors[i], relief="raised", bd=2, width=card_width, height=card_height)
+            stat_card.pack(side="left", padx=6, pady=2, fill="y", expand=True)
+            stat_card.pack_propagate(False)
+            tk.Label(stat_card, text=stat, font=("Segoe UI", 11, "bold"), bg=stat_colors[i], fg="#ffffff").pack(pady=(6, 0))
+            label = tk.Label(stat_card, text="0", font=("Segoe UI", 15, "bold"), bg=stat_colors[i], fg="#ffffff")
+            label.pack(pady=(0, 6))
+            self.daily_colony_gain_labels[stat] = label
+        self.update_colony_gains()
 
         # Probability boxes frame (right, in the empty area)
         self.prob_side_frame = tk.Frame(self.stats_page_frame, bg=BG_COLOR)
-        self.prob_side_frame.pack(side="left", fill="both", expand=True, padx=40, pady=30)
+        self.prob_side_frame.pack(side="left", fill="both", expand=True, padx=40, pady=10)  # Move up by reducing pady
         prob_center_frame = tk.Frame(self.prob_side_frame, bg=BG_COLOR)
-        prob_center_frame.pack(expand=True)
+        prob_center_frame.pack(expand=True, pady=(0, 0))  # Remove extra vertical padding
 
         # Stat probability logic (event chance)
         stat_defs = [
@@ -806,14 +1095,16 @@ class Managment(object):
                 stat_totals["Defense"] += getattr(s, "defense", 0)
         max_stat = 20
         for stat, color in stat_defs:
-            stat_val = stat_totals[stat]
-            prob = max(0, 1 - (stat_val / max_stat))
+            stat_val = self.accumulated_stats[stat]
+            event_threshold = pow(2, self.current_day)
+            prob = max(0, 1-(stat_val / event_threshold))
+            print(stat,stat_val, event_threshold, prob)
             percent = int(prob * 100)
             box = tk.Frame(prob_center_frame, bg=color, bd=2, relief="groove")
-            box.pack(pady=12, fill="x", padx=10)
-            tk.Label(box, text=f"{stat.upper()} EVENT", font=("Segoe UI", 11, "bold"), bg=color, fg="#fffbe0").pack(pady=(8, 0))
-            tk.Label(box, text="Probability", font=("Segoe UI", 9), bg=color, fg="#fffbe0").pack()
-            tk.Label(box, text=f"{percent}%", font=("Segoe UI", 18, "bold"), bg=color, fg="#fffbe0").pack(pady=(0, 8))
+            box.pack(pady=6, fill="x", padx=10)
+            tk.Label(box, text=f"{stat.upper()} EVENT", font=("Segoe UI", 11, "bold"), bg=color, fg="#fffbe0").pack(pady=(4, 0))
+            tk.Label(box, text="Chance of Event", font=("Segoe UI", 9), bg=color, fg="#fffbe0").pack()
+            tk.Label(box, text=f"{percent}%", font=("Segoe UI", 18, "bold"), bg=color, fg="#fffbe0").pack(pady=(0, 4))
 
         # Initialize the dropdown values (if needed elsewhere)
         self.update_survivor_dropdown()
@@ -833,11 +1124,9 @@ class Managment(object):
             'Boxer': 'Defense'  # Defense focus
         }
         for survivor in self.get_all_survivors():
-            # Use profession attribute to determine job assignment
             if hasattr(survivor, 'profession') and survivor.profession in profession_to_job:
                 survivor.position = profession_to_job[survivor.profession]
             else:
-                # Fallback: assign based on highest stat
                 stats = {
                     'medicine': getattr(survivor, 'medicine', 0),
                     'morale': getattr(survivor, 'morale', 0),
@@ -857,6 +1146,8 @@ class Managment(object):
         self.update_survivor_dropdown()
         self.update_base_stats()
         self.update_survivor_stats()
+        self.refresh_event_probability_display()
+        self.update_colony_gains()
         messagebox.showinfo("Auto Assign", "All survivors assigned to jobs based on their professions!")
 
     def create_survivor_actions_page(self, parent):
@@ -946,6 +1237,8 @@ class Managment(object):
                 s.position = v.get()
                 self.create_survivor_action_widgets()
                 self.update_base_stats()
+                self.refresh_event_probability_display()
+                self.update_colony_gains()
             role_dropdown = ttk.Combobox(info_container, values=role_options, textvariable=role_var, state='readonly', width=12)
             role_dropdown.pack(anchor="w", pady=1)
             role_dropdown.bind("<<ComboboxSelected>>", on_role_change)
@@ -956,9 +1249,7 @@ class Managment(object):
             ttk.Button(actions_frame, text="Feed", command=lambda s=survivor: self.feed_survivor(s), style="TButton").pack(side="left", padx=(0, 5))
             ttk.Button(actions_frame, text="Kick Out", command=lambda s=survivor: self.kick_survivor(s), style="TButton").pack(side="left")
     def feed_survivor(self, survivor):
-        all_survivors = self.get_all_survivors()
-        idx = all_survivors.index(survivor)
-        cost = idx + 1  # 1 for first, 2 for second, etc.
+        cost = 5
         if self.total_food_storage >= cost:
             self.total_food_storage -= cost
             self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
@@ -975,9 +1266,9 @@ class Managment(object):
     def feed_all_survivors(self):
         all_survivors = self.get_all_survivors()
         fed_count = 0
-        for idx, survivor in enumerate(all_survivors):
+        cost = 5
+        for survivor in all_survivors:
             if not getattr(survivor, 'fed_today', False):
-                cost = idx + 1  # 1 for first, 2 for second, etc.
                 if self.total_food_storage >= cost:
                     self.total_food_storage -= cost
                     survivor.morale += 2
@@ -993,7 +1284,10 @@ class Managment(object):
         messagebox.showinfo("Fed All Survivors", f"Fed {fed_count} survivors. Remaining food: {self.total_food_storage}")
     
     def auto_assign_idle_roles(self):
-        # Only assign jobs to survivors who are currently "Idle"
+        if getattr(self, '_auto_assign_disabled', False):
+            messagebox.showwarning("Auto Assign Disabled", "Auto-assign is currently disabled due to a power outage!")
+            return
+            
         profession_to_job = {
             'Doctor': 'Hospital',
             'Therapist': 'Clown School', 
@@ -1010,9 +1304,6 @@ class Managment(object):
         all_survivors = self.get_all_survivors()
         for survivor in all_survivors:
             if survivor.position == "Idle":
-                # First check if we can restore their profession-based job
-                # (This assumes they had a profession before being set to Idle)
-                # For now, assign based on highest stat
                 stats = {
                     'medicine': getattr(survivor, 'medicine', 0),
                     'morale': getattr(survivor, 'morale', 0),
@@ -1031,16 +1322,19 @@ class Managment(object):
                 survivor.position = stat_to_job[highest_stat]
                 assigned_count += 1
         if assigned_count > 0:
-            self.create_survivor_action_widgets()  # Refresh display
+            self.create_survivor_action_widgets()
             self.update_base_stats()
+            self.refresh_event_probability_display()
+            self.update_colony_gains()
             messagebox.showinfo("Auto Assign", f"Assigned {assigned_count} idle survivors to jobs based on their highest stats!")
         else:
+            self.refresh_event_probability_display()
+            self.update_colony_gains()
             messagebox.showinfo("Auto Assign", "No idle survivors to assign!")
     
     def kick_survivor(self, survivor):
         result = messagebox.askyesno("Kick Survivor", f"Are you sure you want to kick {survivor.name} out of the base? This action cannot be undone!")
         if result:
-            # Remove from the appropriate list (van or colony)
             if hasattr(self, 'scorekeeper') and survivor in self.scorekeeper.van_list:
                 self.scorekeeper.van_list.remove(survivor)
             elif survivor in survivor_list:
@@ -1051,9 +1345,11 @@ class Managment(object):
             if hasattr(self, 'morale_label'):
                 self.morale_label.config(text=str(self.morale))
             messagebox.showinfo("Survivor Kicked", f"{survivor.name} has been kicked out of the base. Morale dropped by 10!")
-            self.create_survivor_action_widgets()  # Refresh display
-            self.update_survivor_dropdown()  # Update dropdown
-            self.update_base_stats()  # Update charts
+            self.create_survivor_action_widgets()
+            self.update_survivor_dropdown()
+            self.update_base_stats()
+            self.update_colony_gains()
+            self.survivor_count_label.config(text=str(len(survivor_list)))
     
     def show_stats_page(self):
         if hasattr(self, 'survivor_actions_frame') and self.survivor_actions_frame:
@@ -1097,17 +1393,9 @@ class Managment(object):
         messagebox.showinfo("Checkpoint", f"Checkpoint reached! Technology bar increased to {self.technology_bar}")
     
     def test_add_stats(self):
-        """Test function to manually add accumulated stats for testing"""
-        # Add 3 points to each stat for testing
         for stat in self.accumulated_stats.keys():
             self.accumulated_stats[stat] += 3
-        
-        # Update displays
-        if hasattr(self, 'accumulated_stat_labels') and self.accumulated_stat_labels:
-            for stat, value in self.accumulated_stats.items():
-                if stat in self.accumulated_stat_labels:
-                    self.accumulated_stat_labels[stat].config(text=str(value))
-        
+        self.refresh_event_probability_display()
         self.update_skill_tree_display()
         messagebox.showinfo("Test Stats Added", "Added 3 points to all accumulated stats for testing!")
     
@@ -1119,23 +1407,28 @@ class Managment(object):
     
     def advance_day(self):
         all_survivors = self.get_all_survivors()
+        # Remove any survivor who is not fed, but first ask the player
         unfed_survivors = [s for s in all_survivors if not getattr(s, 'fed_today', False)]
-        food_needed = 0
-        food_costs = []
-        for i in range(len(all_survivors)):
-            cost = self.food_cost_per_survivor
-            food_costs.append(cost)
-            food_needed += cost
+        if unfed_survivors:
+            names = ', '.join(s.name for s in unfed_survivors)
+            proceed = messagebox.askyesno("Unfed Survivors", f"The following survivors are unfed and will die: {names}\nDo you want to continue?")
+            if not proceed:
+                return False
+            for s in unfed_survivors:
+                if hasattr(self, 'scorekeeper') and s in self.scorekeeper.van_list:
+                    self.scorekeeper.van_list.remove(s)
+                elif s in survivor_list:
+                    survivor_list.remove(s)
+            messagebox.showinfo("Unfed Survivors", f"The following survivors died because they were not fed: {names}")
+        # Reset fed_today and is_new_today for all survivors for the next day
+        for s in self.get_all_survivors():
+            s.fed_today = False
+            s.is_new_today = False
+        food_needed = len(all_survivors) * self.food_cost_per_survivor
         survivors_fed = len(all_survivors)
         if self.total_food_storage < food_needed:
             running_food = self.total_food_storage
-            survivors_fed = 0
-            for cost in food_costs:
-                if running_food >= cost:
-                    running_food -= cost
-                    survivors_fed += 1
-                else:
-                    break
+            survivors_fed = running_food // self.food_cost_per_survivor
             survivors_unfed = all_survivors[survivors_fed:]
             if survivors_unfed:
                 names = ', '.join(s.name for s in survivors_unfed)
@@ -1152,11 +1445,12 @@ class Managment(object):
                         self.morale = 0
                     if hasattr(self, 'morale_label'):
                         self.morale_label.config(text=str(self.morale))
-            self.total_food_storage -= sum(food_costs[:survivors_fed])
+            self.total_food_storage -= survivors_fed * self.food_cost_per_survivor
         else:
             self.total_food_storage -= food_needed
         self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
         self.current_day += 1
+        self.handle_events()
         morale_decrease = 2 * len(all_survivors)
         self.morale -= morale_decrease
         if self.morale > 100:
@@ -1186,7 +1480,7 @@ class Managment(object):
                 daily_gains["Morale"] += survivor.morale
             elif survivor.position == "Farm":
                 daily_gains["Agriculture"] += survivor.agriculture
-            elif survivor.position == "Lab":
+            elif survivor.position == "Engineering Lab":
                 daily_gains["Technology"] += survivor.technology
             elif survivor.position == "Defense":
                 daily_gains["Defense"] += survivor.defense
@@ -1205,12 +1499,11 @@ class Managment(object):
         self.update_skill_tree_display()
         if hasattr(self, 'morale_label'):
             self.morale_label.config(text=str(self.morale))
-        for survivor in all_survivors:
-            survivor.fed_today = False
         if gain_text:
             messagebox.showinfo("Day Advanced", f"Day {self.current_day}\n\nDaily Gains:\n" + "\n".join(gain_text) + f"\n\nMorale: {self.morale}\nTotal accumulated stats updated!" + (f"\n{removed} survivors left due to low morale!" if removed else ""))
         else:
             messagebox.showinfo("Day Advanced", f"Day {self.current_day}\n\nNo workers assigned - no stat gains today!\nMorale: {self.morale}" + (f"\n{removed} survivors left due to low morale!" if removed else ""))
+
         return True
     
     def update_skill_tree_display(self):
@@ -1295,17 +1588,12 @@ class Managment(object):
                                     grandchild.config(fg="#ffffff")
 
     def add_accumulated_stat(self, stat, amount):
-        """Add to accumulated stats and update displays"""
         self.accumulated_stats[stat] = self.accumulated_stats.get(stat, 0) + amount
-        
-        # Update accumulated stat labels
         if hasattr(self, 'accumulated_stat_labels') and stat in self.accumulated_stat_labels:
             self.accumulated_stat_labels[stat].config(text=str(self.accumulated_stats[stat]))
-        
-        # Update skill tree display
         self.update_skill_tree_display()
         self.check_and_apply_skill_benefits()
-        
+        self.refresh_event_probability_display()
         messagebox.showinfo("Stat Added", f"Added {amount} {stat}! Total: {self.accumulated_stats[stat]}")
 
     # Logic Functions    
@@ -1324,7 +1612,6 @@ class Managment(object):
         if not selected_survivor or not selected_work:
             messagebox.showwarning("Missing Selection", "Please select both a survivor and a work assignment.")
             return
-        # Parse name and profession from dropdown string
         match = re.match(r"(.+?) \((.+?)\) - (.+)", selected_survivor)
         if not match:
             messagebox.showerror("Error", "Could not parse survivor selection.")
@@ -1337,6 +1624,8 @@ class Managment(object):
         self.update_survivor_dropdown()
         self.update_stats()
         self.update_base_stats()
+        self.refresh_event_probability_display()
+        self.update_colony_gains()
         messagebox.showinfo("Assignment", f"Assigned {name} ({profession}) to {selected_work}")
 
     def get_survivor_stats(self):
@@ -1480,3 +1769,341 @@ class Managment(object):
 
     def get_professions_by_lab_survivors(self):
         return {s.name: s.profession for s in survivor_list if s.position == "Engineering Lab"}
+
+    def update_colony_gains(self):
+        stat_names = ["Medicine", "Morale", "Agriculture", "Technology", "Defense"]
+        daily_gains = {
+            "Medicine": sum(1 for s in survivor_list if s.position == "Hospital"),
+            "Morale": sum(1 for s in survivor_list if s.position == "Clown School"),
+            "Agriculture": sum(1 for s in survivor_list if s.position == "Farm"),
+            "Technology": sum(1 for s in survivor_list if s.position == "Engineering Lab"),
+            "Defense": sum(1 for s in survivor_list if s.position == "Defense")
+        }
+        for survivor in survivor_list:
+            if survivor.position == "Hospital":
+                daily_gains["Medicine"] += survivor.medicine
+            elif survivor.position == "Clown School":
+                daily_gains["Morale"] += survivor.morale
+            elif survivor.position == "Farm":
+                daily_gains["Agriculture"] += survivor.agriculture
+            elif survivor.position == "Engineering Lab":
+                daily_gains["Technology"] += survivor.technology
+            elif survivor.position == "Defense":
+                daily_gains["Defense"] += survivor.defense
+        for stat in stat_names:
+            self.daily_colony_gain_labels[stat].config(text=str(daily_gains[stat]))
+        # Update morale cost and food usage
+        survivor_count = len(survivor_list)
+        morale_cost = survivor_count * 2
+        self.daily_morale_cost_label.config(text=str(morale_cost))
+        daily_food_usage = survivor_count * 5
+        self.daily_food_label.config(text=str(daily_food_usage))
+        self.survivor_count_label.config(text=str(survivor_count))
+
+    def update_buffs_debuffs_display(self):
+        if not hasattr(self, 'buffs_debuffs_frame') or self.buffs_debuffs_frame is None:
+            return
+        for widget in self.buffs_debuffs_frame.winfo_children():
+            widget.destroy()
+        buffs = []
+        debuffs = []
+        # Only show buffs for unlocked skills
+        skill_buff_map = [
+            ("basic_medicine", lambda: getattr(self, '_medical_event_reduction', 0) >= 0.005, "Reduced medical event chance by 0.5%."),
+            ("advanced_medicine", lambda: getattr(self, '_medical_event_reduction', 0) >= 0.015, "Reduced medical event chance by 1%."),
+            ("medical_expert", lambda: getattr(self, '_medical_event_reduction', 0) >= 0.035, "Reduced medical event chance by 2%."),
+            ("master_medic", lambda: getattr(self, '_medical_event_reduction', 0) >= 0.085, "Reduced medical event chance by 5%."),
+            ("defensive_medicine", lambda: getattr(self, '_medical_event_severity_reduction', 0) > 0, "Medical event deaths/stat loss reduced."),
+            ("apocalypse_survivor", lambda: getattr(self, '_immune_to_infection', False), "Medical events cannot kill survivors."),
+            ("basic_mechanics", lambda: hasattr(self.scorekeeper, 'save_cost') and self.scorekeeper.save_cost < 10, "Reduced action costs for saving survivors."),
+            ("fuel_efficiency", lambda: hasattr(self.scorekeeper, 'skip_cost') and self.scorekeeper.skip_cost < 10, "Reduced action costs for skipping survivors."),
+            ("turbo_engine", lambda: hasattr(self.scorekeeper, 'scram_cost') and self.scorekeeper.scram_cost < 10, "Reduced action costs for scramming survivors."),
+            ("van_capacity_1", lambda: hasattr(self.scorekeeper, 'capacity') and self.scorekeeper.capacity > 5, f"Increased van capacity: {self.scorekeeper.capacity}"),
+            ("morale_boost_farming", lambda: getattr(self, 'morale_boost_farming', False), "Farming increases morale by 1 per farmer each day."),
+            ("morale_master", lambda: getattr(self, '_morale_cost_reduction', 0) > 0, f"Daily morale cost reduced by {self._morale_cost_reduction}."),
+            ("defense_master", lambda: getattr(self, '_defense_event_reduction', 0) > 0, f"Defense event chance reduced by {int(self._defense_event_reduction*100)}%."),
+            ("master_farmer", lambda: getattr(self, '_agriculture_event_reduction', 0) > 0, f"Agriculture event chance reduced by {int(self._agriculture_event_reduction*100)}%."),
+            ("solar_charging", lambda: getattr(self, '_solar_charging', False), "Gain +2 food and +1 medicine per day."),
+            ("sustainable_farming", lambda: getattr(self, 'food_per_agriculture', 1) > 1, f"Each agriculture stat gives {self.food_per_agriculture}x food."),
+            ("tactical_medicine", lambda: getattr(self, 'tactical_medicine', False), "Half of defense stat is added to medicine for event checks."),
+            ("become_god", lambda: getattr(self, '_is_god', False), "All negative events are ignored.")
+        ]
+        for skill_id, cond, desc in skill_buff_map:
+            if skill_id in getattr(self, 'unlocked_skills', set()):
+                buffs.append(desc)
+        # Debuffs (event-based, always show if active)
+        if getattr(self, '_agriculture_reduce_gain', None) is not None:
+            debuffs.append("Food gain reduced by 75% today.")
+        if getattr(self, '_agriculture_no_gain', False):
+            debuffs.append("No food gain today.")
+        if getattr(self, '_medical_no_gain', False):
+            debuffs.append("No medicine gain today.")
+        if getattr(self, '_morale_double_drop', False):
+            debuffs.append("Morale drop is doubled today.")
+        if getattr(self, '_van_seat_penalty', 0):
+            debuffs.append(f"Van capacity reduced by {self._van_seat_penalty} today.")
+        if getattr(self, '_auto_assign_disabled', False):
+            debuffs.append("Auto-assign disabled today.")
+        if getattr(self, '_defense_double_event', False):
+            debuffs.append("Double defense event chance today.")
+        if buffs:
+            tk.Label(self.buffs_debuffs_frame, text="Buffs:", fg="#00ff00", bg=BG_COLOR, font=("Segoe UI", 11, "bold")).pack(anchor="w")
+            for desc in buffs:
+                tk.Label(self.buffs_debuffs_frame, text=f"• {desc}", fg="#ffffff", bg=BG_COLOR, font=("Segoe UI", 10)).pack(anchor="w")
+        if debuffs:
+            # Always show debuffs directly under buffs
+            tk.Label(self.buffs_debuffs_frame, text="Debuffs:", fg="#ff5555", bg=BG_COLOR, font=("Segoe UI", 11, "bold")).pack(anchor="w", pady=(4,0))
+            for desc in debuffs:
+                tk.Label(self.buffs_debuffs_frame, text=f"• {desc}", fg="#ffffff", bg=BG_COLOR, font=("Segoe UI", 10)).pack(anchor="w")
+        if not buffs and not debuffs:
+            tk.Label(self.buffs_debuffs_frame, text="No active buffs or debuffs.", fg="#cccccc", bg=BG_COLOR, font=("Segoe UI", 10, "italic")).pack(anchor="w")
+
+    # Remove all food deduction from advance_day (no double dipping)
+    def advance_day(self):
+        all_survivors = self.get_all_survivors()
+        # Remove any survivor who is not fed, but first ask the player
+        unfed_survivors = [s for s in all_survivors if not getattr(s, 'fed_today', False)]
+        if unfed_survivors:
+            names = ', '.join(s.name for s in unfed_survivors)
+            proceed = messagebox.askyesno("Unfed Survivors", f"The following survivors are unfed and will die: {names}\nDo you want to continue?")
+            if not proceed:
+                return False
+            for s in unfed_survivors:
+                if hasattr(self, 'scorekeeper') and s in self.scorekeeper.van_list:
+                    self.scorekeeper.van_list.remove(s)
+                elif s in survivor_list:
+                    survivor_list.remove(s)
+            messagebox.showinfo("Unfed Survivors", f"The following survivors died because they were not fed: {names}")
+        # Reset fed_today and is_new_today for all survivors for the next day
+        for s in self.get_all_survivors():
+            s.fed_today = False
+            s.is_new_today = False
+        self.current_day += 1
+        # Solar charging effect
+        if getattr(self, '_solar_charging', False):
+            self.total_food_storage = min(self.total_food_storage + 2, self.max_food_storage)
+            self.accumulated_stats["Medicine"] += 1
+        # Morale cost reduction
+        morale_decrease = 2 * len(self.get_all_survivors()) - getattr(self, '_morale_cost_reduction', 0)
+        if getattr(self, '_morale_double_drop', False):
+            morale_decrease *= 2
+        self.morale -= morale_decrease
+        if self.morale > 100:
+            self.morale = 100
+        if self.morale < 0:
+            self.morale = 0
+        removed = 0
+        while self.morale < 30 and len(survivor_list) > 0:
+            leave_chance = max(1, 10 - int(self.morale / 10))
+            if random.randint(1, 10) <= leave_chance:
+                s = random.choice(survivor_list)
+                survivor_list.remove(s)
+                removed += 1
+            else:
+                break
+        daily_gains = {
+            "Medicine": sum(1 for s in survivor_list if s.position == "Hospital"),
+            "Morale": sum(1 for s in survivor_list if s.position == "Clown School"),
+            "Agriculture": sum(1 for s in survivor_list if s.position == "Farm"),
+            "Technology": sum(1 for s in survivor_list if s.position == "Engineering Lab"),
+            "Defense": sum(1 for s in survivor_list if s.position == "Defense")
+        }
+        for survivor in survivor_list:
+            if survivor.position == "Hospital":
+                daily_gains["Medicine"] += survivor.medicine
+            elif survivor.position == "Clown School":
+                daily_gains["Morale"] += survivor.morale
+            elif survivor.position == "Farm":
+                daily_gains["Agriculture"] += survivor.agriculture
+            elif survivor.position == "Engineering Lab":
+                daily_gains["Technology"] += survivor.technology
+            elif survivor.position == "Defense":
+                daily_gains["Defense"] += survivor.defense
+        # Morale boost farming
+        if getattr(self, 'morale_boost_farming', False):
+            daily_gains["Morale"] += sum(1 for s in survivor_list if s.position == "Farm")
+        # Agriculture event effects
+        total_agriculture = sum(s.agriculture for s in survivor_list)
+        food_gained = int(total_agriculture * getattr(self, 'food_per_agriculture', 1))
+        if getattr(self, '_agriculture_reduce_gain', None) is not None:
+            food_gained = int(food_gained * self._agriculture_reduce_gain)
+        if getattr(self, '_agriculture_no_gain', False):
+            food_gained = 0
+        self.total_food_storage = min(self.total_food_storage + food_gained, self.max_food_storage)
+        self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
+        
+        gain_text = []
+        for stat, gain in daily_gains.items():
+            if gain > 0:
+                self.accumulated_stats[stat] += gain
+                gain_text.append(f"{stat}: +{gain}")
+                # Add morale gains to base morale
+                if stat == "Morale":
+                    self.morale += gain
+        
+        # Add food gain to the message if any was gained
+        if food_gained > 0:
+            gain_text.append(f"Food: +{food_gained}")
+        # Ensure morale stays within bounds
+        if self.morale > 100:
+            self.morale = 100
+        if self.morale < 0:
+            self.morale = 0
+        self.day_label.config(text=str(self.current_day))
+        for stat, value in self.accumulated_stats.items():
+            self.accumulated_stat_labels[stat].config(text=str(value))
+        self.update_skill_tree_display()
+        if hasattr(self, 'morale_label'):
+            self.morale_label.config(text=str(self.morale))
+        if gain_text:
+            messagebox.showinfo("Day Advanced", f"Day {self.current_day}\n\nDaily Gains:\n" + "\n".join(gain_text) + f"\n\nMorale: {self.morale}\nTotal accumulated stats updated!" + (f"\n{removed} survivors left due to low morale!" if removed else ""))
+        else:
+            messagebox.showinfo("Day Advanced", f"Day {self.current_day}\n\nNo workers assigned - no stat gains today!\nMorale: {self.morale}" + (f"\n{removed} survivors left due to low morale!" if removed else ""))
+        # Reset temporary event flags at the end of the day
+        self._agriculture_reduce_gain = None
+        self._agriculture_no_gain = False
+        self._medical_no_gain = False
+        self._morale_double_drop = False
+        self._van_seat_penalty = 0
+        self._auto_assign_disabled = False
+        self._defense_double_event = False
+        self.update_buffs_debuffs_display()
+        self._auto_feed_disabled = False
+        self._random_roles_assigned = False
+        return True
+
+    def update_skill_tree_display(self):
+        # Safe update - only update if skill widgets exist
+        if hasattr(self, 'skill_widgets') and self.skill_widgets:
+            for skill_id, widget in self.skill_widgets.items():
+                skill = self.skill_tree[skill_id]
+                requirements_met = all(self.accumulated_stats.get(stat, 0) >= req for stat, req in skill["requirements"].items())
+                category = widget.get("category", "Medicine")
+                base_color = widget.get("category_color", "#1a1a1a")
+                # Check if skill should be hidden based on active filters
+                should_hide = False
+                if self.active_stat_filters:  # Only filter if there are active filters
+                    skill_uses_active_stat = any(stat in skill["requirements"] for stat in self.active_stat_filters)
+                    if not skill_uses_active_stat:
+                        should_hide = True
+                # Hide or show the skill based on filtering
+                if should_hide:
+                    widget["frame"].grid_remove()  # Hide the skill
+                    continue
+                else:
+                    widget["frame"].grid()  # Show the skill
+                if skill_id not in self.unlocked_skills and requirements_met:
+                    self.checkpoint_count += 1
+                    self.checkpoint_label.config(text=str(self.checkpoint_count))
+                    self.unlocked_skills.add(skill_id)
+                    # Apply the upgrade effect
+                    upgrade_func = getattr(__import__('ui_elements.Tree', fromlist=[skill_id]), f'upgrade_{skill_id}', None)
+                    if upgrade_func:
+                        upgrade_func(self, self.scorekeeper)
+                    self.update_buffs_debuffs_display()
+                if skill_id in self.unlocked_skills or requirements_met:
+                    # Unlocked: Brighter version of category color with bright border
+                    if category == "Medicine":
+                        unlocked_color = "#6a3030"  # even brighter blackish red
+                    elif category == "Technology":
+                        unlocked_color = "#6a6a30"  # even brighter blueish black
+                    elif category == "Agriculture":
+                        unlocked_color = "#306a30"  # even brighter blackish green
+                    elif category == "Defense":
+                        unlocked_color = "#6a306a"  # even brighter blackish magenta
+                    elif category == "Morale":
+                        unlocked_color = "#30306a"  # even brighter blackish yellow
+                    elif category == "Combination":
+                        unlocked_color = "#6a4030"  # brighter orange-brown
+                    elif category == "Legendary":
+                        unlocked_color = "#7a6a30"  # brighter golden yellow
+                    elif category == "GOD":
+                        unlocked_color = "#9a9a9a"  # brighter divine silver/white
+                    else:
+                        unlocked_color = "#333333"
+                    widget["status_label"].config(text="UNLOCKED", fg="#00ff00", font=("Segoe UI", 10, "bold"))
+                    widget["frame"].config(bg=unlocked_color, relief="raised", highlightbackground="#00ff00")
+                    widget["name_label"].config(bg=unlocked_color, fg="#ffffff")
+
+    def show_buffs_debuffs_popup(self):
+        popup = tk.Toplevel(self.root)
+        popup.title("Current Buffs & Debuffs")
+        popup.configure(bg=BG_COLOR)
+        frame = tk.Frame(popup, bg=BG_COLOR)
+        frame.pack(fill="both", expand=True, padx=20, pady=20)
+        buffs = []
+        debuffs = []
+        # Copy logic from update_buffs_debuffs_display
+        if getattr(self, '_medical_event_reduction', 0):
+            buffs.append(f"Reduced medical event chance by {int(self._medical_event_reduction*100)}%.")
+        if getattr(self, '_medical_event_severity_reduction', 0):
+            buffs.append(f"Medical event deaths/stat loss reduced by {int(self._medical_event_severity_reduction*100)}%.")
+        if getattr(self, '_immune_to_infection', False):
+            buffs.append("Medical events cannot kill survivors.")
+        default_cost = 10
+        if hasattr(self.scorekeeper, 'save_cost') and self.scorekeeper.save_cost < default_cost:
+            buffs.append("Reduced action costs for saving survivors.")
+        if hasattr(self.scorekeeper, 'skip_cost') and self.scorekeeper.skip_cost < default_cost:
+            buffs.append("Reduced action costs for skipping survivors.")
+        if hasattr(self.scorekeeper, 'scram_cost') and self.scorekeeper.scram_cost < default_cost:
+            buffs.append("Reduced action costs for scramming survivors.")
+        if hasattr(self.scorekeeper, 'squish_cost') and self.scorekeeper.squish_cost < default_cost:
+            buffs.append("Reduced action costs for squishing survivors.")
+        if hasattr(self.scorekeeper, 'capacity') and self.scorekeeper.capacity > 5:
+            buffs.append(f"Increased van capacity: {self.scorekeeper.capacity}")
+        if getattr(self, 'morale_boost_farming', False):
+            buffs.append("Farming increases morale by 1 per farmer each day.")
+        if getattr(self, '_morale_cost_reduction', 0):
+            buffs.append(f"Daily morale cost reduced by {self._morale_cost_reduction}.")
+        if getattr(self, '_defense_event_reduction', 0):
+            buffs.append(f"Defense event chance reduced by {int(self._defense_event_reduction*100)}%.")
+        if getattr(self, '_agriculture_event_reduction', 0):
+            buffs.append(f"Agriculture event chance reduced by {int(self._agriculture_event_reduction*100)}%.")
+        if getattr(self, '_solar_charging', False):
+            buffs.append("Gain +2 food and +1 medicine per day.")
+        if getattr(self, 'food_per_agriculture', 1) > 1:
+            buffs.append(f"Each agriculture stat gives {self.food_per_agriculture}x food.")
+        if getattr(self, '_sustainable_farming', False):
+            buffs.append("Sustainable farming active - double food production!")
+        if getattr(self, 'tactical_medicine', False):
+            buffs.append("Half of defense stat is added to medicine for event checks.")
+        if getattr(self, '_is_god', False):
+            buffs.append("All negative events are ignored.")
+        if getattr(self, '_medical_event_reduction', 0):
+            buffs.append(f"Medical event chance reduced by {int(self._medical_event_reduction*100)}%.")
+        if getattr(self, '_agriculture_reduce_gain', None) is not None:
+            debuffs.append("Food gain reduced by 75% today.")
+        if getattr(self, '_agriculture_no_gain', False):
+            debuffs.append("No food gain today.")
+        if getattr(self, '_medical_no_gain', False):
+            debuffs.append("No medicine gain today.")
+        if getattr(self, '_morale_double_drop', False):
+            debuffs.append("Morale drop is doubled today.")
+        if getattr(self, '_van_seat_penalty', 0):
+            debuffs.append(f"Van capacity reduced by {self._van_seat_penalty} today.")
+        if getattr(self, '_auto_assign_disabled', False):
+            debuffs.append("Auto-assign disabled today.")
+        if getattr(self, '_defense_double_event', False):
+            debuffs.append("Double defense event chance today.")
+        if getattr(self, '_auto_feed_disabled', False):
+            debuffs.append("Auto-feed disabled today.")
+        if getattr(self, '_random_roles_assigned', False):
+            debuffs.append("Survivor roles randomly reassigned today.")
+        if buffs:
+            tk.Label(frame, text="Buffs:", fg="#00ff00", bg=BG_COLOR, font=("Segoe UI", 11, "bold")).pack(anchor="w")
+            for desc in buffs:
+                tk.Label(frame, text=f"• {desc}", fg="#ffffff", bg=BG_COLOR, font=("Segoe UI", 10)).pack(anchor="w")
+        if debuffs:
+            # Always show debuffs directly under buffs
+            tk.Label(frame, text="Debuffs:", fg="#ff5555", bg=BG_COLOR, font=("Segoe UI", 11, "bold")).pack(anchor="w", pady=(4,0))
+            for desc in debuffs:
+                tk.Label(frame, text=f"• {desc}", fg="#ffffff", bg=BG_COLOR, font=("Segoe UI", 10)).pack(anchor="w")
+        if not buffs and not debuffs:
+            tk.Label(frame, text="No active buffs or debuffs.", fg="#cccccc", bg=BG_COLOR, font=("Segoe UI", 10, "italic")).pack(anchor="w")
+
+    def randomly_assign_roles(self):
+        survivors = self.get_all_survivors()
+        possible_roles = ["Farm", "Hospital", "Defense", "Engineering Lab", "Clown School"]
+        for s in survivors:
+            s.position = random.choice(possible_roles)
+        self._random_roles_assigned = True
