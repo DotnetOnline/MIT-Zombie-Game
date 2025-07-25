@@ -102,6 +102,35 @@ def defense_supplies_stolen(self):
     self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
     messagebox.showinfo("Defense Event", f"Supplies stolen! Lost {food_loss} food and {med_loss} medicine.")
 
+def defense_zombie_raid(self):
+    global survivor_list
+    all_survivors = survivor_list.copy()
+    
+    # Steal significant resources
+    food_loss = min(50, self.total_food_storage)
+    med_loss = min(25, self.accumulated_stats["Medicine"])
+    tech_loss = min(15, self.accumulated_stats["Technology"])
+    
+    self.total_food_storage -= food_loss
+    self.accumulated_stats["Medicine"] -= med_loss
+    self.accumulated_stats["Technology"] -= tech_loss
+    self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
+    
+    # Take 2-3 survivors (or all if less than 3)
+    survivors_to_take = min(3, max(2, len(all_survivors)))
+    if all_survivors:
+        taken_survivors = random.sample(all_survivors, survivors_to_take)
+        for survivor in taken_survivors:
+            if survivor in survivor_list:
+                survivor_list.remove(survivor)
+            if hasattr(self, 'scorekeeper') and survivor in self.scorekeeper.van_list:
+                self.scorekeeper.van_list.remove(survivor)
+    
+    # Major morale hit
+    self.morale = max(0, self.morale - 30)
+    
+    messagebox.showerror("ZOMBIE RAID!", f"Zombies have raided your base!\n\nResources stolen:\n- {food_loss} food\n- {med_loss} medicine\n- {tech_loss} technology\n\nSurvivors taken: {survivors_to_take}\n\nMorale dropped by 30!")
+
 medical_events = [
     ("A deadly outbreak! 2 survivors die.", functools.partial(medical_kill_survivors, n=2)),
     ("Infection spreads! -5 Medicine stat.", medical_reduce_stat),
@@ -126,6 +155,7 @@ defense_events = [
     ("Zombie breach! Defense stat -10.", defense_breach),
     ("Security lapse! Next day, double event chance.", defense_double_event),
     ("Supplies stolen! Lose 20 food and 10 medicine.", defense_supplies_stolen),
+    ("ZOMBIE RAID! Resources stolen and survivors taken!", defense_zombie_raid),
 ]
 
 # Load rolestats.json
@@ -1245,6 +1275,10 @@ class Managment(object):
         messagebox.showinfo("Fed All Survivors", f"Fed {fed_count} survivors. Remaining food: {self.total_food_storage}")
     
     def auto_assign_idle_roles(self):
+        if getattr(self, '_auto_assign_disabled', False):
+            messagebox.showwarning("Auto Assign Disabled", "Auto-assign is currently disabled due to a power outage!")
+            return
+            
         profession_to_job = {
             'Doctor': 'Hospital',
             'Therapist': 'Clown School', 
