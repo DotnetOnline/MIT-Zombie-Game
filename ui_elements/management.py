@@ -837,8 +837,8 @@ class Managment(object):
             "agriculture": agriculture_events
         }
         stat_colors = {
-            "morale":"#4a4a20",
-            "technology": "#20204a",
+            "morale":"#20204a",
+            "technology": "#4a4a20",
             "medicine": "#4a2020",
             "agriculture": "#204a20",
             "defense": "#4a204a",
