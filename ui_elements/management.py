@@ -390,14 +390,14 @@ class Managment(object):
             },
             "advanced_farming": {
                 "name": "Advanced Agriculture",
-                "requirements": {"Agriculture": 24},
-                "benefit": "+50 food storage capacity",
+                "requirements": {"Agriculture": 16},
+                "benefit": "+30 food storage capacity",
                 "description": "Advanced farming techniques"
             },
             "master_farmer": {
                 "name": "Master Farmer",
-                "requirements": {"Agriculture": 16},
-                "benefit": "+100 food storage capacity",
+                "requirements": {"Agriculture": 24},
+                "benefit": "+50 food storage capacity, 15% less agriculture events",
                 "description": "Master level agriculture"
             },
             
@@ -458,7 +458,7 @@ class Managment(object):
             "sustainable_farming": {
                 "name": "Sustainable Farming",
                 "requirements": {"Agriculture": 30, "Technology": 20},
-                "benefit": "+2 food per day",
+                "benefit": "Double food production per agriculture stat",
                 "description": "Robots now grow your vegetables. They're surprisingly good at it, though they keep trying to water the plants with motor oil"
             },
             "morale_boost_farming": {
@@ -900,6 +900,15 @@ class Managment(object):
                 gain = daily_gains[stat]
                 chance = round((gain/threshold)*100)
                 chance = min(100, chance)
+                
+                # Apply event reduction based on skills
+                if stat.lower() == "agriculture" and getattr(self, '_agriculture_event_reduction', 0) > 0:
+                    chance = max(0, chance - (chance * self._agriculture_event_reduction))
+                elif stat.lower() == "medicine" and getattr(self, '_medical_event_reduction', 0) > 0:
+                    chance = max(0, chance - (chance * self._medical_event_reduction))
+                elif stat.lower() == "defense" and getattr(self, '_defense_event_reduction', 0) > 0:
+                    chance = max(0, chance - (chance * self._defense_event_reduction))
+                
                 if chance < random.randint(0,100):
                     stat_key = stat.lower()
                     possible_events = event_switch.get(stat_key, [])
@@ -1813,8 +1822,9 @@ class Managment(object):
             ("morale_boost_farming", lambda: getattr(self, 'morale_boost_farming', False), "Farming increases morale by 1 per farmer each day."),
             ("morale_master", lambda: getattr(self, '_morale_cost_reduction', 0) > 0, f"Daily morale cost reduced by {self._morale_cost_reduction}."),
             ("defense_master", lambda: getattr(self, '_defense_event_reduction', 0) > 0, f"Defense event chance reduced by {int(self._defense_event_reduction*100)}%."),
+            ("master_farmer", lambda: getattr(self, '_agriculture_event_reduction', 0) > 0, f"Agriculture event chance reduced by {int(self._agriculture_event_reduction*100)}%."),
             ("solar_charging", lambda: getattr(self, '_solar_charging', False), "Gain +2 food and +1 medicine per day."),
-            ("sustainable_farming", lambda: getattr(self, 'food_per_agriculture', 1) > 1, f"Each agriculture stat gives {self.food_per_agriculture} food."),
+            ("sustainable_farming", lambda: getattr(self, 'food_per_agriculture', 1) > 1, f"Each agriculture stat gives {self.food_per_agriculture}x food."),
             ("tactical_medicine", lambda: getattr(self, 'tactical_medicine', False), "Half of defense stat is added to medicine for event checks."),
             ("become_god", lambda: getattr(self, '_is_god', False), "All negative events are ignored.")
         ]
@@ -1921,6 +1931,7 @@ class Managment(object):
             food_gained = 0
         self.total_food_storage = min(self.total_food_storage + food_gained, self.max_food_storage)
         self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
+        
         gain_text = []
         for stat, gain in daily_gains.items():
             if gain > 0:
@@ -1929,6 +1940,10 @@ class Managment(object):
                 # Add morale gains to base morale
                 if stat == "Morale":
                     self.morale += gain
+        
+        # Add food gain to the message if any was gained
+        if food_gained > 0:
+            gain_text.append(f"Food: +{food_gained}")
         # Ensure morale stays within bounds
         if self.morale > 100:
             self.morale = 100
@@ -2042,10 +2057,14 @@ class Managment(object):
             buffs.append(f"Daily morale cost reduced by {self._morale_cost_reduction}.")
         if getattr(self, '_defense_event_reduction', 0):
             buffs.append(f"Defense event chance reduced by {int(self._defense_event_reduction*100)}%.")
+        if getattr(self, '_agriculture_event_reduction', 0):
+            buffs.append(f"Agriculture event chance reduced by {int(self._agriculture_event_reduction*100)}%.")
         if getattr(self, '_solar_charging', False):
             buffs.append("Gain +2 food and +1 medicine per day.")
         if getattr(self, 'food_per_agriculture', 1) > 1:
-            buffs.append(f"Each agriculture stat gives {self.food_per_agriculture} food.")
+            buffs.append(f"Each agriculture stat gives {self.food_per_agriculture}x food.")
+        if getattr(self, '_sustainable_farming', False):
+            buffs.append("Sustainable farming active - double food production!")
         if getattr(self, 'tactical_medicine', False):
             buffs.append("Half of defense stat is added to medicine for event checks.")
         if getattr(self, '_is_god', False):

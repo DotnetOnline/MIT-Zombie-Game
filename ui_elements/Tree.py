@@ -77,6 +77,7 @@ def upgrade_advanced_farming(management, scorekeeper):
 
 def upgrade_master_farmer(management, scorekeeper):
     management.max_food_storage += 50
+    management._agriculture_event_reduction = getattr(management, '_agriculture_event_reduction', 0) + 0.15
 
 # Defense upgrades
 def upgrade_basic_defense(management, scorekeeper):
@@ -107,6 +108,7 @@ def upgrade_tactical_medicine(management, scorekeeper):
 
 def upgrade_sustainable_farming(management, scorekeeper):
     management.food_per_agriculture = max(getattr(management, 'food_per_agriculture', 1), 2)
+    management._sustainable_farming = True
 
 def upgrade_morale_boost_farming(management, scorekeeper):
     management.morale_boost_farming = True
