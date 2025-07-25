@@ -1892,6 +1892,14 @@ class Managment(object):
             if gain > 0:
                 self.accumulated_stats[stat] += gain
                 gain_text.append(f"{stat}: +{gain}")
+                # Add morale gains to base morale
+                if stat == "Morale":
+                    self.morale += gain
+        # Ensure morale stays within bounds
+        if self.morale > 100:
+            self.morale = 100
+        if self.morale < 0:
+            self.morale = 0
         self.day_label.config(text=str(self.current_day))
         for stat, value in self.accumulated_stats.items():
             self.accumulated_stat_labels[stat].config(text=str(value))
