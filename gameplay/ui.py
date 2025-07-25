@@ -1,5 +1,9 @@
 import math
 import tkinter as tk
+
+from pandas.io.sas.sas_constants import subheader_count_offset
+
+from gameplay import scorekeeper
 from ui_elements.button_menu import ButtonMenu
 from ui_elements.capacity_meter import CapacityMeter
 from ui_elements.clock import Clock
@@ -192,11 +196,13 @@ class UI(object):
         print("DEBUG: start_recruitment_phase called")
         self.show_main()
         # Update van capacity UI if changed
+
         if hasattr(self.scorekeeper, 'capacity') and hasattr(self, 'capacity_meter'):
             self.capacity_meter.set_max_cap(self.scorekeeper.capacity)
         self.get_next(self.data_fp, self.data_parser, self.scorekeeper)
         self.root.update_idletasks()  # Force UI update
         # Re-enable main action buttons (force after all disables)
+        self.scorekeeper.reset()
         if hasattr(self, 'button_menu'):
             for btn in self.button_menu.buttons:
                 btn.config(state="normal")
