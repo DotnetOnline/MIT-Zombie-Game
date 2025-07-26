@@ -120,32 +120,37 @@ class UI(object):
             self.show_scram_tutorial_popup()
 
     def show_scram_tutorial_popup(self):
-        """Show tutorial popup for scram button on first day"""
+        """Show tutorial popup for scram button (first time only)"""
+        # Check if this is the first time showing the popup
+        if hasattr(self, '_scram_popup_shown') and self._scram_popup_shown:
+            return
+            
         popup = tk.Toplevel(self.root)
-        popup.title('Tutorial Popup')
-        popup.geometry('500x300')
+        popup.title('Welcome to Your Base!')
+        popup.geometry('900x600')
         popup.configure(bg=BG_COLOR)
         popup.resizable(False, False)
         
         # Center the popup
-        popup.geometry("+%d+%d" % (popup.winfo_screenwidth()//2 - 250, popup.winfo_screenheight()//2 - 150))
+        popup.geometry("+%d+%d" % (popup.winfo_screenwidth()//2 - 450, popup.winfo_screenheight()//2 - 300))
         
-        title_label = tk.Label(popup, text='Tutorial Popup', 
-                              font=('Arial', 18, 'bold'), fg=FG_COLOR, bg=BG_COLOR)
-        title_label.pack(pady=20)
+        title_label = tk.Label(popup, text='Welcome to Your Base!', 
+                              font=('Arial', 20, 'bold'), fg=FG_COLOR, bg=BG_COLOR)
+        title_label.pack(pady=25)
         
-        info_text = "This is placeholder text for the tutorial popup that appears after pressing the Scram button on the first day."
+        info_text = ("Welcome to your base, where you manage your survivors and look at several statistics about your colony! Navigate the three tabs to see your colony resources (including food, morale, etc.), [un]locked skills, and view your survivors. Note that you need to feed them at the end of every day, and you must assign them to a job (i.e. assigning a high-performing Technology-stat survivor to the Engineering Lab will add their Technology-stat value to your colony Technology stat) to contribute to the colony.")
         
-        info_label = tk.Label(popup, text=info_text, font=('Arial', 12), 
-                             fg=FG_COLOR, bg=BG_COLOR, wraplength=450, justify=tk.LEFT)
-        info_label.pack(pady=20, padx=25)
+        info_label = tk.Label(popup, text=info_text, font=('Arial', 14), 
+                             fg=FG_COLOR, bg=BG_COLOR, wraplength=850, justify=tk.LEFT)
+        info_label.pack(pady=30, padx=35)
         
         def close_popup():
             popup.destroy()
+            self._scram_popup_shown = True
         
-        close_button = tk.Button(popup, text='Got it!', font=('Arial', 14), 
+        close_button = tk.Button(popup, text='Got it!', font=('Arial', 16), 
                                bg=BUTTON_BG_COLOR, fg=FG_COLOR, command=close_popup, width=15)
-        close_button.pack(pady=20)
+        close_button.pack(pady=30)
         
         # Make popup modal
         popup.transient(self.root)
@@ -292,15 +297,7 @@ class UI(object):
         if self.tutorial:
             self.add_tutorial_tooltips()
     def advance_day(self,scorekeeper):
-            # Check if we're moving from day 0 to day 1 (first day to second day)
-            was_first_day = scorekeeper.day == 0
-            
             scorekeeper.advance_day()
-            
-            # Remove tooltips when advancing from first day (day 0) to second day (day 1)
-            if self.tutorial and was_first_day:
-                self.remove_tutorial_tooltips()
-                
             self.update_ui(scorekeeper)
             self.show_main()
     def second_half(self,scorekeeper):
