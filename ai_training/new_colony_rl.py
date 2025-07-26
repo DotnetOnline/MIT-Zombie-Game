@@ -8,6 +8,7 @@ import os
 # Add project root to path
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+
 # Basic RL imports
 import numpy as np
 import gymnasium as gym
@@ -251,11 +252,11 @@ class ColonyEnvironment(gym.Env):
 
         # Reward for new survivors joining the colony
         new_survivors = state_after['colony_size'] - state_before['colony_size']
-        reward += new_survivors * 5.0
+        reward += new_survivors * 8.0
 
         # Big penalty for losing survivors to starvation or other events
         survivors_lost = state_before['total_survivors'] - state_after['total_survivors']
-        reward -= survivors_lost * 25.0
+        reward -= survivors_lost * 8.0
         
         # Bonus for surviving the day without losing anyone
         if survivors_lost == 0 and state_before['colony_size'] > 0:

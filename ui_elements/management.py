@@ -1,6 +1,6 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
-from config import BG_COLOR, FG_COLOR, DAYS
+from config import BG_COLOR, FG_COLOR, DAYS, BORDER_COLOR
 from gameplay.survivors import Survivor, survivor_list
 import re
 import matplotlib
@@ -20,6 +20,7 @@ import random
 from ui_elements.event_layout import EventLayout
 import functools
 
+
 # Define unique events and effects for each type
 def medical_kill_survivors(self, n):
     global survivor_list
@@ -28,21 +29,26 @@ def medical_kill_survivors(self, n):
         to_remove = min(n, len(eligible))
         removed = random.sample(eligible, to_remove)
         survivor_list = [s for s in survivor_list if s not in removed]
-        messagebox.showinfo("Medical Event", f"A deadly outbreak! {to_remove} survivors died.")
+        if hasattr(self, 'management_frame') and self.management_frame:
+            messagebox.showinfo("Medical Event", f"A deadly outbreak! {to_remove} survivors died.")
         self.update_colony_gains()
-        self.survivor_count_label.config(text=str(len(survivor_list)))
+        if hasattr(self, 'survivor_count_label'):
+            self.survivor_count_label.config(text=str(len(survivor_list)))
 
 def medical_reduce_stat(self):
     self.accumulated_stats["Medicine"] = max(0, self.accumulated_stats["Medicine"] - 5)
-    messagebox.showinfo("Medical Event", "Infection spreads! -5 Medicine stat.")
+    if hasattr(self, 'management_frame') and self.management_frame:
+        messagebox.showinfo("Medical Event", "Infection spreads! -5 Medicine stat.")
 
 def medical_no_gain(self):
     self._medical_no_gain = True
-    messagebox.showinfo("Medical Event", "Medical supplies spoiled! No medicine gain today.")
+    if hasattr(self, 'management_frame') and self.management_frame:
+        messagebox.showinfo("Medical Event", "Medical supplies spoiled! No medicine gain today.")
 
 def morale_double_drop(self):
     self._morale_double_drop = True
-    messagebox.showinfo("Morale Event", "Panic! Morale drop is doubled today.")
+    if hasattr(self, 'management_frame') and self.management_frame:
+        messagebox.showinfo("Morale Event", "Panic! Morale drop is doubled today.")
 
 def morale_desertion(self):
     global survivor_list
@@ -50,29 +56,36 @@ def morale_desertion(self):
     if eligible:
         s = random.choice(eligible)
         survivor_list.remove(s)
-        messagebox.showinfo("Morale Event", f"Desertion! {s.name} left the colony.")
+        if hasattr(self, 'management_frame') and self.management_frame:
+            messagebox.showinfo("Morale Event", f"Desertion! {s.name} left the colony.")
         self.update_colony_gains()
-        self.survivor_count_label.config(text=str(len(survivor_list)))
+        if hasattr(self, 'survivor_count_label'):
+            self.survivor_count_label.config(text=str(len(survivor_list)))
 
 def morale_minimum(self):
     self.morale = min(self.morale, 10)
     if hasattr(self, 'morale_label'):
         self.morale_label.config(text=str(self.morale))
-    messagebox.showinfo("Morale Event", "Rumors spread! Morale set to minimum (10) for today.")
+    if hasattr(self, 'management_frame') and self.management_frame:
+        messagebox.showinfo("Morale Event", "Rumors spread! Morale set to minimum (10) for today.")
 
 def agriculture_reduce_gain(self):
     self._agriculture_reduce_gain = 0.25
-    messagebox.showinfo("Agriculture Event", "Crop blight! Food gain reduced by 75% today.")
+    if hasattr(self, 'management_frame') and self.management_frame:
+        messagebox.showinfo("Agriculture Event", "Crop blight! Food gain reduced by 75% today.")
 
 def agriculture_spoil_food(self):
     loss = min(30, self.total_food_storage)
     self.total_food_storage -= loss
-    self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
-    messagebox.showinfo("Agriculture Event", f"Pests! Lost {loss} food from storage.")
+    if hasattr(self, 'food_label'):
+        self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
+    if hasattr(self, 'management_frame') and self.management_frame:
+        messagebox.showinfo("Agriculture Event", f"Pests! Lost {loss} food from storage.")
 
 def agriculture_no_gain(self):
     self._agriculture_no_gain = True
-    messagebox.showinfo("Agriculture Event", "Drought! No food gain this day.")
+    if hasattr(self, 'management_frame') and self.management_frame:
+        messagebox.showinfo("Agriculture Event", "Drought! No food gain this day.")
 
 def technology_van_seats(self):
     self._van_seat_penalty = 3
@@ -589,20 +602,10 @@ class Managment(object):
                                                 style="Tab.TButton")
         self.tab_buttons["actions"].pack(side="left", padx=5)
         
-        # Content frame for all pages
-        self.content_frame = tk.Frame(self.main_container, bg=BG_COLOR)
-        self.content_frame.pack(fill="both", expand=True)
-        
-        # Create all pages
-        self.create_stats_page(self.content_frame)
-        self.create_skill_tree_page(self.content_frame)
-        self.create_survivor_actions_page(self.content_frame)
-        
-        # Remove the old back button
         # Add 'Return to Field (Next Day)' button at the bottom
-        return_field_frame = tk.Frame(self.main_container, bg="#2c2c2c", height=50)
-        return_field_frame.pack(fill="x", pady=(20, 0))
-        return_field_frame.pack_propagate(False)
+        return_field_frame = tk.Frame(self.main_container, bg=BG_COLOR)
+        return_field_frame.pack(fill="x", side="bottom", pady=(20, 0))
+        
         def next_day_and_return():
             if hasattr(self, 'scorekeeper') and self.scorekeeper and self.scorekeeper.van_list:
                 print(f"DEBUG: Transferring {len(self.scorekeeper.van_list)} van passengers to permanent colonists")
@@ -619,7 +622,17 @@ class Managment(object):
                     EndScreen(survivors, food, morale, stats_dict)
                 else:
                     self.show_main_callback()
-        ttk.Button(return_field_frame, text="Return to Field (Next Day)", command=next_day_and_return, style="TButton").pack(expand=True, pady=12)
+        
+        ttk.Button(return_field_frame, text="Return to Field (Next Day)", command=next_day_and_return, style="TButton").pack(expand=True, pady=10)
+
+        # Content frame for all pages
+        self.content_frame = tk.Frame(self.main_container, bg=BG_COLOR)
+        self.content_frame.pack(fill="both", expand=True)
+        
+        # Create all pages
+        self.create_stats_page(self.content_frame)
+        self.create_skill_tree_page(self.content_frame)
+        self.create_survivor_actions_page(self.content_frame)
         
         # Show stats page by default
         self.switch_tab("stats")
@@ -627,6 +640,12 @@ class Managment(object):
         # Add Buffs & Debuffs button
         buffs_btn = ttk.Button(self.management_frame, text="Buffs & Debuffs", command=self.show_buffs_debuffs_popup, style="TButton")
         buffs_btn.place(relx=0.98, rely=0.01, anchor="ne")
+        
+        ''''
+        # Add AI Takeover button
+        ai_btn = ttk.Button(self.management_frame, text="AI Takeover (1 Day)", command=self.ai_takeover_day, style="TButton")
+        ai_btn.place(relx=0.98, rely=0.08, anchor="ne")
+        '''
     
     def switch_tab(self, tab_name):
         """Switch between tabs and update button styles"""
@@ -1285,6 +1304,186 @@ class Managment(object):
         self.create_survivor_action_widgets()
         self.update_base_stats()
         messagebox.showinfo("Fed All Survivors", f"Fed {fed_count} survivors. Remaining food: {self.total_food_storage}")
+    '''
+    Co-Pilot made these functions need to review them still
+    def ai_takeover_day(self):
+        """Let the AI take over for one complete day cycle"""
+        try:
+            # Import AI components
+            import sys
+            import os
+            from stable_baselines3 import PPO
+            
+            # Add ai_training to path if needed
+            ai_training_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'ai_training')
+            if ai_training_path not in sys.path:
+                sys.path.append(ai_training_path)
+            
+            from ai_training.new_colony_rl import ColonyEnvironment
+            from endpoints.data_parser import DataParser
+            
+            # Show confirmation dialog
+            import tkinter.messagebox as messagebox
+            confirm = messagebox.askyesno(
+                "AI Takeover", 
+                f"The AI will take over for Day {self.current_day}.\n\n"
+                "This will:\n"
+                "• Simulate the entire recruitment phase\n"
+                "• Make all survival decisions\n"
+                "• Handle end-of-day management\n"
+                "• Advance to the next day\n\n"
+                "Continue?"
+            )
+            
+            if not confirm:
+                return
+            
+            # Create AI environment using current game state
+            data_parser = DataParser('data', 'metadata.csv')
+            shift_length = 720
+            capacity = getattr(self.scorekeeper, 'capacity', 10)
+            
+            # Create environment that wraps current game state
+            ai_env = ColonyEnvironment(data_parser, self.scorekeeper, max_days=100)
+            
+            # Sync the AI environment with current game state
+            ai_env.management = self  # Use the actual management instance
+            
+            # Load the trained model
+            model_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'models', 'new_colony_rl_model.zip')
+            
+            if not os.path.exists(model_path):
+                messagebox.showerror("AI Model Not Found", 
+                    f"Could not find trained AI model at:\n{model_path}\n\n"
+                    "Please train the model first using ai_training/new_colony_rl.py")
+                return
+            
+            model = PPO.load(model_path)
+            
+            # Show progress dialog
+            progress_window = tk.Toplevel(self.root if self.root else tk.Tk())
+            progress_window.title("AI Taking Over...")
+            progress_window.geometry("400x200")
+            progress_window.configure(bg=BG_COLOR)
+            progress_window.resizable(False, False)
+            
+            # Center the window
+            progress_window.geometry("+%d+%d" % (
+                progress_window.winfo_screenwidth()//2 - 200, 
+                progress_window.winfo_screenheight()//2 - 100
+            ))
+            
+            progress_label = tk.Label(progress_window, 
+                text=f"AI is managing Day {self.current_day}...", 
+                font=("Arial", 14), bg=BG_COLOR, fg=FG_COLOR)
+            progress_label.pack(pady=20)
+            
+            action_label = tk.Label(progress_window, 
+                text="Initializing...", 
+                font=("Arial", 12), bg=BG_COLOR, fg=BORDER_COLOR)
+            action_label.pack(pady=10)
+            
+            progress_window.update()
+            
+            # Record state before AI takeover
+            initial_state = {
+                'day': self.current_day,
+                'survivors': len(self.get_all_survivors()),
+                'food': self.total_food_storage,
+                'stats': self.accumulated_stats.copy()
+            }
+            
+            # Reset for new day (similar to clicking "Return to Field")
+            if hasattr(self.scorekeeper, 'van_list'):
+                self.scorekeeper.van_list.clear()
+            if hasattr(self.scorekeeper, 'remaining_time'):
+                self.scorekeeper.remaining_time = shift_length
+            
+            # Get initial observation
+            obs = ai_env._get_observation()
+            action_count = 0
+            decisions = []
+            
+            # Run AI for one complete day
+            while True:
+                action, _states = model.predict(obs, deterministic=True)
+                obs, reward, terminated, _, info = ai_env.step(action)
+                
+                action_count += 1
+                action_name = info.get('action', 'unknown')
+                decisions.append(action_name)
+                
+                # Update progress
+                if action_name in ['save', 'skip', 'squish']:
+                    action_label.config(text=f"Action {action_count}: {action_name.upper()}")
+                    progress_window.update()
+                
+                # Day ends with scram or time up
+                if action_name in ['scram', 'time_up'] or terminated:
+                    action_label.config(text="Completing day management...")
+                    progress_window.update()
+                    break
+            
+            # Record final state
+            final_state = {
+                'day': self.current_day,
+                'survivors': len(self.get_all_survivors()),
+                'food': self.total_food_storage,
+                'stats': self.accumulated_stats.copy()
+            }
+            
+            # Close progress window
+            progress_window.destroy()
+            
+            # Show results
+            self.show_ai_results(initial_state, final_state, decisions, action_count)
+            
+            # Refresh all displays
+            self.refresh_all_displays()
+            
+        except Exception as e:
+            import tkinter.messagebox as messagebox
+            messagebox.showerror("AI Takeover Error", 
+                f"An error occurred during AI takeover:\n\n{str(e)}\n\n"
+                "The game state has been preserved.")
+            print(f"AI Takeover Error: {e}")
+    
+    def show_ai_results(self, initial_state, final_state, decisions, action_count):
+        """Show the results of the AI takeover"""
+        import tkinter.messagebox as messagebox
+        
+        # Calculate changes
+        survivor_change = final_state['survivors'] - initial_state['survivors']
+        food_change = final_state['food'] - initial_state['food']
+        day_change = final_state['day'] - initial_state['day']
+        
+        # Count decision types
+        saves = decisions.count('save')
+        skips = decisions.count('skip')
+        squishes = decisions.count('squish')
+        
+        result_text = f"AI TAKEOVER COMPLETE\n\n"
+        result_text += f"Day {initial_state['day']} → Day {final_state['day']}\n\n"
+        result_text += f"DECISIONS MADE ({action_count} total):\n"
+        result_text += f"• Saved: {saves} survivors\n"
+        result_text += f"• Skipped: {skips} encounters\n"
+        result_text += f"• Eliminated: {squishes} threats\n\n"
+        result_text += f"COLONY CHANGES:\n"
+        result_text += f"• Survivors: {initial_state['survivors']} → {final_state['survivors']} "
+        result_text += f"({'+' if survivor_change >= 0 else ''}{survivor_change})\n"
+        result_text += f"• Food: {initial_state['food']} → {final_state['food']} "
+        result_text += f"({'+' if food_change >= 0 else ''}{food_change})\n\n"
+        
+        # Show stat changes
+        result_text += "STAT CHANGES:\n"
+        for stat, initial_val in initial_state['stats'].items():
+            final_val = final_state['stats'][stat]
+            change = final_val - initial_val
+            if change != 0:
+                result_text += f"• {stat}: {initial_val} → {final_val} ({'+' if change >= 0 else ''}{change})\n"
+        
+        messagebox.showinfo("AI Takeover Results", result_text)
+        '''
     
     def auto_assign_idle_roles(self):
         if getattr(self, '_auto_assign_disabled', False):
@@ -1951,7 +2150,7 @@ class Managment(object):
             food_gained = 0
         self.total_food_storage = min(self.total_food_storage + food_gained, self.max_food_storage)
         self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
-        
+
         gain_text = []
         for stat, gain in daily_gains.items():
             if gain > 0:
