@@ -14,7 +14,7 @@ class Main(object):
     """
     Base class for the SGAI 2023 game
     """
-    def __init__(self, mode, log, days):
+    def __init__(self, mode, log, days, tutorial=False):
         self.data_fp = os.getenv("SGAI_DATA", default='data')
         self.data_parser = DataParser(self.data_fp)
         self.days = days
@@ -124,7 +124,7 @@ class Main(object):
             print(self.scorekeeper.get_score())
             root.mainloop()
         else: # Launch UI gameplay
-            self.ui = UI(self.data_parser, self.scorekeeper, self.data_fp, log=log, suggest=False, days=self.days)
+            self.ui = UI(self.data_parser, self.scorekeeper, self.data_fp, log=log, suggest=False, days=self.days, tutorial=tutorial)
 
 
 if __name__ == "__main__":
@@ -143,7 +143,40 @@ if __name__ == "__main__":
         
         def start_game():
             start_root.destroy()
-            Main(args.mode, args.log, args.days)
+            # Ask if user wants tutorial
+            tutorial_root = tk.Tk()
+            tutorial_root.title('Tutorial')
+            tutorial_root.geometry('400x200')
+            tutorial_root.configure(bg=BG_COLOR)
+            tutorial_root.resizable(False, False)
+            
+            # Center the window
+            tutorial_root.geometry("+%d+%d" % (tutorial_root.winfo_screenwidth()//2 - 200, tutorial_root.winfo_screenheight()//2 - 100))
+            
+            question_label = tk.Label(tutorial_root, text='Would you like to start with the tutorial?', 
+                                    font=('Arial', 16, 'bold'), fg=FG_COLOR, bg=BG_COLOR)
+            question_label.pack(pady=30)
+            
+            button_frame = tk.Frame(tutorial_root, bg=BG_COLOR)
+            button_frame.pack(pady=20)
+            
+            def start_with_tutorial():
+                tutorial_root.destroy()
+                Main(args.mode, args.log, args.days, tutorial=True)
+            
+            def start_without_tutorial():
+                tutorial_root.destroy()
+                Main(args.mode, args.log, args.days, tutorial=False)
+            
+            yes_button = tk.Button(button_frame, text='Yes', font=('Arial', 14), 
+                                 bg=BUTTON_BG_COLOR, fg=FG_COLOR, command=start_with_tutorial, width=10)
+            yes_button.pack(side=tk.LEFT, padx=10)
+            
+            no_button = tk.Button(button_frame, text='No', font=('Arial', 14), 
+                                bg=BUTTON_BG_COLOR, fg=FG_COLOR, command=start_without_tutorial, width=10)
+            no_button.pack(side=tk.LEFT, padx=10)
+            
+            tutorial_root.mainloop()
         
         import tkinter as tk
         import os
