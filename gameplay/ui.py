@@ -18,7 +18,7 @@ from ui_elements.colony_stats import ColonyStats
 class UI(object):
     def __init__(self, data_parser, scorekeeper, data_fp, suggest, log, days, tutorial=False):
         #  Base window setup
-        capacity = 10
+        capacity = scorekeeper.capacity
         w, h = 1280, 800
         self.root = tk.Tk()
         self.root.title("Beaverworks SGAI 2025 - Dead or Alive")
@@ -243,18 +243,17 @@ class UI(object):
         self.button_menu.disable_buttons(scorekeeper.remaining_time, len(getattr(scorekeeper, 'unvisited', [])), scorekeeper.at_capacity())
         for btn in self.button_menu.buttons:
             btn.config(state="normal")
-
-    # COMMENTED OUT - Daily stats update method (was causing UI overlap with capacity meter)
-    # def update_daily_stats(self, scorekeeper):
-    #     from gameplay.survivors import survivor_list
-    #     food = getattr(scorekeeper, 'food', 0) if hasattr(scorekeeper, 'food') else 0
-    #     morale = sum(s.morale for s in (survivor_list + scorekeeper.van_list))
-    #     day = getattr(scorekeeper, 'day', 1) if hasattr(scorekeeper, 'day') else 1
-    #     survivors = len(survivor_list + scorekeeper.van_list)
-    #     self.food_label.config(text=f"Food: {food}")
-    #     self.morale_label.config(text=f"Morale: {morale}")
-    #     self.day_label.config(text=f"Day: {day}")
-    #     self.survivor_label.config(text=f"Survivors: {survivors}")
+    
+    def update_daily_stats(self, scorekeeper):
+        from gameplay.survivors import survivor_list
+        food = getattr(scorekeeper, 'food', 0) if hasattr(scorekeeper, 'food') else 0
+        morale = sum(s.morale for s in (survivor_list + scorekeeper.van_list))
+        day = getattr(scorekeeper, 'day', 0) + 1 if hasattr(scorekeeper, 'day') else 1
+        survivors = len(survivor_list + scorekeeper.van_list)
+        self.food_label.config(text=f"Food: {food}")
+        self.morale_label.config(text=f"Morale: {morale}")
+        self.day_label.config(text=f"Day: {day}")
+        self.survivor_label.config(text=f"Survivors: {survivors}")
 
     def on_resize(self, event):
         w, h = 0.6 * self.root.winfo_width(), 0.7 * self.root.winfo_height()
@@ -314,10 +313,10 @@ class UI(object):
 
         if hasattr(self.scorekeeper, 'capacity') and hasattr(self, 'capacity_meter'):
             self.capacity_meter.set_max_cap(self.scorekeeper.capacity)
+        self.scorekeeper.advance_day()
         self.get_next(self.data_fp, self.data_parser, self.scorekeeper)
+        self.update_ui(self.scorekeeper)
         self.root.update_idletasks()  # Force UI update
-        # Re-enable main action buttons (force after all disables)
-        self.scorekeeper.reset()
         if hasattr(self, 'button_menu'):
             for btn in self.button_menu.buttons:
                 btn.config(state="normal")
