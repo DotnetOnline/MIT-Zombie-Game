@@ -169,11 +169,11 @@ if __name__ == "__main__":
                 Main(args.mode, args.log, args.days, tutorial=False)
             
             yes_button = tk.Button(button_frame, text='Yes', font=('Arial', 14), 
-                                 bg=BUTTON_BG_COLOR, fg=FG_COLOR, command=start_with_tutorial, width=10)
+                                 bg=BUTTON_BG_COLOR, fg=FG_COLOR, command=start_with_tutorial, width=12, height=2)
             yes_button.pack(side=tk.LEFT, padx=10)
             
             no_button = tk.Button(button_frame, text='No', font=('Arial', 14), 
-                                bg=BUTTON_BG_COLOR, fg=FG_COLOR, command=start_without_tutorial, width=10)
+                                bg=BUTTON_BG_COLOR, fg=FG_COLOR, command=start_without_tutorial, width=12, height=2)
             no_button.pack(side=tk.LEFT, padx=10)
             
             tutorial_root.mainloop()
@@ -193,7 +193,7 @@ if __name__ == "__main__":
         logo_path = os.path.join('ui_elements', 'graphics', logo_filename)
         if os.path.exists(logo_path):
             logo_img = Image.open(logo_path)
-            logo_img = logo_img.resize((250, 60))
+            logo_img = logo_img.resize((300, 60))
             logo_photo = ImageTk.PhotoImage(logo_img)
             logo_label = tk.Label(main_frame, image=logo_photo, bg=BG_COLOR, borderwidth=0, highlightthickness=0)
             logo_label.image = logo_photo

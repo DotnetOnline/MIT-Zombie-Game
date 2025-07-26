@@ -1449,6 +1449,7 @@ class Managment(object):
         else:
             self.total_food_storage -= food_needed
         self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
+        completed_day = self.current_day  # Store current day before incrementing for popup
         self.current_day += 1
         self.handle_events()
         morale_decrease = 2 * len(all_survivors)
@@ -1500,9 +1501,9 @@ class Managment(object):
         if hasattr(self, 'morale_label'):
             self.morale_label.config(text=str(self.morale))
         if gain_text:
-            messagebox.showinfo("Day Advanced", f"Day {self.current_day}\n\nDaily Gains:\n" + "\n".join(gain_text) + f"\n\nMorale: {self.morale}\nTotal accumulated stats updated!" + (f"\n{removed} survivors left due to low morale!" if removed else ""))
+            messagebox.showinfo("Day Advanced", f"Day {completed_day}\n\nDaily Gains:\n" + "\n".join(gain_text) + f"\n\nMorale: {self.morale}\nTotal accumulated stats updated!" + (f"\n{removed} survivors left due to low morale!" if removed else ""))
         else:
-            messagebox.showinfo("Day Advanced", f"Day {self.current_day}\n\nNo workers assigned - no stat gains today!\nMorale: {self.morale}" + (f"\n{removed} survivors left due to low morale!" if removed else ""))
+            messagebox.showinfo("Day Advanced", f"Day {completed_day}\n\nNo workers assigned - no stat gains today!\nMorale: {self.morale}" + (f"\n{removed} survivors left due to low morale!" if removed else ""))
 
         return True
     
@@ -1878,6 +1879,7 @@ class Managment(object):
         for s in self.get_all_survivors():
             s.fed_today = False
             s.is_new_today = False
+        completed_day = self.current_day  # Store current day before incrementing for popup
         self.current_day += 1
         # Solar charging effect
         if getattr(self, '_solar_charging', False):
@@ -1956,9 +1958,9 @@ class Managment(object):
         if hasattr(self, 'morale_label'):
             self.morale_label.config(text=str(self.morale))
         if gain_text:
-            messagebox.showinfo("Day Advanced", f"Day {self.current_day}\n\nDaily Gains:\n" + "\n".join(gain_text) + f"\n\nMorale: {self.morale}\nTotal accumulated stats updated!" + (f"\n{removed} survivors left due to low morale!" if removed else ""))
+            messagebox.showinfo("Day Advanced", f"Day {completed_day}\n\nDaily Gains:\n" + "\n".join(gain_text) + f"\n\nMorale: {self.morale}\nTotal accumulated stats updated!" + (f"\n{removed} survivors left due to low morale!" if removed else ""))
         else:
-            messagebox.showinfo("Day Advanced", f"Day {self.current_day}\n\nNo workers assigned - no stat gains today!\nMorale: {self.morale}" + (f"\n{removed} survivors left due to low morale!" if removed else ""))
+            messagebox.showinfo("Day Advanced", f"Day {completed_day}\n\nNo workers assigned - no stat gains today!\nMorale: {self.morale}" + (f"\n{removed} survivors left due to low morale!" if removed else ""))
         # Reset temporary event flags at the end of the day
         self._agriculture_reduce_gain = None
         self._agriculture_no_gain = False
