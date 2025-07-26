@@ -16,7 +16,7 @@ from ui_elements.management import Managment
 from ui_elements.colony_stats import ColonyStats
 
 class UI(object):
-    def __init__(self, data_parser, scorekeeper, data_fp, suggest, log, days):
+    def __init__(self, data_parser, scorekeeper, data_fp, suggest, log, days, tutorial=False):
         #  Base window setup
         capacity = 10
         w, h = 1280, 800
@@ -35,6 +35,7 @@ class UI(object):
         self.current_day = 0
         self.data_fp = data_fp
         self.data_parser = data_parser
+        self.tutorial = tutorial
 
         self.humanoid = data_parser.get_random()
         
@@ -61,10 +62,13 @@ class UI(object):
                                               data_fp,
                                               data_parser,
                                               scorekeeper)]),
-                        ("Scram", lambda: [scorekeeper.scram(self.humanoid),
-                                           self.show_management()])]
+                        ("Scram", lambda: [self.handle_scram_action(scorekeeper)])]
 
         self.button_menu = ButtonMenu(self.main_frame, user_buttons)
+        
+        # Add tooltips if in tutorial mode
+        if self.tutorial:
+            self.add_tutorial_tooltips()
 
         if suggest:
             machine_buttons = [("Suggest", lambda: [self.machine_interface.suggest(self.humanoid)]),
@@ -105,6 +109,111 @@ class UI(object):
         self.capacity_meter = CapacityMeter(self.main_frame, w, h, capacity)
 
         self.root.mainloop()
+
+    def handle_scram_action(self, scorekeeper):
+        """Handle scram action with tutorial popup"""
+        scorekeeper.scram(self.humanoid)
+        self.show_management()
+        # Show tutorial popup after redirecting to management screen
+        if self.tutorial:
+            self.show_scram_tutorial_popup()
+
+    def show_scram_tutorial_popup(self):
+        """Show tutorial popup for scram button (first time only)"""
+        # Check if this is the first time showing the popup
+        if hasattr(self, '_scram_popup_shown') and self._scram_popup_shown:
+            return
+            
+        popup = tk.Toplevel(self.root)
+        popup.title('Welcome to Your Base!')
+        popup.geometry('900x600')
+        popup.configure(bg=BG_COLOR)
+        popup.resizable(False, False)
+        
+        # Center the popup
+        popup.geometry("+%d+%d" % (popup.winfo_screenwidth()//2 - 450, popup.winfo_screenheight()//2 - 300))
+        
+        title_label = tk.Label(popup, text='Welcome to Your Base!', 
+                              font=('Arial', 20, 'bold'), fg=FG_COLOR, bg=BG_COLOR)
+        title_label.pack(pady=25)
+        
+        info_text = ("Welcome to your base, where you manage your survivors and look at several statistics about your colony! Navigate the three tabs to see your colony resources (including food, morale, etc.), [un]locked skills, and view your survivors. Note that you need to feed them at the end of every day, and you must assign them to a job (i.e. assigning a high-performing Technology-stat survivor to the Engineering Lab will add their Technology-stat value to your colony Technology stat) to contribute to the colony.")
+        
+        info_label = tk.Label(popup, text=info_text, font=('Arial', 14), 
+                             fg=FG_COLOR, bg=BG_COLOR, wraplength=850, justify=tk.LEFT)
+        info_label.pack(pady=30, padx=35)
+        
+        def close_popup():
+            popup.destroy()
+            self._scram_popup_shown = True
+        
+        close_button = tk.Button(popup, text='Got it!', font=('Arial', 16), 
+                               bg=BUTTON_BG_COLOR, fg=FG_COLOR, command=close_popup, width=15)
+        close_button.pack(pady=30)
+        
+        # Make popup modal
+        popup.transient(self.root)
+        popup.grab_set()
+        popup.wait_window()
+
+    def add_tutorial_tooltips(self):
+        """Add tooltips to buttons for tutorial mode on first day"""
+        # Only add tooltips if they haven't been added already
+        if hasattr(self, '_tooltips_added') and self._tooltips_added:
+            return
+            
+        tooltips = {
+            "Skip": "Skip this survivor without taking any action. This costs 5 minutes but doesn't affect your ambulance capacity.",
+            "Squish": "Eliminate this survivor (if they're a zombie or dangerous). This costs 10 minutes and removes them from the area.",
+            "Save": "Rescue this survivor and add them to your ambulance. This costs 15 minutes and takes up space in your ambulance.",
+            "Scram": "Return to your colony base with all survivors in your ambulance. This ends your current shift and takes you to management."
+        }
+        
+        for i, (button_text, tooltip_text) in enumerate(tooltips.items()):
+            if i < len(self.button_menu.buttons):
+                button = self.button_menu.buttons[i]
+                self.create_tooltip(button, tooltip_text)
+        
+        self._tooltips_added = True
+
+    def create_tooltip(self, widget, text):
+        """Create a tooltip for a widget"""
+        def show_tooltip(event):
+            tooltip = tk.Toplevel()
+            tooltip.wm_overrideredirect(True)
+            tooltip.wm_geometry(f"+{event.x_root+10}+{event.y_root+10}")
+            
+            label = tk.Label(tooltip, text=text, justify=tk.LEFT,
+                           background="#ffffe0", relief=tk.SOLID, borderwidth=1,
+                           font=("Arial", 10), wraplength=300)
+            label.pack()
+            
+            def hide_tooltip(event):
+                tooltip.destroy()
+            
+            widget.tooltip = tooltip
+            widget.bind('<Leave>', hide_tooltip)
+        
+        def hide_tooltip(event):
+            if hasattr(widget, 'tooltip'):
+                widget.tooltip.destroy()
+        
+        widget.bind('<Enter>', show_tooltip)
+        widget.bind('<Leave>', hide_tooltip)
+
+    def remove_tutorial_tooltips(self):
+        """Remove tooltips from buttons when tutorial is no longer active"""
+        for button in self.button_menu.buttons:
+            # Unbind tooltip events
+            button.unbind('<Enter>')
+            button.unbind('<Leave>')
+            # Remove any existing tooltip
+            if hasattr(button, 'tooltip'):
+                button.tooltip.destroy()
+                delattr(button, 'tooltip')
+        
+        # Mark tooltips as removed
+        self._tooltips_added = False
 
     def update_ui(self, scorekeeper):
         h = -1 * (math.floor(scorekeeper.remaining_time / 60.0))
@@ -184,6 +293,10 @@ class UI(object):
 
         # Disable button(s) if options are no longer possible
         self.button_menu.disable_buttons(scorekeeper.remaining_time, remaining, scorekeeper.at_capacity())
+        
+        # Add tooltips if in tutorial mode
+        if self.tutorial:
+            self.add_tutorial_tooltips()
     def advance_day(self,scorekeeper):
             scorekeeper.advance_day()
             self.update_ui(scorekeeper)
@@ -208,3 +321,7 @@ class UI(object):
         if hasattr(self, 'button_menu'):
             for btn in self.button_menu.buttons:
                 btn.config(state="normal")
+        
+        # Add tooltips if in tutorial mode
+        if self.tutorial:
+            self.add_tutorial_tooltips()
