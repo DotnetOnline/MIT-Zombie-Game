@@ -136,4 +136,45 @@ if __name__ == "__main__":
     parser.add_argument('-l', '--log', type=bool, default = False)
     parser.add_argument('-d', '--days', type=int, default=7)
     args = parser.parse_args()
-    Main(args.mode, args.log, args.days)
+    
+    if args.mode == 'user':
+        from config import BG_COLOR, FG_COLOR, BUTTON_BG_COLOR, logo_filename
+        from instructions_screen import show_instructions
+        
+        def start_game():
+            start_root.destroy()
+            Main(args.mode, args.log, args.days)
+        
+        import tkinter as tk
+        import os
+        from PIL import Image, ImageTk
+        start_root = tk.Tk()
+        start_root.title('BWSI SGAI 2025 - Colony Management Game')
+        w, h = 1280, 800
+        start_root.geometry(f'{w}x{h}')
+        start_root.resizable(False, False)
+        start_root.configure(bg=BG_COLOR)
+        main_frame = tk.Frame(start_root, bg=BG_COLOR)
+        main_frame.pack(fill='both', expand=True)
+        # Logo at top left
+        logo_path = os.path.join('ui_elements', 'graphics', logo_filename)
+        if os.path.exists(logo_path):
+            logo_img = Image.open(logo_path)
+            logo_img = logo_img.resize((250, 60))
+            logo_photo = ImageTk.PhotoImage(logo_img)
+            logo_label = tk.Label(main_frame, image=logo_photo, bg=BG_COLOR, borderwidth=0, highlightthickness=0)
+            logo_label.image = logo_photo
+            logo_label.place(x=20, y=20)
+        # Title and slogan centered vertically and horizontally
+        title_label = tk.Label(main_frame, text='BWSI SGAI 2025 - Colony Management Game', font=('Arial', 32, 'bold'), fg=FG_COLOR, bg=BG_COLOR)
+        title_label.place(relx=0.5, rely=0.32, anchor='center')
+        slogan_label = tk.Label(main_frame, text='Lead your colony to survival and success!', font=('Arial', 20, 'italic'), fg='#FFCC00', bg=BG_COLOR)
+        slogan_label.place(relx=0.5, rely=0.39, anchor='center')
+        # Start and Instructions buttons centered below, same size and font
+        start_button = tk.Button(main_frame, text='Start', font=('Arial', 20), bg=BUTTON_BG_COLOR, fg=FG_COLOR, command=start_game, width=18, height=2)
+        start_button.place(relx=0.5, rely=0.50, anchor='center')
+        instructions_button = tk.Button(main_frame, text='Instructions', font=('Arial', 20), bg=BUTTON_BG_COLOR, fg=FG_COLOR, command=show_instructions, width=18, height=2)
+        instructions_button.place(relx=0.5, rely=0.67, anchor='center')
+        start_root.mainloop()
+    else:
+        Main(args.mode, args.log, args.days)
