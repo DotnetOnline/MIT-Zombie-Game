@@ -6,7 +6,7 @@ class EndScreen:
         self.scorekeeper = scorekeeper
         self.root = tk.Tk()
         self.root.title("Game Over - Final Score")
-        self.root.geometry("600x500")
+        self.root.geometry("800x700")
         self.root.configure(bg="#181818")
 
         tk.Label(self.root, text="Game Over!", font=("Segoe UI", 22, "bold"), bg="#181818", fg="#ff4444").pack(pady=(30, 10))
@@ -44,9 +44,25 @@ class EndScreen:
             
             if session_id:
                 self.status_label.config(
-                    text=f"[SUCCESS] Game data submitted successfully!\nSession ID: {session_id[:8]}...", 
+                    text=f"[SUCCESS] Game data submitted successfully!\n\nYour Session ID (for survey):", 
                     fg="#00ff00"
                 )
+                
+                # Add selectable session ID text widget
+                session_id_text = tk.Text(
+                    self.root,
+                    height=1,
+                    width=50,
+                    font=("Courier New", 12, "bold"),
+                    bg="#333333",
+                    fg="#00ff00",
+                    relief="sunken",
+                    bd=2,
+                    wrap=tk.NONE
+                )
+                session_id_text.insert("1.0", session_id)
+                session_id_text.config(state="disabled")  # Make read-only but still selectable
+                session_id_text.pack(pady=(5, 10))
                 
                 # Show data summary
                 data = self.scorekeeper.get_all_logged_data()
