@@ -34,6 +34,9 @@ class EndScreen:
             return
         
         try:
+            # End non-invasive game duration tracking
+            self.scorekeeper.end_game_timer()
+            
             self.status_label.config(text="[UPLOADING] Submitting game data to server...", fg="#00aaff")
             self.root.update()  # Force UI update
             

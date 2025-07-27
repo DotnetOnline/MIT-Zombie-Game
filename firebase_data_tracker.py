@@ -121,6 +121,13 @@ class FirebaseGameTracker:
                 'daily_stats': game_data.get('daily_stats', []),
                 'final_stats': game_data.get('final_stats', {}),
                 
+                # Additional behavioral metrics
+                'game_duration_seconds': game_data.get('game_duration_seconds', 0),
+                'ai_button_hover_count': game_data.get('ai_button_hover_count', 0),
+                'daily_management_time': game_data.get('daily_management_time', []),
+                'daily_recruitment_time': game_data.get('daily_recruitment_time', []),
+                'daily_skips_and_saves': game_data.get('daily_skips_and_saves', []),
+                
                 # Computed fields for easier analysis
                 'total_ai_uses': len(game_data.get('ai_takeover_days', [])),
                 'game_completed': game_data.get('final_stats') is not None,

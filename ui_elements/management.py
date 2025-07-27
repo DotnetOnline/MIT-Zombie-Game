@@ -1745,10 +1745,11 @@ class Managment(object):
 
         # Data logging: Log daily/final stats
         if hasattr(self, 'scorekeeper') and self.scorekeeper:
+            # Always log daily stats for all 7 days
+            self.scorekeeper.log_daily_stats(self.accumulated_stats)
+            # Additionally log final stats on day 7
             if completed_day == 7:
                 self.scorekeeper.log_final_stats(self.accumulated_stats)
-            elif completed_day <= 6:
-                self.scorekeeper.log_daily_stats(self.accumulated_stats)
                 
         return True
     
@@ -2221,10 +2222,11 @@ class Managment(object):
         
         # Data logging: Log daily/final stats
         if hasattr(self, 'scorekeeper') and self.scorekeeper:
+            # Always log daily stats for all 7 days
+            self.scorekeeper.log_daily_stats(self.accumulated_stats)
+            # Additionally log final stats on day 7
             if self.current_day == 7:
                 self.scorekeeper.log_final_stats(self.accumulated_stats)
-            elif self.current_day <= 6:
-                self.scorekeeper.log_daily_stats(self.accumulated_stats)
                 
         return True
 

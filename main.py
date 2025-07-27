@@ -124,6 +124,8 @@ class Main(object):
             print(self.scorekeeper.get_score())
             root.mainloop()
         else: # Launch UI gameplay
+            # Start non-invasive game duration tracking
+            self.scorekeeper.start_game_timer()
             self.ui = UI(self.data_parser, self.scorekeeper, self.data_fp, log=log, suggest=False, days=self.days, tutorial=tutorial)
 
 

@@ -54,7 +54,7 @@ class UI(object):
             self.machine_interface = HeuristicInterface(self.main_frame, w, h)
 
         #  Add buttons and logo
-        user_buttons = [("Skip", lambda: [scorekeeper.skip(self.humanoid),
+        user_buttons = [("Skip", lambda: [self.handle_skip_action(scorekeeper),
                                           self.update_ui(scorekeeper),
                                           self.get_next(
                                               data_fp,
@@ -66,7 +66,7 @@ class UI(object):
                                                 data_fp,
                                                 data_parser,
                                                 scorekeeper)], {'fg': FG_COLOR, 'bg': BUTTON_BG_COLOR}),
-                        ("Save", lambda: [scorekeeper.save(self.humanoid),
+                        ("Save", lambda: [self.handle_save_action(scorekeeper),
                                           self.update_ui(scorekeeper),
                                           self.get_next(
                                               data_fp,
@@ -129,14 +129,47 @@ class UI(object):
                                   command=lambda: self.handle_ai_takeover(scorekeeper),
                                   width=18, height=2)
         self.ai_button.place(x=w-220, y=h-100)  # Bottom-right corner
+        
+        # Non-invasive hover tracking for AI button
+        self.ai_button.bind("<Enter>", lambda e: scorekeeper.log_ai_button_hover())
+        
         self.update_ai_button(scorekeeper)
+
+        # Start the first recruitment phase tracking
+        scorekeeper.start_recruitment_phase()
 
         self.root.mainloop()
 
+    def handle_skip_action(self, scorekeeper):
+        """Handle skip action with non-invasive strategic tracking"""
+        # Log strategic skip before executing action
+        current_lowest_stat = self._get_current_lowest_stat()
+        scorekeeper.log_strategic_skip(self.humanoid, current_lowest_stat)
+        scorekeeper.skip(self.humanoid)
+    
+    def handle_save_action(self, scorekeeper):
+        """Handle save action with non-invasive strategic tracking"""
+        # Log strategic save before executing action
+        scorekeeper.log_strategic_save(self.humanoid)
+        scorekeeper.save(self.humanoid)
+    
     def handle_scram_action(self, scorekeeper):
         """Handle scram action"""
         scorekeeper.scram(self.humanoid)
         self.show_management()
+    
+    def _get_current_lowest_stat(self):
+        """Helper to determine current lowest stat for strategic skip analysis"""
+        try:
+            # Get current colony stats - this is a simplified version
+            # You may need to adapt this based on your actual colony stats structure
+            if hasattr(self, 'colony_stats') and hasattr(self.colony_stats, 'get_lowest_stat'):
+                return self.colony_stats.get_lowest_stat()
+            else:
+                # Fallback - return a default stat name
+                return "medicine"  # You can modify this logic based on your game
+        except:
+            return "medicine"  # Safe fallback
 
     def update_ai_button(self, scorekeeper):
         """Update AI button text and state based on remaining uses"""
@@ -470,6 +503,10 @@ class UI(object):
         self.game_viewer.canvas.config(width=w, height=h)
 
     def show_management(self):
+        # End recruitment phase tracking and start management phase tracking
+        self.scorekeeper.end_recruitment_phase()
+        self.scorekeeper.start_management_phase()
+        
         self.main_frame.pack_forget()
         self.management_frame.pack(fill="both", expand=True)
         # Refresh the management interface to show current data
@@ -482,6 +519,10 @@ class UI(object):
             self.show_scram_tutorial_popup()
 
     def show_main(self):
+        # End management phase tracking and start recruitment phase tracking
+        self.scorekeeper.end_management_phase()
+        self.scorekeeper.start_recruitment_phase()
+        
         self.management_frame.pack_forget()
         self.main_frame.pack(fill="both", expand=True)
         self.root.update_idletasks()  # Force UI update
