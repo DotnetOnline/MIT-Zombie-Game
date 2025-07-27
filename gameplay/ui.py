@@ -1,5 +1,6 @@
 import math
 import tkinter as tk
+import os
 
 from pandas.io.sas.sas_constants import subheader_count_offset
 
@@ -14,6 +15,15 @@ from os.path import join
 from config import BG_COLOR, FG_COLOR, BUTTON_BG_COLOR, BORDER_COLOR
 from ui_elements.management import Managment
 from ui_elements.colony_stats import ColonyStats
+
+# AI imports
+try:
+    from ai_training.simple_recruitment_rl import SimpleRecruitmentEnvironment
+    from stable_baselines3 import PPO
+    AI_AVAILABLE = True
+except ImportError as e:
+    print(f"AI modules not available: {e}")
+    AI_AVAILABLE = False
 
 class UI(object):
     def __init__(self, data_parser, scorekeeper, data_fp, suggest, log, days, tutorial=False):
@@ -112,6 +122,14 @@ class UI(object):
         # Display ambulance capacity
         self.capacity_meter = CapacityMeter(self.main_frame, w, h, capacity)
 
+        # Add AI Takeover button in top-right corner
+        self.ai_button = tk.Button(self.main_frame, text="AI Takeover", 
+                                  font=('Arial', 12, 'bold'),
+                                  bg='#FF6B00', fg='white',
+                                  command=lambda: self.handle_ai_takeover(scorekeeper),
+                                  width=12, height=2)
+        self.ai_button.place(x=w-200, y=h-100)  # Bottom-right corner
+
         self.root.mainloop()
 
     def handle_scram_action(self, scorekeeper):
@@ -121,6 +139,107 @@ class UI(object):
         # Show tutorial popup after redirecting to management screen
         if self.tutorial:
             self.show_scram_tutorial_popup()
+
+    def handle_ai_takeover(self, scorekeeper):
+        """Handle AI takeover for one day of recruitment"""
+        if not AI_AVAILABLE:
+            print("AI: RL modules not available, falling back to manual scram")
+            scorekeeper.scram(self.humanoid)
+            self.show_management()
+            return
+            
+        try:
+            from gameplay.survivors import survivor_list
+            
+            # Get current colony state to pass to RL
+            current_survivors = len(survivor_list) if survivor_list else 0
+            
+            # Create environment with current scorekeeper state
+            env = SimpleRecruitmentEnvironment(
+                data_parser=self.data_parser,
+                scorekeeper=self.scorekeeper,
+                max_decisions=100
+            )
+            
+            # Load the trained model
+            model_path = '/home/aklinux/dev/Team-Why/models/simple_recruitment_rl_model.zip'
+            if os.path.exists(model_path):
+                model = PPO.load(model_path)
+                print(f"AI: Loaded model from {model_path}")
+                
+                # Run the AI for one complete day
+                obs, _ = env.reset()
+                total_decisions = 0
+                done = False
+                
+                print(f"AI: Starting takeover with {current_survivors} existing survivors")
+                print(f"AI: Van capacity: {scorekeeper.capacity}")
+                
+                while not done:
+                    action, _ = model.predict(obs, deterministic=True)
+                    obs, reward, done, truncated, info = env.step(action)
+                    total_decisions += 1
+                    
+                    # Show progress every 5 decisions
+                    if total_decisions % 5 == 0:
+                        ambulance_total = sum(env.scorekeeper.ambulance.values())
+                        print(f"AI: Decision {total_decisions}, Van: {ambulance_total}/{env.scorekeeper.capacity}, Time: {env.scorekeeper.remaining_time}")
+                
+                # Transfer van results to the actual game scorekeeper and survivor_list
+                final_van = env.scorekeeper.van_list.copy()
+                final_ambulance = env.scorekeeper.ambulance.copy()
+
+                
+                print(f"AI: Completed {total_decisions} decisions")
+                print(f"AI: Van contains {len(final_van)} survivors")
+                print(f"AI: Ambulance state: {final_ambulance}")
+                
+                # Transfer van contents and ambulance state to actual scorekeeper
+                scorekeeper.van_list = final_van
+                scorekeeper.ambulance = final_ambulance
+                
+                print(f"AI: Before scram - Scorekeeper van_list: {len(scorekeeper.van_list)}")
+                print(f"AI: Before scram - Scorekeeper ambulance: {scorekeeper.ambulance}")
+                
+                # Auto-scram to transfer van to colony
+                scorekeeper.scram(self.humanoid)
+                
+                print(f"AI: After scram - Scorekeeper van_list: {len(scorekeeper.van_list)}")
+                print(f"AI: After scram - Scorekeeper ambulance: {scorekeeper.ambulance}")
+                print(f"AI: After scram - Total saved: {scorekeeper.scorekeeper['saved']}")
+                
+                print(f"AI: Transferred {len(final_van)} survivors to colony")
+                print(f"AI: Colony now has {len(survivor_list)} total survivors")
+                
+                # Go to management screen
+                try:
+                    self.show_management()
+                except Exception as mgmt_error:
+                    print(f"AI: Error showing management screen: {mgmt_error}")
+                    # Just show the main UI instead if management fails
+                    self.show_main()
+                
+            else:
+                print(f"AI: Model not found at {model_path}")
+                # Fallback to manual scram
+                scorekeeper.scram(self.humanoid)
+                try:
+                    self.show_management()
+                except Exception as mgmt_error:
+                    print(f"AI: Error showing management screen: {mgmt_error}")
+                    self.show_main()
+                
+        except Exception as e:
+            print(f"AI: Error during takeover: {e}")
+            import traceback
+            traceback.print_exc()
+            # Fallback to manual scram
+            scorekeeper.scram(self.humanoid)
+            try:
+                self.show_management()
+            except Exception as mgmt_error:
+                print(f"AI: Error showing management screen: {mgmt_error}")
+                self.show_main()
 
     def show_scram_tutorial_popup(self):
         """Show tutorial popup for scram button (first time only)"""

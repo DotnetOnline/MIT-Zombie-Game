@@ -8,6 +8,8 @@ import os
 # Add project root to path
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+# Import headless UI first to mock messagebox
+from ui_elements.headless_ui import create_headless_ui_elements, DummyMessageBox
 
 # Basic RL imports
 import numpy as np
@@ -38,12 +40,22 @@ class ColonyEnvironment(gym.Env):
         self.scorekeeper = scorekeeper
         self.max_days = max_days
         
+        # Create dummy UI elements for headless operation
+        # ui_elements = create_headless_ui_elements()
+        
+        
         # Instantiate the core game management logic
         # We pass None for UI elements as they are not needed for the simulation
         self.management = Managment(
             root=None, main_frame=None, management_frame=None, 
             show_main_callback=lambda: None, scorekeeper=self.scorekeeper
         )
+        
+        
+        # Add all the UI elements to the management object so it can access them
+        for element_name, element in ui_elements.items():
+            if element_name not in ['root', 'main_frame', 'management_frame']:
+                setattr(self.management, element_name, element)
         
         # Action space: 0=skip, 1=save, 2=squish, 3=scram
         self.action_space = spaces.Discrete(4)
