@@ -636,7 +636,7 @@ class Managment(object):
                     morale = sum(s.morale for s in survivor_list)
                     stats_dict = self.accumulated_stats.copy()
                     self.root.withdraw()  # Hide main window
-                    EndScreen(survivors, food, morale, stats_dict)
+                    EndScreen(survivors, food, morale, stats_dict, self.scorekeeper)
                 else:
                     self.show_main_callback()
         
@@ -1743,7 +1743,14 @@ class Managment(object):
         else:
             messagebox.showinfo("Day Advanced", f"Day {completed_day}\n\nNo workers assigned - no stat gains today!\nMorale: {self.morale}" + (f"\n{removed} survivors left due to low morale!" if removed else ""))
 
-            return True
+        # Data logging: Log daily/final stats
+        if hasattr(self, 'scorekeeper') and self.scorekeeper:
+            if completed_day == 7:
+                self.scorekeeper.log_final_stats(self.accumulated_stats)
+            elif completed_day <= 6:
+                self.scorekeeper.log_daily_stats(self.accumulated_stats)
+                
+        return True
     
     def update_skill_tree_display(self):
         # Safe update - only update if skill widgets exist
@@ -2211,6 +2218,14 @@ class Managment(object):
         self.update_buffs_debuffs_display()
         self._auto_feed_disabled = False
         self._random_roles_assigned = False
+        
+        # Data logging: Log daily/final stats
+        if hasattr(self, 'scorekeeper') and self.scorekeeper:
+            if self.current_day == 7:
+                self.scorekeeper.log_final_stats(self.accumulated_stats)
+            elif self.current_day <= 6:
+                self.scorekeeper.log_daily_stats(self.accumulated_stats)
+                
         return True
 
     def update_skill_tree_display(self):

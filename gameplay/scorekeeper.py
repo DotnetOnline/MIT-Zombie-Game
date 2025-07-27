@@ -23,6 +23,19 @@ class ScoreKeeper(object):
         # AI usage tracking
         self.ai_uses_remaining = 2
         self.ai_days_used = []
+        
+        # Data logging variables (DO NOT CHANGE GAME LOGIC)
+        self.data_ai_takeover_days = []  # (1) Days when AI was used
+        self.data_daily_stats = []  # (2) Five stats at end of each day 1-6
+        self.data_final_stats = None  # (3) Final stats at day 7
+        self.data_player_removed_ai_survivors = False  # (4) Did player remove AI survivors
+        self.data_player_survivors_saved = 0  # (5) How many survivors player saved
+        self.data_ai_survivors_saved = 0  # (6) How many survivors AI saved
+        self.data_zombies_squished_accurately = 0  # (7) Accurate zombie squishes
+        
+        # Session tracking
+        self.session_id = None
+        self.session_data_submitted = False
         # Mutable action costs
         self.save_cost = ActionCost.SAVE.value
         self.skip_cost = ActionCost.SKIP.value
@@ -100,6 +113,10 @@ class ScoreKeeper(object):
             self.ambulance["injured"] += 1
         else:
             self.ambulance["healthy"] += 1
+        
+        # Data logging: Count player saves (only count actual survivors, not zombies)
+        if not humanoid.is_zombie():
+            self.data_player_survivors_saved += 1
 
     def squish(self, humanoid):
         """
@@ -111,6 +128,10 @@ class ScoreKeeper(object):
         self.remaining_time -= self.squish_cost
         if not (humanoid.is_zombie() or humanoid.is_corpse()):
             self.scorekeeper["killed"] += 1
+        
+        # Data logging: Count accurate zombie squishes
+        if humanoid.is_zombie() or humanoid.is_corpse():
+            self.data_zombies_squished_accurately += 1
 
     def skip(self, humanoid):
         """
@@ -213,11 +234,80 @@ class ScoreKeeper(object):
         """Get what the next day will be without advancing"""
         return self.day + 1
     
+    def log_ai_survivors_saved(self, count):
+        """Log how many survivors AI saved during takeover"""
+        self.data_ai_survivors_saved += count
+    
+    def log_daily_stats(self, stats_dict):
+        """Log stats at end of day (days 1-6)"""
+        if self.day <= 6:
+            self.data_daily_stats.append({
+                'day': self.day,
+                'medicine': stats_dict.get('Medicine', 0),
+                'morale': stats_dict.get('Morale', 0), 
+                'agriculture': stats_dict.get('Agriculture', 0),
+                'technology': stats_dict.get('Technology', 0),
+                'defense': stats_dict.get('Defense', 0)
+            })
+    
+    def log_final_stats(self, stats_dict):
+        """Log final stats at day 7"""
+        self.data_final_stats = {
+            'medicine': stats_dict.get('Medicine', 0),
+            'morale': stats_dict.get('Morale', 0),
+            'agriculture': stats_dict.get('Agriculture', 0), 
+            'technology': stats_dict.get('Technology', 0),
+            'defense': stats_dict.get('Defense', 0)
+        }
+    
+    def mark_ai_survivors_removed(self):
+        """Mark that player removed AI-suggested survivors"""
+        self.data_player_removed_ai_survivors = True
+    
+    def get_all_logged_data(self):
+        """Get all collected data for logging/analysis"""
+        return {
+            "ai_takeover_days": self.data_ai_takeover_days,
+            "daily_stats": self.data_daily_stats, 
+            "final_stats": self.data_final_stats,
+            "player_removed_ai_survivors": self.data_player_removed_ai_survivors,
+            "player_survivors_saved": self.data_player_survivors_saved,
+            "ai_survivors_saved": self.data_ai_survivors_saved,
+            "zombies_squished_accurately": self.data_zombies_squished_accurately
+        }
+    
+    def save_data_log(self, filename="game_data_log.json"):
+        """Save all logged data to a JSON file"""
+        import json
+        data = self.get_all_logged_data()
+        with open(filename, 'w') as f:
+            json.dump(data, f, indent=2)
+        print(f"Data logged to {filename}")
+    
+    def submit_session_data(self):
+        """Submit session data to remote server (only once per session)"""
+        if self.session_data_submitted:
+            return self.session_id
+            
+        try:
+            from remote_data_tracker import submit_game_session_data
+            self.session_id = submit_game_session_data(self)
+            self.session_data_submitted = True
+            return self.session_id
+        except ImportError:
+            print("[ERROR] Remote data tracker not available")
+            return None
+        except Exception as e:
+            print(f"[ERROR] Error submitting session data: {e}")
+            return None
+    
     def use_ai_takeover(self):
         """Record AI usage for current day"""
         if self.ai_uses_remaining > 0:
             self.ai_uses_remaining -= 1
             self.ai_days_used.append(self.day)
+            # Data logging: Track AI takeover days
+            self.data_ai_takeover_days.append(self.day)
             return True
         return False
     

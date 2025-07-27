@@ -228,9 +228,17 @@ class UI(object):
                 print(f"AI: Van contains {len(final_van)} survivors")
                 print(f"AI: Ambulance state: {final_ambulance}")
                 
+                # Data logging: Count AI survivors saved (only actual survivors, not zombies)
+                ai_survivors_count = final_ambulance.get("injured", 0) + final_ambulance.get("healthy", 0)
+                scorekeeper.log_ai_survivors_saved(ai_survivors_count)
+                
                 # Transfer van contents and ambulance state to actual scorekeeper
                 scorekeeper.van_list = final_van
                 scorekeeper.ambulance = final_ambulance
+                
+                # Data logging: Mark survivors as AI-recruited for tracking
+                for survivor in final_van:
+                    survivor.ai_recruited = True
                 
                 print(f"AI: Before scram - Scorekeeper van_list: {len(scorekeeper.van_list)}")
                 print(f"AI: Before scram - Scorekeeper ambulance: {scorekeeper.ambulance}")
