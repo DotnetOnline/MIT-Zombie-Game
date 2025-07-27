@@ -1,10 +1,13 @@
 import json
+import os
 from random import randint, choice
 
 RANDOM_STAT_LOWER_BOUND = 8 # lower bound when generating stats
 RANDOM_STAT_UPPER_BOUND = 12 # upper bound when generating stats
 
-with open("data/roledata.json", "r") as f:
+# Get the path to the data directory relative to this file
+data_path = os.path.join(os.path.dirname(__file__), '..', 'data', 'roledata.json')
+with open(data_path, "r") as f:
     character_data = json.load(f)
     
 def read_character_data(role): # reads default data from the roledata.json file

@@ -6,111 +6,50 @@ This allows the Management class to work without modifications.
 import tkinter as tk
 
 class DummyWidget:
-    """A dummy widget that accepts any method call and does nothing"""
-    def __init__(self, *args, **kwargs):
-        # Add tkinter-compatible attributes that widgets expect
-        self._last_child_ids = {}
-        self.master = None
-        self.children = {}
-        
-    def config(self, *args, **kwargs):
-        """Mock the config method that labels use"""
+    """Dummy widget for headless RL environment"""
+    def __init__(self):
         pass
     
-    def configure(self, *args, **kwargs):
-        """Mock the configure method"""
+    def config(self, **kwargs):
         pass
     
-    def pack(self, *args, **kwargs):
-        """Mock the pack method"""
+    def pack(self, **kwargs):
         pass
     
-    def grid(self, *args, **kwargs):
-        """Mock the grid method"""
+    def grid(self, **kwargs):
         pass
     
-    def place(self, *args, **kwargs):
-        """Mock the place method"""
+    def place(self, **kwargs):
+        pass
+
+class DummyFrame:
+    """Dummy frame for headless RL environment"""
+    def __init__(self):
         pass
     
-    def destroy(self, *args, **kwargs):
-        """Mock the destroy method"""
+    def config(self, **kwargs):
         pass
     
-    def winfo_children(self):
-        """Mock winfo_children method"""
-        return []
+    def pack(self, **kwargs):
+        pass
     
-    def __getattr__(self, name):
-        """Return a dummy function for any other method calls"""
-        return lambda *args, **kwargs: None
+    def grid(self, **kwargs):
+        pass
+    
+    def place(self, **kwargs):
+        pass
 
 class DummyRoot:
-    """A dummy root window that creates invisible widgets"""
+    """Dummy root for headless RL environment"""
     def __init__(self):
-        self._last_child_ids = {}
-        self.master = None
-        self.children = {}
-    
-    def after(self, *args, **kwargs):
-        """Mock the after method"""
         pass
     
-    def mainloop(self):
-        """Mock mainloop - does nothing"""
+    def withdraw(self):
         pass
     
-    def quit(self):
-        """Mock quit method"""
+    def destroy(self):
         pass
-    
-    def winfo_children(self):
-        """Mock winfo_children method"""
-        return []
 
-class DummyFrame(DummyWidget):
-    """A dummy frame that can contain other dummy widgets"""
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-
-def create_headless_ui_elements():
-    """
-    Create all the UI elements that Management expects, but as dummy objects
-    Returns a dictionary of all the UI elements
-    """
-    # Create dummy root and frames
-    root = DummyRoot()
-    main_frame = DummyFrame()
-    management_frame = DummyFrame()
-    
-    # Create all the dummy UI elements that Management uses
-    ui_elements = {
-        'root': root,
-        'main_frame': main_frame,
-        'management_frame': management_frame,
-        'food_label': DummyWidget(),
-        'survivor_count_label': DummyWidget(),
-        'morale_label': DummyWidget(),
-        'day_label': DummyWidget(),
-        'medicine_label': DummyWidget(),
-        'agriculture_label': DummyWidget(),
-        'technology_label': DummyWidget(),
-        'defense_label': DummyWidget(),
-        'checkpoint_label': DummyWidget(),
-        'capacity_meter': DummyWidget(),
-        'colony_stats': DummyWidget(),
-        'event_layout': DummyWidget(),
-        'game_viewer': DummyWidget(),
-        'machine_menu': DummyWidget(),
-        'button_menu': DummyWidget(),
-        'clock': DummyWidget(),
-        'end_screen': DummyWidget(),
-        'Tree': DummyWidget()
-    }
-    
-    return ui_elements
-
-# Mock messagebox functions
 class DummyMessageBox:
     @staticmethod
     def showinfo(*args, **kwargs):

@@ -144,6 +144,10 @@ class UI(object):
         """Handle AI takeover for one day of recruitment"""
         if not AI_AVAILABLE:
             print("AI: RL modules not available, falling back to manual scram")
+            import tkinter.messagebox as messagebox
+            messagebox.showinfo("AI Takeover", 
+                "AI modules not available. Falling back to manual scram.\n\n"
+                "Manual scram completed - check management screen for results.")
             scorekeeper.scram(self.humanoid)
             self.show_management()
             return
@@ -154,15 +158,16 @@ class UI(object):
             # Get current colony state to pass to RL
             current_survivors = len(survivor_list) if survivor_list else 0
             
-            # Create environment with current scorekeeper state
+            # Create environment with current scorekeeper state and management object
             env = SimpleRecruitmentEnvironment(
                 data_parser=self.data_parser,
                 scorekeeper=self.scorekeeper,
-                max_decisions=100
+                max_decisions=100,
+                management=self.managment
             )
             
             # Load the trained model
-            model_path = '/home/aklinux/dev/Team-Why/models/simple_recruitment_rl_model.zip'
+            model_path = os.path.join(os.path.dirname(__file__), '..', 'models', 'simple_recruitment_rl_model.zip')
             if os.path.exists(model_path):
                 model = PPO.load(model_path)
                 print(f"AI: Loaded model from {model_path}")
@@ -211,6 +216,16 @@ class UI(object):
                 print(f"AI: Transferred {len(final_van)} survivors to colony")
                 print(f"AI: Colony now has {len(survivor_list)} total survivors")
                 
+                # Get AI summary and show notification
+                ai_summary = env.get_ai_summary()
+                summary_text = "\n".join(ai_summary)
+                
+                # Show detailed AI report
+                import tkinter.messagebox as messagebox
+                messagebox.showinfo("AI Takeover Complete", 
+                    f"AI has completed one day of recruitment!\n\n{summary_text}\n\n"
+                    f"Colony now has {len(survivor_list)} total survivors.")
+                
                 # Go to management screen
                 try:
                     self.show_management()
@@ -222,6 +237,10 @@ class UI(object):
             else:
                 print(f"AI: Model not found at {model_path}")
                 # Fallback to manual scram
+                import tkinter.messagebox as messagebox
+                messagebox.showinfo("AI Takeover", 
+                    f"AI model not found at {model_path}\n\n"
+                    "Falling back to manual scram - check management screen for results.")
                 scorekeeper.scram(self.humanoid)
                 try:
                     self.show_management()
@@ -234,6 +253,10 @@ class UI(object):
             import traceback
             traceback.print_exc()
             # Fallback to manual scram
+            import tkinter.messagebox as messagebox
+            messagebox.showerror("AI Takeover Error", 
+                f"An error occurred during AI takeover:\n\n{str(e)}\n\n"
+                "Falling back to manual scram - check management screen for results.")
             scorekeeper.scram(self.humanoid)
             try:
                 self.show_management()

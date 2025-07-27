@@ -1,6 +1,7 @@
 from gameplay.role_stats import generate_stats
 from random import choice
 import json
+import os
 
 class Survivor():
     def __init__(self, profession, medicine, morale, agriculture, technology, defense, icon_path=None, position="Idle"):
@@ -30,7 +31,9 @@ class Survivor():
         """
         Generate a random name.
         """
-        with open("data/names.json", "r") as f:
+        # Get the path to the data directory relative to this file
+        names_path = os.path.join(os.path.dirname(__file__), '..', 'data', 'names.json')
+        with open(names_path, "r") as f:
             name_data = json.load(f)
         first_name = choice(name_data["first_names"])
         last_name = choice(name_data["last_names"])
