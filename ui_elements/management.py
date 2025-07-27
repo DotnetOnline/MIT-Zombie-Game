@@ -218,6 +218,7 @@ class Managment(object):
         self.active_stat_filters = set()
         self.unlocked_skills = set()
         self.skill_tree = self.create_skill_tree()
+        self.active_event_messages = []
         self.stats_frame = None
         self.skill_tree_frame = None
         self.survivor_actions_frame = None
@@ -629,7 +630,7 @@ class Managment(object):
                 self.scorekeeper.van_list = []
             day_advanced = self.advance_day()
             if day_advanced:
-                if self.current_day >= DAYS:
+                if self.current_day > DAYS:
                     survivors = len(survivor_list)
                     food = self.total_food_storage
                     morale = sum(s.morale for s in survivor_list)

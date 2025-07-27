@@ -19,6 +19,10 @@ class ScoreKeeper(object):
         self.all_logs = []
         self.van_list = []
         self.day = 0
+        
+        # AI usage tracking
+        self.ai_uses_remaining = 2
+        self.ai_days_used = []
         # Mutable action costs
         self.save_cost = ActionCost.SAVE.value
         self.skip_cost = ActionCost.SKIP.value
@@ -204,6 +208,44 @@ class ScoreKeeper(object):
     def advance_day(self):
         self.day += 1
         self.reset()
+    
+    def get_next_day(self):
+        """Get what the next day will be without advancing"""
+        return self.day + 1
+    
+    def use_ai_takeover(self):
+        """Record AI usage for current day"""
+        if self.ai_uses_remaining > 0:
+            self.ai_uses_remaining -= 1
+            self.ai_days_used.append(self.day)
+            return True
+        return False
+    
+    def should_force_ai_usage(self):
+        """Check if AI usage should be forced based on current day and remaining uses"""
+        # Force AI on day 5 if both uses are remaining (need to use AI for 2 days)
+        if self.day == 5 and self.ai_uses_remaining == 2:
+            return True
+        # Force AI on day 6 if any uses are remaining
+        if self.day == 6 and self.ai_uses_remaining >= 1:
+            return True
+        return False
+    
+    def should_force_ai_usage_next_day(self):
+        """Check if AI usage should be forced for the NEXT day (before advancing)"""
+        next_day = self.day + 1
+        # Force AI on day 5 if both uses are remaining (need to use AI for 2 days)
+        if next_day == 5 and self.ai_uses_remaining == 2:
+            return True
+        # Force AI on day 6 if any uses are remaining
+        if next_day == 6 and self.ai_uses_remaining >= 1:
+            return True
+        return False
+    
+    def should_disable_manual_buttons(self):
+        """Check if manual buttons should be disabled (forced AI scenario)"""
+        # Disable manual buttons when AI must be used
+        return self.should_force_ai_usage()
     
     @staticmethod
     def get_action_idx(class_string):
