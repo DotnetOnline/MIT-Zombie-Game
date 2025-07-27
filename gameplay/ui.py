@@ -158,11 +158,12 @@ class UI(object):
             # Get current colony state to pass to RL
             current_survivors = len(survivor_list) if survivor_list else 0
             
-            # Create environment with current scorekeeper state
+            # Create environment with current scorekeeper state and management object
             env = SimpleRecruitmentEnvironment(
                 data_parser=self.data_parser,
                 scorekeeper=self.scorekeeper,
-                max_decisions=100
+                max_decisions=100,
+                management=self.managment
             )
             
             # Load the trained model
