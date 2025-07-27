@@ -13,7 +13,14 @@ class ColonyStats(object):
         self.center_y = self.h / 2 + 10
         self.radius = min(self.center_x, self.center_y) - 20
 
-        self.stats = ["Medicine", "Morale", "Agriculture", "Technology", "Defense"]
+        self.stats = ["MED", "MOR", "AGR", "TEC", "DEF"]
+        self.stat_colors = {
+            "MED": "#FF0000",
+            "MOR": "#0000FF",
+            "AGR": "#00FF00",
+            "TEC": "#FFFF00",
+            "DEF": "#00FFFF"
+        }
         self.num_stats = len(self.stats)
         self.angle = 360 / self.num_stats
 
@@ -22,7 +29,7 @@ class ColonyStats(object):
     def render(self):
         tk.Label(self.canvas, text="Colony Stats", font=("Arial", 15), bg=BG_COLOR, fg=FG_COLOR).place(relx=0.5, y=15, anchor=tk.CENTER)
         self.draw_radar_background()
-        self.draw_radar_chart([0.5, 0.5, 0.5, 0.5, 0.5]) # Initial stats
+        self.draw_radar_chart([0.01, 0.01, 0.01, 0.01, 0.01]) # Initial stats made to look very small
 
     def draw_radar_background(self):
         # Draw spokes and labels
@@ -36,7 +43,14 @@ class ColonyStats(object):
             
             lx = self.center_x + (self.radius + 15) * math.cos(angle_rad)
             ly = self.center_y + (self.radius + 15) * math.sin(angle_rad)
-            self.canvas.create_text(lx, ly, text=self.stats[i], fill=FG_COLOR)
+
+            cos_val = math.cos(angle_rad)
+            if cos_val < -0.9:
+                lx += 5
+
+            stat_name = self.stats[i]
+            color = self.stat_colors.get(stat_name, FG_COLOR)
+            self.canvas.create_text(lx, ly, text=stat_name, fill=color)
 
         # Draw concentric polygons
         for i in range(1, 6):

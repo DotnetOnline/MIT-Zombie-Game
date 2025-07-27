@@ -135,6 +135,7 @@ class ScoreKeeper(object):
         else:
             self.scorekeeper["saved"] += self.ambulance["injured"] + self.ambulance["healthy"]
             survivor_list.extend(self.van_list)
+            print(survivor_list)
             self.van_list = []
         self.ambulance["zombie"] = 0
         self.ambulance["injured"] = 0

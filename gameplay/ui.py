@@ -1,5 +1,6 @@
 import math
 import tkinter as tk
+import os
 
 from pandas.io.sas.sas_constants import subheader_count_offset
 
@@ -14,6 +15,15 @@ from os.path import join
 from config import BG_COLOR, FG_COLOR, BUTTON_BG_COLOR, BORDER_COLOR
 from ui_elements.management import Managment
 from ui_elements.colony_stats import ColonyStats
+
+# AI imports
+try:
+    from ai_training.simple_recruitment_rl import SimpleRecruitmentEnvironment
+    from stable_baselines3 import PPO
+    AI_AVAILABLE = True
+except ImportError as e:
+    print(f"AI modules not available: {e}")
+    AI_AVAILABLE = False
 
 class UI(object):
     def __init__(self, data_parser, scorekeeper, data_fp, suggest, log, days, tutorial=False):
@@ -93,21 +103,32 @@ class UI(object):
         self.colony_stats = ColonyStats(self.main_frame, w, h)
 
         # Display daily stats panel next to colony stats
-        self.daily_stats_frame = tk.Frame(self.main_frame, width=462, height=150, bg=BG_COLOR, bd=2, highlightbackground=BORDER_COLOR)
-        self.daily_stats_frame.place(x=750, y=620)
+        self.daily_stats_frame = tk.Frame(self.main_frame, bg=BG_COLOR, bd=2, highlightbackground=BORDER_COLOR)
+        self.daily_stats_frame.place(x=750, y=620, width=462, height=150)
+        self.daily_stats_frame.pack_propagate(False)
+
+        self.title_label = tk.Label(self.daily_stats_frame, text="Today's Stats:", font=("Arial", 13, "bold"), bg=BG_COLOR, fg=BORDER_COLOR)
+        self.title_label.pack(anchor="w", padx=10, pady=(8, 5))
+
         self.food_label = tk.Label(self.daily_stats_frame, text="Food: 0", font=("Arial", 13), bg=BG_COLOR, fg=BORDER_COLOR)
-        self.food_label.pack(anchor="w", padx=70, pady=5)
+        self.food_label.pack(anchor="w", padx=20, pady=2)
         self.morale_label = tk.Label(self.daily_stats_frame, text="Morale: 0", font=("Arial", 13), bg=BG_COLOR, fg=BORDER_COLOR)
-        self.morale_label.pack(anchor="w", padx=70, pady=5)
+        self.morale_label.pack(anchor="w", padx=20, pady=2)
         self.day_label = tk.Label(self.daily_stats_frame, text="Day: 1", font=("Arial", 13), bg=BG_COLOR, fg=BORDER_COLOR)
-        self.day_label.pack(anchor="w", padx=70, pady=5)
+        self.day_label.pack(anchor="w", padx=20, pady=2)
         self.survivor_label = tk.Label(self.daily_stats_frame, text="Survivors: 0", font=("Arial", 13), bg=BG_COLOR, fg=BORDER_COLOR)
-        self.survivor_label.pack(anchor="w", padx=70, pady=5)
-        self.title_label = tk.Label(self.main_frame, text="Today's\nStats:", font=("Arial", 13), bg=BG_COLOR, fg=BORDER_COLOR).place(x=750, y=665)
-        self.update_daily_stats(scorekeeper)
+        self.survivor_label.pack(anchor="w", padx=20, pady=2)
 
         # Display ambulance capacity
         self.capacity_meter = CapacityMeter(self.main_frame, w, h, capacity)
+
+        # Add AI Takeover button in top-right corner
+        self.ai_button = tk.Button(self.main_frame, text="AI Takeover", 
+                                  font=('Arial', 12, 'bold'),
+                                  bg='#FF6B00', fg='white',
+                                  command=lambda: self.handle_ai_takeover(scorekeeper),
+                                  width=12, height=2)
+        self.ai_button.place(x=w-200, y=h-100)  # Bottom-right corner
 
         self.root.mainloop()
 
@@ -118,6 +139,107 @@ class UI(object):
         # Show tutorial popup after redirecting to management screen
         if self.tutorial:
             self.show_scram_tutorial_popup()
+
+    def handle_ai_takeover(self, scorekeeper):
+        """Handle AI takeover for one day of recruitment"""
+        if not AI_AVAILABLE:
+            print("AI: RL modules not available, falling back to manual scram")
+            scorekeeper.scram(self.humanoid)
+            self.show_management()
+            return
+            
+        try:
+            from gameplay.survivors import survivor_list
+            
+            # Get current colony state to pass to RL
+            current_survivors = len(survivor_list) if survivor_list else 0
+            
+            # Create environment with current scorekeeper state
+            env = SimpleRecruitmentEnvironment(
+                data_parser=self.data_parser,
+                scorekeeper=self.scorekeeper,
+                max_decisions=100
+            )
+            
+            # Load the trained model
+            model_path = '/home/aklinux/dev/Team-Why/models/simple_recruitment_rl_model.zip'
+            if os.path.exists(model_path):
+                model = PPO.load(model_path)
+                print(f"AI: Loaded model from {model_path}")
+                
+                # Run the AI for one complete day
+                obs, _ = env.reset()
+                total_decisions = 0
+                done = False
+                
+                print(f"AI: Starting takeover with {current_survivors} existing survivors")
+                print(f"AI: Van capacity: {scorekeeper.capacity}")
+                
+                while not done:
+                    action, _ = model.predict(obs, deterministic=True)
+                    obs, reward, done, truncated, info = env.step(action)
+                    total_decisions += 1
+                    
+                    # Show progress every 5 decisions
+                    if total_decisions % 5 == 0:
+                        ambulance_total = sum(env.scorekeeper.ambulance.values())
+                        print(f"AI: Decision {total_decisions}, Van: {ambulance_total}/{env.scorekeeper.capacity}, Time: {env.scorekeeper.remaining_time}")
+                
+                # Transfer van results to the actual game scorekeeper and survivor_list
+                final_van = env.scorekeeper.van_list.copy()
+                final_ambulance = env.scorekeeper.ambulance.copy()
+
+                
+                print(f"AI: Completed {total_decisions} decisions")
+                print(f"AI: Van contains {len(final_van)} survivors")
+                print(f"AI: Ambulance state: {final_ambulance}")
+                
+                # Transfer van contents and ambulance state to actual scorekeeper
+                scorekeeper.van_list = final_van
+                scorekeeper.ambulance = final_ambulance
+                
+                print(f"AI: Before scram - Scorekeeper van_list: {len(scorekeeper.van_list)}")
+                print(f"AI: Before scram - Scorekeeper ambulance: {scorekeeper.ambulance}")
+                
+                # Auto-scram to transfer van to colony
+                scorekeeper.scram(self.humanoid)
+                
+                print(f"AI: After scram - Scorekeeper van_list: {len(scorekeeper.van_list)}")
+                print(f"AI: After scram - Scorekeeper ambulance: {scorekeeper.ambulance}")
+                print(f"AI: After scram - Total saved: {scorekeeper.scorekeeper['saved']}")
+                
+                print(f"AI: Transferred {len(final_van)} survivors to colony")
+                print(f"AI: Colony now has {len(survivor_list)} total survivors")
+                
+                # Go to management screen
+                try:
+                    self.show_management()
+                except Exception as mgmt_error:
+                    print(f"AI: Error showing management screen: {mgmt_error}")
+                    # Just show the main UI instead if management fails
+                    self.show_main()
+                
+            else:
+                print(f"AI: Model not found at {model_path}")
+                # Fallback to manual scram
+                scorekeeper.scram(self.humanoid)
+                try:
+                    self.show_management()
+                except Exception as mgmt_error:
+                    print(f"AI: Error showing management screen: {mgmt_error}")
+                    self.show_main()
+                
+        except Exception as e:
+            print(f"AI: Error during takeover: {e}")
+            import traceback
+            traceback.print_exc()
+            # Fallback to manual scram
+            scorekeeper.scram(self.humanoid)
+            try:
+                self.show_management()
+            except Exception as mgmt_error:
+                print(f"AI: Error showing management screen: {mgmt_error}")
+                self.show_main()
 
     def show_scram_tutorial_popup(self):
         """Show tutorial popup for scram button (first time only)"""
@@ -244,16 +366,35 @@ class UI(object):
         self.button_menu.disable_buttons(scorekeeper.remaining_time, len(getattr(scorekeeper, 'unvisited', [])), scorekeeper.at_capacity())
         for btn in self.button_menu.buttons:
             btn.config(state="normal")
+    
     def update_daily_stats(self, scorekeeper):
-        from gameplay.survivors import survivor_list
-        food = getattr(scorekeeper, 'food', 0) if hasattr(scorekeeper, 'food') else 0
-        morale = sum(s.morale for s in (survivor_list + scorekeeper.van_list))
-        day = getattr(scorekeeper, 'day', 0) + 1 if hasattr(scorekeeper, 'day') else 1
-        survivors = len(survivor_list + scorekeeper.van_list)
-        self.food_label.config(text=f"Food: {food}")
-        self.morale_label.config(text=f"Morale: {morale}")
-        self.day_label.config(text=f"Day: {day}")
-        self.survivor_label.config(text=f"Survivors: {survivors}")
+        # Add error handling to prevent crashes
+        if not hasattr(self, 'managment') or not self.managment:
+            return
+            
+        try:
+            food = getattr(self.managment, 'total_food_storage', 0)
+            morale = getattr(self.managment, 'morale', 0)
+            day = getattr(self.managment, 'current_day', 1)
+            
+            # Get survivor count safely
+            if hasattr(self.managment, 'get_all_survivors'):
+                survivors = len(self.managment.get_all_survivors())
+            else:
+                from gameplay.survivors import survivor_list
+                survivors = len(survivor_list) + len(getattr(scorekeeper, 'van_list', []))
+            
+            self.food_label.config(text=f"Food: {food}")
+            self.morale_label.config(text=f"Morale: {morale}")
+            self.day_label.config(text=f"Day: {day}")
+            self.survivor_label.config(text=f"Survivors: {survivors}")
+        except Exception as e:
+            print(f"Warning: Could not update daily stats: {e}")
+            # Fall back to default values if there's an error
+            self.food_label.config(text="Food: --")
+            self.morale_label.config(text="Morale: --")
+            self.day_label.config(text="Day: --")
+            self.survivor_label.config(text="Survivors: --")
 
     def on_resize(self, event):
         w, h = 0.6 * self.root.winfo_width(), 0.7 * self.root.winfo_height()

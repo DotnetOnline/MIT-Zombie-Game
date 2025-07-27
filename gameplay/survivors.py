@@ -14,6 +14,18 @@ class Survivor():
         self.icon_path = icon_path
         self.name = Survivor.generate_name()
 
+    def is_healthy(self):
+        return self.profession not in ["Zombie", "Corpse"] and "injured" not in self.profession.lower()
+
+    def is_injured(self):
+        return "injured" in self.profession.lower()
+
+    def is_zombie(self):
+        return self.profession == "Zombie"
+
+    def is_corpse(self):
+        return self.profession == "Corpse"
+
     def generate_name():
         """
         Generate a random name.

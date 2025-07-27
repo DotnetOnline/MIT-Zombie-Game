@@ -8,6 +8,10 @@ __pycache__/
 *.py[cod]
 *$py.class
 
+# Models
+models/*.zip
+models/*.pth
+
 # C extensions
 *.so
 
