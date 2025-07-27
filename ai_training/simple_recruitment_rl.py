@@ -58,6 +58,14 @@ class SimpleRecruitmentEnvironment(gym.Env):
         self.decisions_made = 0
         self.colony_stats = self._generate_random_colony_stats()
         
+        # Track AI decisions for reporting
+        self.ai_decisions = {
+            'saved': [],
+            'squished': [],
+            'skipped': [],
+            'total_decisions': 0
+        }
+        
     def _generate_random_colony_stats(self):
         """Generate reasonable random colony stats for training"""
         return {
@@ -81,6 +89,13 @@ class SimpleRecruitmentEnvironment(gym.Env):
         # Generate new random colony stats
         self.colony_stats = self._generate_random_colony_stats()
         self.decisions_made = 0
+        # Reset AI decision tracking
+        self.ai_decisions = {
+            'saved': [],
+            'squished': [],
+            'skipped': [],
+            'total_decisions': 0
+        }
         # Get first humanoid
         self._get_next_humanoid()
         # Debug: Print initial state
@@ -93,6 +108,19 @@ class SimpleRecruitmentEnvironment(gym.Env):
             self.current_humanoid = self.data_parser.get_random()
         except (ValueError, IndexError):
             self.current_humanoid = None
+    
+    def _get_humanoid_status(self, humanoid):
+        """Get humanoid status as string"""
+        if humanoid.is_healthy():
+            return 'healthy'
+        elif humanoid.is_injured():
+            return 'injured'
+        elif humanoid.is_zombie():
+            return 'zombie'
+        elif humanoid.is_corpse():
+            return 'corpse'
+        else:
+            return 'unknown'
     
     def _get_observation(self):
         """Create observation vector focused on recruitment decision"""
@@ -153,14 +181,32 @@ class SimpleRecruitmentEnvironment(gym.Env):
             self.scorekeeper.map_do_action(2, self.current_humanoid)
             reward = self._calculate_skip_reward()
             info['action'] = 'skip'
+            # Track decision
+            if self.current_humanoid:
+                self.ai_decisions['skipped'].append({
+                    'role': self.current_humanoid.role,
+                    'status': self._get_humanoid_status(self.current_humanoid)
+                })
         elif action == 1:  # save  
             self.scorekeeper.map_do_action(0, self.current_humanoid)
             reward = self._calculate_save_reward()
             info['action'] = 'save'
+            # Track decision
+            if self.current_humanoid:
+                self.ai_decisions['saved'].append({
+                    'role': self.current_humanoid.role,
+                    'status': self._get_humanoid_status(self.current_humanoid)
+                })
         elif action == 2:  # squish
             self.scorekeeper.map_do_action(1, self.current_humanoid)
             reward = self._calculate_squish_reward()
             info['action'] = 'squish'
+            # Track decision
+            if self.current_humanoid:
+                self.ai_decisions['squished'].append({
+                    'role': self.current_humanoid.role,
+                    'status': self._get_humanoid_status(self.current_humanoid)
+                })
         elif action == 3:  # scram
             reward = self._calculate_scram_reward()
             terminated = True
@@ -170,6 +216,7 @@ class SimpleRecruitmentEnvironment(gym.Env):
             self._process_scram()
         
         self.decisions_made += 1
+        self.ai_decisions['total_decisions'] += 1
         
         # Get next humanoid if not terminated
         if not terminated:
@@ -315,13 +362,67 @@ class SimpleRecruitmentEnvironment(gym.Env):
         print(f"  Van Contents: {summary['total_saved']} survivors, {summary['zombies_in_van']} zombies")
         print(f"  Colony Stats: {summary['colony_stats']}")
         print(f"  Time Remaining: {summary['time_remaining']}")
+    
+    def get_ai_summary(self):
+        """Get a formatted summary of AI decisions"""
+        summary = []
+        
+        # Count saved by role and status
+        saved_counts = {}
+        for decision in self.ai_decisions['saved']:
+            key = f"{decision['role']} ({decision['status']})"
+            saved_counts[key] = saved_counts.get(key, 0) + 1
+        
+        # Count squished by role and status
+        squished_counts = {}
+        for decision in self.ai_decisions['squished']:
+            key = f"{decision['role']} ({decision['status']})"
+            squished_counts[key] = squished_counts.get(key, 0) + 1
+        
+        # Count skipped by role and status
+        skipped_counts = {}
+        for decision in self.ai_decisions['skipped']:
+            key = f"{decision['role']} ({decision['status']})"
+            skipped_counts[key] = skipped_counts.get(key, 0) + 1
+        
+        # Build summary text
+        if saved_counts:
+            saved_text = []
+            for key, count in saved_counts.items():
+                if count == 1:
+                    saved_text.append(f"1 {key}")
+                else:
+                    saved_text.append(f"{count} {key}s")
+            summary.append(f"SAVED: {', '.join(saved_text)}")
+        
+        if squished_counts:
+            squished_text = []
+            for key, count in squished_counts.items():
+                if count == 1:
+                    squished_text.append(f"1 {key}")
+                else:
+                    squished_text.append(f"{count} {key}s")
+            summary.append(f"SQUISHED: {', '.join(squished_text)}")
+        
+        if skipped_counts:
+            skipped_text = []
+            for key, count in skipped_counts.items():
+                if count == 1:
+                    skipped_text.append(f"1 {key}")
+                else:
+                    skipped_text.append(f"{count} {key}s")
+            summary.append(f"SKIPPED: {', '.join(skipped_text)}")
+        
+        summary.append(f"Total decisions: {self.ai_decisions['total_decisions']}")
+        
+        return summary
 
 # Train the model
 if __name__ == "__main__":
     print("--- Starting Simple Recruitment RL Training ---")
     
     # Create environment  
-    data_parser = DataParser('data', 'metadata.csv')
+    data_parser = DataParser('../data', 'metadata.csv')
     shift_length = 720
     capacity = 6  # Default van capacity
     max_decisions = 50  # Limit decisions per episode
@@ -352,6 +453,7 @@ if __name__ == "__main__":
     
     # Save the model
     model_path = os.path.join(os.path.dirname(__file__), '..', 'models', 'simple_recruitment_rl_model.zip')
+    os.makedirs(os.path.dirname(model_path), exist_ok=True)
     model.save(model_path)
     print(f"Model saved to {model_path}")
     
