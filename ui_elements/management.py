@@ -895,7 +895,7 @@ class Managment(object):
                 card_info["value"].config(bg=dimmed_color)
 
     def handle_events(self):
-        if self.current_day <= 7: #just for debugging purposes change to 1 later
+        if self.current_day <= 1: #just for debugging purposes change to 1 later
             return
         event_switch = {
             "morale": morale_events,

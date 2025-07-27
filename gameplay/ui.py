@@ -133,12 +133,9 @@ class UI(object):
         self.root.mainloop()
 
     def handle_scram_action(self, scorekeeper):
-        """Handle scram action with tutorial popup"""
+        """Handle scram action"""
         scorekeeper.scram(self.humanoid)
         self.show_management()
-        # Show tutorial popup after redirecting to management screen
-        if self.tutorial:
-            self.show_scram_tutorial_popup()
 
     def handle_ai_takeover(self, scorekeeper):
         """Handle AI takeover for one day of recruitment"""
@@ -430,6 +427,10 @@ class UI(object):
         self.managment.refresh_all_displays()
         self.root.update_idletasks()  # Force UI update
         self.managment.handle_events()
+        
+        # Show tutorial popup on first visit to management (if in tutorial mode)
+        if self.tutorial:
+            self.show_scram_tutorial_popup()
 
     def show_main(self):
         self.management_frame.pack_forget()
