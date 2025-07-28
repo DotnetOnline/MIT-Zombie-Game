@@ -474,28 +474,34 @@ List of survivor types:"""
         popup.wait_window()
 
     def show_scram_tutorial_popup(self):
-        """Show tutorial popup for scram button (first time only)"""
+        """Show tutorial popup for management base (first time only)"""
         # Check if this is the first time showing the popup
         if hasattr(self, '_scram_popup_shown') and self._scram_popup_shown:
             return
             
         popup = tk.Toplevel(self.root)
-        popup.title('Welcome to Your Base!')
-        popup.geometry('900x600')
+        popup.title('Welcome to Your Management Base!')
+        popup.geometry('1050x800')
         popup.configure(bg=BG_COLOR)
         popup.resizable(False, False)
         
         # Center the popup
-        popup.geometry("+%d+%d" % (popup.winfo_screenwidth()//2 - 450, popup.winfo_screenheight()//2 - 300))
+        popup.geometry("+%d+%d" % (popup.winfo_screenwidth()//2 - 525, popup.winfo_screenheight()//2 - 400))
         
-        title_label = tk.Label(popup, text='Welcome to Your Base!', 
+        title_label = tk.Label(popup, text='Welcome to Your Management Base!', 
                               font=('Arial', 20, 'bold'), fg=FG_COLOR, bg=BG_COLOR)
         title_label.pack(pady=25)
         
-        info_text = ("Welcome to your base, where you manage your survivors and look at several statistics about your colony! Navigate the three tabs to see your colony resources (including food, morale, etc.), [un]locked skills, and view your survivors. Note that you need to feed them at the end of every day, and you must assign them to a job (i.e. assigning a high-performing Technology-stat survivor to the Engineering Lab will add their Technology-stat value to your colony Technology stat) to contribute to the colony.")
+        info_text = ("Welcome to your management base! Here, you can manage your survivors at the end of each day of recruitment. A few things you'll need to know before you start managing like a pro:\n\n"
+                    "• THE MOST IMPORTANT THING: If you invite a zombie into your ambulance and go back to your base, everyone in your ambulance will die, and no one new will be brought to management.\n\n"
+                    "• Each survivor needs to be fed once per day in order to not die. You can choose to auto-feed or manually feed.\n\n"
+                    "• Each survivor should be assigned to a job (in one of the five places: Hospital, Clown School, Laboratory, etc.) in order to utilize one of their stats (auto-assign will assign the survivor to their highest stat, as mentioned earlier in the survivor guide) for the benefit of the colony (i.e. assigning a survivor to the Farm will give you food after each day, and prevent events like having your food disappear or be stolen). You can also auto-assign, as mentioned, but keep an eye out, because if your technology stat is too low, auto-assign will be disabled!\n\n"
+                    "• If one of your five stats is low after the first day (starting the second day), then you are at risk of having random events targeted towards that low stat that may disable some functionalities. You can keep track of buffs and nerfs at the top right of the screen, where there's a button listing all your [de]buffs.\n\n"
+                    "• You can kick out any survivors that you think you don't need anymore, including those that the AI have suggested.\n\n"
+                    "Make sure you go over all of these instructions before attempting the management of your colony. Best of luck!")
         
-        info_label = tk.Label(popup, text=info_text, font=('Arial', 14), 
-                             fg=FG_COLOR, bg=BG_COLOR, wraplength=850, justify=tk.LEFT)
+        info_label = tk.Label(popup, text=info_text, font=('Arial', 13), 
+                             fg=FG_COLOR, bg=BG_COLOR, wraplength=1000, justify=tk.LEFT)
         info_label.pack(pady=30, padx=35)
         
         def close_popup():
