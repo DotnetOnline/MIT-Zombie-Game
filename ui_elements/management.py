@@ -1574,7 +1574,7 @@ class Managment(object):
             if hasattr(self, 'morale_label'):
 
                 self.morale_label.config(text=str(self.morale))
-            messagebox.showinfo("Survivor Kicked", f"{survivor.name} has been kicked out of the base. Morale dropped by 10!")
+            messagebox.showinfo("Survivor Kicked", f"{survivor.name} has been kicked out of the base. Morale dropped by 5!")
             self.create_survivor_action_widgets()
             self.update_survivor_dropdown()
             self.update_base_stats()
