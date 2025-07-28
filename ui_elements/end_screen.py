@@ -86,8 +86,8 @@ class EndScreen:
                 
             else:
                 self.status_label.config(
-                    text="[ERROR] Failed to submit data (saved locally as fallback)", 
-                    fg="#ff6666"
+                    text="[INFO] Data saved locally (remote storage not configured)\n\nTo enable remote storage, see README for setup instructions", 
+                    fg="#ffaa00"
                 )
         except Exception as e:
             self.status_label.config(
