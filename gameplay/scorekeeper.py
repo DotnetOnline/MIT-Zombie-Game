@@ -57,13 +57,21 @@ class ScoreKeeper(object):
                             "remaining_time":self.remaining_time,
                             "capacity":self.get_current_capacity(),
                             })
-        if action == 'save' and not humanoid.is_zombie():
-            char_dict = generate_stats(humanoid.role, self.day)
-            new_survivor = Survivor(profession=humanoid.role, 
-                                  medicine=char_dict["medicine"], morale=char_dict["morale"], 
-                                  agriculture=char_dict["agriculture"], technology=char_dict["technology"], 
-                                  defense=char_dict["defense"], icon_path = humanoid.icon)
-            self.van_list.append(new_survivor)
+        if action == 'save':
+            if humanoid.is_zombie():
+                # Add zombie to van list so it can be detected during scram
+                new_survivor = Survivor(profession="Zombie", 
+                                      medicine=0, morale=0, 
+                                      agriculture=0, technology=0, 
+                                      defense=0, icon_path = humanoid.icon)
+                self.van_list.append(new_survivor)
+            else:
+                char_dict = generate_stats(humanoid.role, self.day)
+                new_survivor = Survivor(profession=humanoid.role, 
+                                      medicine=char_dict["medicine"], morale=char_dict["morale"], 
+                                      agriculture=char_dict["agriculture"], technology=char_dict["technology"], 
+                                      defense=char_dict["defense"], icon_path = humanoid.icon)
+                self.van_list.append(new_survivor)
         
     def save_log(self,):
         """
@@ -129,14 +137,22 @@ class ScoreKeeper(object):
             self.log(humanoid, 'scram')
         
         self.remaining_time -= self.scram_cost
-        if self.ambulance["zombie"] > 0:
-            self.scorekeeper["killed"] += self.ambulance["injured"] + self.ambulance["healthy"]
+        
+        # Check if there are zombies in the van list
+        zombies_in_van = [survivor for survivor in self.van_list if survivor.is_zombie()]
+        
+        if zombies_in_van:
+            # Zombies in van - kill everyone
+            self.scorekeeper["killed"] += len(self.van_list)
             self.van_list = []
         else:
-            self.scorekeeper["saved"] += self.ambulance["injured"] + self.ambulance["healthy"]
+            # No zombies - save everyone
+            self.scorekeeper["saved"] += len(self.van_list)
             survivor_list.extend(self.van_list)
             print(survivor_list)
             self.van_list = []
+        
+        # Clear ambulance counts
         self.ambulance["zombie"] = 0
         self.ambulance["injured"] = 0
         self.ambulance["healthy"] = 0
@@ -193,10 +209,10 @@ class ScoreKeeper(object):
         return saved - killed
 
     def get_current_capacity(self):
-        return sum(self.ambulance.values())
+        return len(self.van_list)
 
     def at_capacity(self):
-        return sum(self.ambulance.values()) >= self.capacity
+        return len(self.van_list) >= self.capacity
 
     def get_score(self):
         self.scram()

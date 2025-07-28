@@ -189,7 +189,7 @@ class UI(object):
                         ambulance_total = sum(env.scorekeeper.ambulance.values())
                         print(f"AI: Decision {total_decisions}, Van: {ambulance_total}/{env.scorekeeper.capacity}, Time: {env.scorekeeper.remaining_time}")
                 
-                # Transfer van results to the actual game scorekeeper and survivor_list
+                # Capture van contents immediately after AI loop ends
                 final_van = env.scorekeeper.van_list.copy()
                 final_ambulance = env.scorekeeper.ambulance.copy()
 
