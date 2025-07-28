@@ -2223,6 +2223,31 @@ class Managment(object):
         # Add food gain to the message if any was gained
         if food_gained > 0:
             gain_text.append(f"Food: +{food_gained}")
+        
+        # Apply food costs after gains
+        food_needed = len(self.get_all_survivors()) * self.food_cost_per_survivor
+        if self.total_food_storage >= food_needed:
+            self.total_food_storage -= food_needed
+        else:
+            # Not enough food - feed as many as possible
+            survivors_fed = self.total_food_storage // self.food_cost_per_survivor
+            self.total_food_storage -= survivors_fed * self.food_cost_per_survivor
+            # Kill unfed survivors
+            all_survivors = self.get_all_survivors()
+            survivors_unfed = all_survivors[survivors_fed:]
+            for s in survivors_unfed:
+                if hasattr(self, 'scorekeeper') and s in self.scorekeeper.van_list:
+                    self.scorekeeper.van_list.remove(s)
+                elif s in survivor_list:
+                    survivor_list.remove(s)
+                self.morale -= 10
+                if self.morale < 0:
+                    self.morale = 0
+        
+        # Update food label
+        if hasattr(self, 'food_label'):
+            self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
+        
         # Ensure morale stays within bounds
         if self.morale > 100:
             self.morale = 100
