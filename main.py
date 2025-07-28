@@ -184,7 +184,7 @@ if __name__ == "__main__":
         import os
         from PIL import Image, ImageTk
         start_root = tk.Tk()
-        start_root.title('BWSI SGAI 2025 - Colony Management Game')
+        start_root.title('Zombie Colony Management Simulator 2025')
         w, h = 1280, 800
         start_root.geometry(f'{w}x{h}')
         start_root.resizable(False, False)
@@ -201,7 +201,7 @@ if __name__ == "__main__":
             logo_label.image = logo_photo
             logo_label.place(x=20, y=20)
         # Title and slogan centered vertically and horizontally
-        title_label = tk.Label(main_frame, text='BWSI SGAI 2025 - Colony Management Game', font=('Arial', 32, 'bold'), fg=FG_COLOR, bg=BG_COLOR)
+        title_label = tk.Label(main_frame, text='Zombie Colony Management Simulator 2025', font=('Arial', 32, 'bold'), fg=FG_COLOR, bg=BG_COLOR)
         title_label.place(relx=0.5, rely=0.32, anchor='center')
         slogan_label = tk.Label(main_frame, text='Lead your colony to survival and success!', font=('Arial', 20, 'italic'), fg='#FFCC00', bg=BG_COLOR)
         slogan_label.place(relx=0.5, rely=0.39, anchor='center')

@@ -11,7 +11,8 @@ class EndScreen:
 
         # Calculate total score
         total_stats = sum(stats_dict.values())
-        total_score = survivors + (total_stats * 0.05) + (food * 0.05) + (morale * 0.05)
+        total_skills = len(stats_dict)  # Number of skills
+        total_score = survivors + (total_stats * 0.05) + (food * 0.05) + (morale * 0.05) + (total_skills * 0.5)
 
         tk.Label(self.root, text="Game Over!", font=("Segoe UI", 22, "bold"), bg="#181818", fg="#ff4444").pack(pady=(30, 10))
         
@@ -31,6 +32,7 @@ class EndScreen:
         tk.Label(self.root, text=f"Total Stats ({total_stats}) × 0.05: {total_stats * 0.05:.1f} points", font=("Segoe UI", 12), bg="#181818", fg="#cccccc").pack(pady=1)
         tk.Label(self.root, text=f"Food ({food}) × 0.05: {food * 0.05:.1f} points", font=("Segoe UI", 12), bg="#181818", fg="#cccccc").pack(pady=1)
         tk.Label(self.root, text=f"Morale ({morale}) × 0.05: {morale * 0.05:.1f} points", font=("Segoe UI", 12), bg="#181818", fg="#cccccc").pack(pady=1)
+        tk.Label(self.root, text=f"Skills ({total_skills}) × 0.5: {total_skills * 0.5:.1f} points", font=("Segoe UI", 12), bg="#181818", fg="#cccccc").pack(pady=1)
         
         # Data submission section
         self.status_label = tk.Label(self.root, text="", font=("Segoe UI", 12), bg="#181818", fg="#00ff00")
