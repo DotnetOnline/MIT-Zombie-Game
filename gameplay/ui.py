@@ -150,10 +150,7 @@ class UI(object):
         self.root.mainloop()
 
     def handle_skip_action(self, scorekeeper):
-        """Handle skip action with non-invasive strategic tracking"""
-        # Log strategic skip before executing action
-        current_lowest_stat = self._get_current_lowest_stat()
-        scorekeeper.log_strategic_skip(self.humanoid, current_lowest_stat)
+        """Handle skip action"""
         scorekeeper.skip(self.humanoid)
     
     def handle_save_action(self, scorekeeper):

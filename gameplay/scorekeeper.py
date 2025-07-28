@@ -47,8 +47,8 @@ class ScoreKeeper(object):
         self._current_phase_start_time = None
         self._daily_management_start = None
         self._daily_recruitment_start = None
-        self._daily_skip_count = 0
         self._daily_save_count = 0
+        self._daily_total_skip_count = 0  # Count ALL skips
         
         # Session tracking
         self.session_id = None
@@ -164,6 +164,7 @@ class ScoreKeeper(object):
         updates scorekeeper
         """
         self.log(humanoid, 'skip')
+        self._daily_total_skip_count += 1  # Count ALL skips
         
         self.remaining_time -= self.skip_cost
         if humanoid.is_injured():
@@ -359,8 +360,8 @@ class ScoreKeeper(object):
         """Start tracking recruitment time for current day"""
         import time
         self._daily_recruitment_start = time.time()
-        self._daily_skip_count = 0
         self._daily_save_count = 0
+        self._daily_total_skip_count = 0
     
     def end_recruitment_phase(self):
         """End tracking recruitment time for current day"""
@@ -375,21 +376,12 @@ class ScoreKeeper(object):
             # Log daily skips and saves
             self.data_daily_skips_and_saves.append({
                 'day': self.day + 1,
-                'strategic_skips': self._daily_skip_count,
+                'total_skips': self._daily_total_skip_count,
                 'strategic_saves': self._daily_save_count
             })
             
             self._daily_recruitment_start = None
     
-    def log_strategic_skip(self, humanoid, current_lowest_stat):
-        """Log when player strategically skips someone (non-invasive)"""
-        # Only count as strategic if the humanoid doesn't help the lowest stat
-        humanoid_stats = getattr(humanoid, 'role_stats', None)
-        if humanoid_stats:
-            # Check if this humanoid would help the lowest stat
-            helps_lowest_stat = self._would_help_lowest_stat(humanoid_stats, current_lowest_stat)
-            if not helps_lowest_stat:
-                self._daily_skip_count += 1
     
     def log_strategic_save(self, humanoid):
         """Log when player saves a human (not zombie) - non-invasive"""

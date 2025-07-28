@@ -127,6 +127,8 @@ class FirebaseGameTracker:
                 'daily_management_time': game_data.get('daily_management_time', []),
                 'daily_recruitment_time': game_data.get('daily_recruitment_time', []),
                 'daily_skips_and_saves': game_data.get('daily_skips_and_saves', []),
+                'ai_decision_counts': game_data.get('ai_decision_counts', []),
+                'final_score': game_data.get('final_score'),
                 
                 # Computed fields for easier analysis
                 'total_ai_uses': len(game_data.get('ai_takeover_days', [])),
