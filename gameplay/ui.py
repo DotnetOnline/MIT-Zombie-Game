@@ -305,7 +305,7 @@ class UI(object):
                     f"AI has completed one day of recruitment!\n\n{summary_text}\n\n"
                     f"Colony now has {len(survivor_list)} total survivors.\n\n"
                     f"AI uses remaining: {scorekeeper.ai_uses_remaining}\n\n"
-                    f"Note: Your orange-highlighted survivors in management are the AI-chosen ones.")
+                    f"Note: AI-recruited survivors are highlighted with orange borders in the management screen.")
                 
                 # Go to management screen
                 try:

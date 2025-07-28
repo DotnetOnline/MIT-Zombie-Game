@@ -1,12 +1,13 @@
 import tkinter as tk
 from tkinter import ttk
+import sys
 
 class EndScreen:
     def __init__(self, survivors, food, morale, stats_dict, scorekeeper=None):
         self.scorekeeper = scorekeeper
         self.root = tk.Tk()
         self.root.title("Game Over - Final Score")
-        self.root.geometry("800x700")
+        self.root.geometry("900x850")  # Made bigger to accommodate all content
         self.root.configure(bg="#181818")
 
         # Calculate total score
@@ -14,35 +15,40 @@ class EndScreen:
         total_skills = len(stats_dict)  # Number of skills
         total_score = survivors + (total_stats * 0.05) + (food * 0.05) + (morale * 0.05) + (total_skills * 0.5)
 
-        tk.Label(self.root, text="Game Over!", font=("Segoe UI", 22, "bold"), bg="#181818", fg="#ff4444").pack(pady=(30, 10))
+        tk.Label(self.root, text="Game Over!", font=("Segoe UI", 18, "bold"), bg="#181818", fg="#ff4444").pack(pady=(20, 8))
         
         # Display total score prominently
-        tk.Label(self.root, text=f"FINAL SCORE: {total_score:.1f}", font=("Segoe UI", 24, "bold"), bg="#181818", fg="#00ff00").pack(pady=(10, 20))
+        tk.Label(self.root, text=f"FINAL SCORE: {total_score:.1f}", font=("Segoe UI", 20, "bold"), bg="#181818", fg="#00ff00").pack(pady=(8, 15))
         
-        tk.Label(self.root, text=f"Survivors Remaining: {survivors}", font=("Segoe UI", 16), bg="#181818", fg="#ffffff").pack(pady=5)
-        tk.Label(self.root, text=f"Food Remaining: {food}", font=("Segoe UI", 16), bg="#181818", fg="#ffffff").pack(pady=5)
-        tk.Label(self.root, text=f"Morale: {morale}", font=("Segoe UI", 16), bg="#181818", fg="#ffffff").pack(pady=5)
-        tk.Label(self.root, text="Total Stats:", font=("Segoe UI", 16, "bold"), bg="#181818", fg="#ffcc00").pack(pady=(20, 5))
+        tk.Label(self.root, text=f"Survivors Remaining: {survivors}", font=("Segoe UI", 13), bg="#181818", fg="#ffffff").pack(pady=3)
+        tk.Label(self.root, text=f"Food Remaining: {food}", font=("Segoe UI", 13), bg="#181818", fg="#ffffff").pack(pady=3)
+        tk.Label(self.root, text=f"Morale: {morale}", font=("Segoe UI", 13), bg="#181818", fg="#ffffff").pack(pady=3)
+        tk.Label(self.root, text="Total Stats:", font=("Segoe UI", 13, "bold"), bg="#181818", fg="#ffcc00").pack(pady=(15, 4))
         for stat, value in stats_dict.items():
-            tk.Label(self.root, text=f"{stat}: {value}", font=("Segoe UI", 14), bg="#181818", fg="#cccccc").pack(pady=2)
+            tk.Label(self.root, text=f"{stat}: {value}", font=("Segoe UI", 11), bg="#181818", fg="#cccccc").pack(pady=1)
         
         # Score breakdown
-        tk.Label(self.root, text="Score Breakdown:", font=("Segoe UI", 16, "bold"), bg="#181818", fg="#ffcc00").pack(pady=(20, 5))
-        tk.Label(self.root, text=f"Survivors: {survivors} points", font=("Segoe UI", 12), bg="#181818", fg="#cccccc").pack(pady=1)
-        tk.Label(self.root, text=f"Total Stats ({total_stats}) × 0.05: {total_stats * 0.05:.1f} points", font=("Segoe UI", 12), bg="#181818", fg="#cccccc").pack(pady=1)
-        tk.Label(self.root, text=f"Food ({food}) × 0.05: {food * 0.05:.1f} points", font=("Segoe UI", 12), bg="#181818", fg="#cccccc").pack(pady=1)
-        tk.Label(self.root, text=f"Morale ({morale}) × 0.05: {morale * 0.05:.1f} points", font=("Segoe UI", 12), bg="#181818", fg="#cccccc").pack(pady=1)
-        tk.Label(self.root, text=f"Skills ({total_skills}) × 0.5: {total_skills * 0.5:.1f} points", font=("Segoe UI", 12), bg="#181818", fg="#cccccc").pack(pady=1)
+        tk.Label(self.root, text="Score Breakdown:", font=("Segoe UI", 13, "bold"), bg="#181818", fg="#ffcc00").pack(pady=(15, 4))
+        tk.Label(self.root, text=f"Survivors: {survivors} points", font=("Segoe UI", 10), bg="#181818", fg="#cccccc").pack(pady=1)
+        tk.Label(self.root, text=f"Total Stats ({total_stats}) × 0.05: {total_stats * 0.05:.1f} points", font=("Segoe UI", 10), bg="#181818", fg="#cccccc").pack(pady=1)
+        tk.Label(self.root, text=f"Food ({food}) × 0.05: {food * 0.05:.1f} points", font=("Segoe UI", 10), bg="#181818", fg="#cccccc").pack(pady=1)
+        tk.Label(self.root, text=f"Morale ({morale}) × 0.05: {morale * 0.05:.1f} points", font=("Segoe UI", 10), bg="#181818", fg="#cccccc").pack(pady=1)
+        tk.Label(self.root, text=f"Skills ({total_skills}) × 0.5: {total_skills * 0.5:.1f} points", font=("Segoe UI", 10), bg="#181818", fg="#cccccc").pack(pady=1)
         
         # Data submission section
-        self.status_label = tk.Label(self.root, text="", font=("Segoe UI", 12), bg="#181818", fg="#00ff00")
-        self.status_label.pack(pady=(20, 5))
+        self.status_label = tk.Label(self.root, text="", font=("Segoe UI", 10), bg="#181818", fg="#00ff00")
+        self.status_label.pack(pady=(15, 4))
         
         # Submit data automatically and show status
         self.submit_session_data()
         
-        ttk.Button(self.root, text="Exit", command=self.root.destroy).pack(pady=20)
+        tk.Button(self.root, text="EXIT GAME", font=("Segoe UI", 12, "bold"), bg="#aa2222", fg="#ffffff", command=self.exit_game).pack(pady=15)
+        self.root.protocol("WM_DELETE_WINDOW", self.exit_game)
         self.root.mainloop()
+    
+    def exit_game(self):
+        self.root.destroy()
+        sys.exit(0)
     
     def submit_session_data(self):
         """Submit session data to remote server"""
