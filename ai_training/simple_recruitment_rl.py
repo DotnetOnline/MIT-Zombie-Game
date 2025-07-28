@@ -707,7 +707,7 @@ if __name__ == "__main__":
     # Train the model
     print("\n--- Starting Model Training ---")
     model = PPO("MlpPolicy", env, verbose=1)
-    model.learn(total_timesteps=50000)
+    model.learn(total_timesteps=1000000)
     
     # Save the model
     model_path = os.path.join(os.path.dirname(__file__), '..', 'models', 'simple_recruitment_rl_model.zip')

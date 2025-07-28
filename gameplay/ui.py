@@ -122,13 +122,22 @@ class UI(object):
         # Display ambulance capacity
         self.capacity_meter = CapacityMeter(self.main_frame, w, h, capacity)
 
-        # Add AI Takeover button in top-right corner
+        # Add Survivor Guide button in top left of survivor panel
+        self.survivor_guide_button = tk.Button(self.main_frame, text="Survivor Guide", 
+                                              font=('Arial', 12, 'bold'),
+                                              bg='#4CAF50', fg='white',
+                                              command=self.show_survivor_guide,
+                                              width=15, height=2)
+        self.survivor_guide_button.place(x=70, y=30)  # Top left of survivor panel with padding
+
+        # Add AI Takeover button aligned with right border of capacity box
+        capacity_right_edge = 1050 + math.floor(0.12 * w)  # Capacity meter x + width
         self.ai_button = tk.Button(self.main_frame, text=f"AI Takeover ({scorekeeper.ai_uses_remaining} left)", 
                                   font=('Arial', 12, 'bold'),
                                   bg='#FF6B00', fg='white',
                                   command=lambda: self.handle_ai_takeover(scorekeeper),
                                   width=18, height=2)
-        self.ai_button.place(x=w-220, y=h-100)  # Bottom-right corner
+        self.ai_button.place(x=capacity_right_edge-180, y=h-100)  # Aligned with capacity box right border
         
         # Non-invasive hover tracking for AI button
         self.ai_button.bind("<Enter>", lambda e: scorekeeper.log_ai_button_hover())
@@ -335,29 +344,164 @@ class UI(object):
                 print(f"AI: Error showing management screen: {mgmt_error}")
                 self.show_main()
 
+    def show_survivor_guide(self):
+        """Show survivor guide popup with comprehensive survivor information"""
+        popup = tk.Toplevel(self.root)
+        popup.title('Survivor Guide')
+        popup.geometry('900x700')
+        popup.configure(bg=BG_COLOR)
+        popup.resizable(True, True)
+        
+        # Center the popup
+        popup.geometry("+%d+%d" % (popup.winfo_screenwidth()//2 - 450, popup.winfo_screenheight()//2 - 350))
+        
+        # Create main frame with scrollbar
+        main_frame = tk.Frame(popup, bg=BG_COLOR)
+        main_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+        
+        # Create canvas and scrollbar
+        canvas = tk.Canvas(main_frame, bg=BG_COLOR)
+        scrollbar = tk.Scrollbar(main_frame, orient="vertical", command=canvas.yview)
+        scrollable_frame = tk.Frame(canvas, bg=BG_COLOR)
+        
+        scrollable_frame.bind(
+            "<Configure>",
+            lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
+        )
+        
+        canvas.create_window((0, 0), window=scrollable_frame, anchor="nw")
+        canvas.configure(yscrollcommand=scrollbar.set)
+        
+        # Pack canvas and scrollbar
+        canvas.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+        
+        # Title
+        title_label = tk.Label(scrollable_frame, text='Survivor Guide', 
+                              font=('Arial', 20, 'bold'), fg=FG_COLOR, bg=BG_COLOR)
+        title_label.pack(pady=(0, 20))
+        
+        # Content text
+        content_text = """Below are all the types of survivors that you can encounter in the recruitment phase. Note that they all have different skin tones, and a few are even zombies (various shades of green). Each survivor may or may not have a specialty in one of the five stats: Medicine, Defense, Morale, Technology, Agriculture. Stats other than their specialized one are randomly generated (and can be greater than the survivor's specialized stat). Note that only your chosen stat in management for that survivor will be applied to your overall daily stat addition (i.e. if a Doctor has 10 Medicine, 7 Morale, 5 Defense, 0 Technology, 0 Agriculture, if you assign it to the Hospital, only the +10 Medicine is applied to your colony).
+
+List of survivor types:"""
+        
+        info_label = tk.Label(scrollable_frame, text=content_text, font=('Arial', 12), 
+                             fg=FG_COLOR, bg=BG_COLOR, wraplength=800, justify=tk.LEFT)
+        info_label.pack(pady=(0, 20), padx=20)
+        
+        # Percentage-based roles title
+        percentage_title = tk.Label(scrollable_frame, text="Percentage-based Roles (provide buffs):", 
+                                   font=('Arial', 12, 'bold'), fg=FG_COLOR, bg=BG_COLOR)
+        percentage_title.pack(pady=(0, 10), padx=20, anchor='w')
+        
+        # Function to create survivor entries with images
+        def create_survivor_entry(image_name, role_name, specialization):
+            frame = tk.Frame(scrollable_frame, bg=BG_COLOR)
+            frame.pack(fill=tk.X, pady=5, padx=20)
+            
+            try:
+                # Load and display image
+                image_path = os.path.join('ui_elements', 'graphics', image_name)
+                if os.path.exists(image_path):
+                    from PIL import Image, ImageTk
+                    img = Image.open(image_path)
+                    img = img.resize((60, 60), Image.Resampling.LANCZOS)
+                    photo = ImageTk.PhotoImage(img)
+                    img_label = tk.Label(frame, image=photo, bg=BG_COLOR)
+                    img_label.image = photo  # Keep a reference
+                    img_label.pack(side=tk.LEFT, padx=(0, 10))
+                else:
+                    # Fallback if image not found
+                    img_label = tk.Label(frame, text="[IMG]", bg=BG_COLOR, fg=FG_COLOR, width=5)
+                    img_label.pack(side=tk.LEFT, padx=(0, 10))
+            except Exception:
+                # Fallback if PIL not available or other error
+                img_label = tk.Label(frame, text="[IMG]", bg=BG_COLOR, fg=FG_COLOR, width=5)
+                img_label.pack(side=tk.LEFT, padx=(0, 10))
+            
+            # Role name and specialization
+            text_label = tk.Label(frame, text=f"{role_name}: {specialization}", 
+                                 font=('Arial', 11, 'bold'), fg=FG_COLOR, bg=BG_COLOR, anchor='w')
+            text_label.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        
+        # Add percentage-based roles
+        create_survivor_entry("doctor.png", "Doctor", "Specializes in Medicine")
+        create_survivor_entry("therapist.png", "Therapist", "Specializes in Morale")
+        create_survivor_entry("farmer.png", "Farmer", "Specializes in Agriculture")
+        create_survivor_entry("technician.png", "Technician", "Specializes in Technology")
+        create_survivor_entry("officer.png", "Officer", "Specializes in Defense")
+        
+        # Preventative roles section
+        preventative_label = tk.Label(scrollable_frame, text="\nPreventative Roles (prevent chance of random events):", 
+                                     font=('Arial', 12, 'bold'), fg=FG_COLOR, bg=BG_COLOR)
+        preventative_label.pack(pady=(20, 10), padx=20, anchor='w')
+        
+        create_survivor_entry("fireman.png", "Fireman", "Specializes in Medicine")
+        create_survivor_entry("performer.png", "Performer", "Specializes in Morale")
+        create_survivor_entry("repariman.png", "Repairman", "Specializes in Technology")
+        create_survivor_entry("scientist.png", "Scientist", "Specializes in Agriculture")
+        create_survivor_entry("boxer.png", "Boxer", "Specializes in Defense")
+        
+        # Special category section
+        special_label = tk.Label(scrollable_frame, text="\nSpecial Category:", 
+                                font=('Arial', 12, 'bold'), fg=FG_COLOR, bg=BG_COLOR)
+        special_label.pack(pady=(20, 10), padx=20, anchor='w')
+        
+        create_survivor_entry("jobless.png", "Jobless", "Does not specialize in anything")
+        
+        # Close button frame
+        button_frame = tk.Frame(popup, bg=BG_COLOR)
+        button_frame.pack(fill=tk.X, pady=10)
+        
+        def close_popup():
+            popup.destroy()
+        
+        close_button = tk.Button(button_frame, text='Close', font=('Arial', 16), 
+                               bg=BUTTON_BG_COLOR, fg=FG_COLOR, command=close_popup, width=15)
+        close_button.pack()
+        
+        # Make popup modal
+        popup.transient(self.root)
+        popup.grab_set()
+        
+        # Enable mouse wheel scrolling
+        def _on_mousewheel(event):
+            canvas.yview_scroll(int(-1*(event.delta/120)), "units")
+        
+        canvas.bind_all("<MouseWheel>", _on_mousewheel)
+        
+        popup.wait_window()
+
     def show_scram_tutorial_popup(self):
-        """Show tutorial popup for scram button (first time only)"""
+        """Show tutorial popup for management base (first time only)"""
         # Check if this is the first time showing the popup
         if hasattr(self, '_scram_popup_shown') and self._scram_popup_shown:
             return
             
         popup = tk.Toplevel(self.root)
-        popup.title('Welcome to Your Base!')
-        popup.geometry('900x600')
+        popup.title('Welcome to Your Management Base!')
+        popup.geometry('1050x800')
         popup.configure(bg=BG_COLOR)
         popup.resizable(False, False)
         
         # Center the popup
-        popup.geometry("+%d+%d" % (popup.winfo_screenwidth()//2 - 450, popup.winfo_screenheight()//2 - 300))
+        popup.geometry("+%d+%d" % (popup.winfo_screenwidth()//2 - 525, popup.winfo_screenheight()//2 - 400))
         
-        title_label = tk.Label(popup, text='Welcome to Your Base!', 
+        title_label = tk.Label(popup, text='Welcome to Your Management Base!', 
                               font=('Arial', 20, 'bold'), fg=FG_COLOR, bg=BG_COLOR)
         title_label.pack(pady=25)
         
-        info_text = ("Welcome to your base, where you manage your survivors and look at several statistics about your colony! Navigate the three tabs to see your colony resources (including food, morale, etc.), [un]locked skills, and view your survivors. Note that you need to feed them at the end of every day, and you must assign them to a job (i.e. assigning a high-performing Technology-stat survivor to the Engineering Lab will add their Technology-stat value to your colony Technology stat) to contribute to the colony.")
+        info_text = ("Welcome to your management base! Here, you can manage your survivors at the end of each day of recruitment. A few things you'll need to know before you start managing like a pro:\n\n"
+                    "• THE MOST IMPORTANT THING: If you invite a zombie into your ambulance and go back to your base, everyone in your ambulance will die, and no one new will be brought to management.\n\n"
+                    "• Each survivor needs to be fed once per day in order to not die. You can choose to auto-feed or manually feed.\n\n"
+                    "• Each survivor should be assigned to a job (in one of the five places: Hospital, Clown School, Laboratory, etc.) in order to utilize one of their stats (auto-assign will assign the survivor to their highest stat, as mentioned earlier in the survivor guide) for the benefit of the colony (i.e. assigning a survivor to the Farm will give you food after each day, and prevent events like having your food disappear or be stolen). You can also auto-assign, as mentioned, but keep an eye out, because if your technology stat is too low, auto-assign will be disabled!\n\n"
+                    "• If one of your five stats is low after the first day (starting the second day), then you are at risk of having random events targeted towards that low stat that may disable some functionalities. You can keep track of buffs and nerfs at the top right of the screen, where there's a button listing all your [de]buffs.\n\n"
+                    "• You can kick out any survivors that you think you don't need anymore, including those that the AI have suggested.\n\n"
+                    "Make sure you go over all of these instructions before attempting the management of your colony. Best of luck!")
         
-        info_label = tk.Label(popup, text=info_text, font=('Arial', 14), 
-                             fg=FG_COLOR, bg=BG_COLOR, wraplength=850, justify=tk.LEFT)
+        info_label = tk.Label(popup, text=info_text, font=('Arial', 13), 
+                             fg=FG_COLOR, bg=BG_COLOR, wraplength=1000, justify=tk.LEFT)
         info_label.pack(pady=30, padx=35)
         
         def close_popup():
