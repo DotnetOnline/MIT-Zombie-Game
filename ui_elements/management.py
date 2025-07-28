@@ -2162,24 +2162,10 @@ class Managment(object):
         if getattr(self, '_solar_charging', False):
             self.total_food_storage = min(self.total_food_storage + 2, self.max_food_storage)
             self.accumulated_stats["Medicine"] += 1
-        # Morale cost reduction
+        # Morale cost reduction (will be applied after gains)
         morale_decrease = 2 * len(self.get_all_survivors()) - getattr(self, '_morale_cost_reduction', 0)
         if getattr(self, '_morale_double_drop', False):
             morale_decrease *= 2
-        self.morale -= morale_decrease
-        if self.morale > 100:
-            self.morale = 100
-        if self.morale < 0:
-            self.morale = 0
-        removed = 0
-        while self.morale < 30 and len(survivor_list) > 0:
-            leave_chance = max(1, 10 - int(self.morale / 10))
-            if random.randint(1, 10) <= leave_chance:
-                s = random.choice(survivor_list)
-                survivor_list.remove(s)
-                removed += 1
-            else:
-                break
         daily_gains = {
             "Medicine": sum(1 for s in survivor_list if s.position == "Hospital"),
             "Morale": sum(1 for s in survivor_list if s.position == "Clown School"),
@@ -2219,6 +2205,24 @@ class Managment(object):
                 # Add morale gains to base morale
                 if stat == "Morale":
                     self.morale += gain
+        
+        # Apply morale costs after gains
+        self.morale -= morale_decrease
+        if self.morale > 100:
+            self.morale = 100
+        if self.morale < 0:
+            self.morale = 0
+        
+        # Morale check for survivors leaving (after clown school gains)
+        removed = 0
+        while self.morale < 30 and len(survivor_list) > 0:
+            leave_chance = max(1, 10 - int(self.morale / 10))
+            if random.randint(1, 10) <= leave_chance:
+                s = random.choice(survivor_list)
+                survivor_list.remove(s)
+                removed += 1
+            else:
+                break
         
         # Add food gain to the message if any was gained
         if food_gained > 0:
