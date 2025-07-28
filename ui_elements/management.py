@@ -273,8 +273,8 @@ class Managment(object):
         prob_center_frame.pack(expand=True)
 
         stat_defs = [
-            ("Morale", "#4a4a20"),
-            ("Technology", "#20204a"),
+            ("Morale", "#20204a"),
+            ("Technology", "#4a4a20"),
             ("Medicine", "#4a2020"),
             ("Agriculture", "#204a20"),
             ("Defense", "#4a204a"),
@@ -283,7 +283,7 @@ class Managment(object):
         # Calculate daily_gains as if next day started now
         daily_gains = {
             "Medicine": sum(1 for s in survivor_list if s.position == "Hospital"),
-            "Morale": sum(1 for s in survivor_list if s.position == "Clown School"),
+            "Morale": sum(1 for s in survivor_list if s.position == "Social Center"),
             "Agriculture": sum(1 for s in survivor_list if s.position == "Farm"),
             "Technology": sum(1 for s in survivor_list if s.position == "Engineering Lab"),
             "Defense": sum(1 for s in survivor_list if s.position == "Defense")
@@ -291,7 +291,7 @@ class Managment(object):
         for survivor in survivor_list:
             if survivor.position == "Hospital":
                 daily_gains["Medicine"] += survivor.medicine
-            elif survivor.position == "Clown School":
+            elif survivor.position == "Social Center":
                 daily_gains["Morale"] += survivor.morale
             elif survivor.position == "Farm":
                 daily_gains["Agriculture"] += survivor.agriculture
@@ -478,67 +478,7 @@ class Managment(object):
                 "requirements": {"Morale": 20},
                 "benefit": "20% more resources",
                 "description": "Exceptional community leadership"
-            },
-            
-            # Combination upgrades
-            "medtech": {
-                "name": "Medical Technology",
-                "requirements": {"Medicine": 30, "Technology": 30},
-                "benefit": "Advanced medical equipment, 2% less medical event chance",
-                "description": "When doctors meet engineers, either you get life-saving equipment or someone accidentally invents a robot that performs surgery with a chainsaw"
-            },
-            "tactical_medicine": {
-                "name": "Tactical Medicine",
-                "requirements": {"Medicine": 25, "Defense": 25},
-                "benefit": "Medics with guns. But you realize in this game they cant go with you on trips",
-                "description": "Teaching medics to fix bullet wounds while dodging bullets. It's like playing Operation during an earthquake"
-            },
-            "sustainable_farming": {
-                "name": "Sustainable Farming",
-                "requirements": {"Agriculture": 30, "Technology": 20},
-                "benefit": "Double food production per agriculture stat",
-                "description": "Robots now grow your vegetables. They're surprisingly good at it, though they keep trying to water the plants with motor oil"
-            },
-            "morale_boost_farming": {
-                "name": "Happy Farming",
-                "requirements": {"Agriculture": 25, "Morale": 25},
-                "benefit": "Farming increases morale by 1 per 50 food",
-                "description": "Turns out singing to vegetables while farming makes everyone happier. The vegetables are less enthusiastic about it"
-            },
-            "defensive_medicine": {
-                "name": "Combat Medic Training",
-                "requirements": {"Medicine": 20, "Defense": 20},
-                "benefit": "Medics can fight while healing but they can't go on trips or do anything.",
-                "description": "Teaching doctors to punch zombies while performing CPR. Medical school didn't prepare them for this"
-            },
-            
-            # Legendary upgrades
-            "legendary_leader": {
-                "name": "Legendary Leader",
-                "requirements": {"Medicine": 200, "Technology": 200, "Defense": 200, "Agriculture": 200, "Morale": 200},
-                "benefit": "All bonuses +50%, legendary status",
-                "description": "You've become so legendary that survivors write songs about you. Terrible songs, but songs nonetheless"
-            },
-            "apocalypse_survivor": {
-                "name": "Apocalypse Survivor",
-                "requirements": {"Medicine": 500, "Technology": 500, "Defense": 500, "Agriculture": 500, "Morale": 500},
-                "benefit": "Immunity to infections, unlimited resources",
-                "description": "You've survived so long that even the zombies respect you. Some have started asking for autographs"
-            },
-            "civilization_rebuilder": {
-                "name": "Civilization Rebuilder",
-                "requirements": {"Medicine": 1000, "Technology": 1000, "Defense": 1000, "Agriculture": 1000, "Morale": 1000},
-                "benefit": "Can rebuild civilization, ultimate victory",
-                "description": "You're so good at rebuilding that you accidentally rebuilt civilization three times last Tuesday. The fourth time was just showing off"
-            },
-            
-            # GOD upgrades
-            "become_god": {
-                "name": "Become God",
-                "requirements": {"Medicine": 10000, "Technology": 10000, "Defense": 10000, "Agriculture": 10000, "Morale": 10000},
-                "benefit": "Omnipotence, omniscience, really good at parties",
-                "description": "God is God, and God, being God, made every god, so that god by god would know God as the one true God, for God gave god to god so god could serve God, worship God, and follow God, because God, unlike any god, is God forever, and though gods claim godhood, no god is God, for God alone is God, the God of gods, the godliest God, the God above god and god below God, and God with godly wisdom made god understand God, so that god after god remembers God is God, not just a god like other gods, but God the eternal God who made god from God, rules gods as God, speaks as God to gods, and lifts god to God, that all gods might praise God, honor God, know God, thank God, love God, and return to God, for without God, no god has God, and God without god is still God, but god without God is no god, and though god may forget God, God does not forget god, because God made god to be with God, to walk with God, to think of God, to glorify God, and to declare to every god that God is God, and only God is God, the one God, true God, real God, forever God, first God, final God, and the God whom gods must call God"
-            }
+            } 
         }
     
     def create_ui(self):
@@ -744,10 +684,7 @@ class Managment(object):
             ("Morale", "#20204a"),
             ("Agriculture", "#204a20"),
             ("Technology", "#4a4a20"),
-            ("Defense", "#4a204a"),
-            ("Combination", "#4a3020"),
-            ("Legendary", "#5a4a20"),
-            ("GOD", "#6a6a6a")
+            ("Defense", "#4a204a")
         ]
         tier_btn_frame = tk.Frame(self.skill_tree_frame, bg=BG_COLOR)
         tier_btn_frame.pack(fill="x", pady=(0, 10))
@@ -796,19 +733,13 @@ class Managment(object):
             "Agriculture": ["basic_farming", "advanced_farming", "master_farmer"],
             "Defense": ["basic_defense", "fortification", "defense_master"],
             "Morale": ["basic_morale", "high_morale", "morale_master"],
-            "Combination": ["medtech", "tactical_medicine", "sustainable_farming", "morale_boost_farming", "defensive_medicine"],
-            "Legendary": ["legendary_leader", "apocalypse_survivor", "civilization_rebuilder"],
-            "GOD": ["become_god"]
         }
         self.category_colors = {
             "Medicine": "#4a2020",
-            "Technology": "#20204a",
+            "Technology": "#4a4a20",
             "Agriculture": "#204a20",
             "Defense": "#4a204a",
-            "Morale": "#4a4a20",
-            "Combination": "#4a3020",
-            "Legendary": "#5a4a20",
-            "GOD": "#6a6a6a"
+            "Morale": "#20204a",
         }
         for category, skill_ids in self.skill_categories.items():
             # Category header (for scrolling)
@@ -921,7 +852,7 @@ class Managment(object):
         if len(survivor_list) > 0:
             daily_gains = {
                 "Medicine": sum(1 for s in survivor_list if s.position == "Hospital"),
-                "Morale": sum(1 for s in survivor_list if s.position == "Clown School"),
+                "Morale": sum(1 for s in survivor_list if s.position == "Social Center"),
                 "Agriculture": sum(1 for s in survivor_list if s.position == "Farm"),
                 "Technology": sum(1 for s in survivor_list if s.position == "Engineering Lab"),
                 "Defense": sum(1 for s in survivor_list if s.position == "Defense")
@@ -929,7 +860,7 @@ class Managment(object):
             for survivor in survivor_list:
                 if survivor.position == "Hospital":
                     daily_gains["Medicine"] += survivor.medicine
-                elif survivor.position == "Clown School":
+                elif survivor.position == "Social Center":
                     daily_gains["Morale"] += survivor.morale
                 elif survivor.position == "Farm":
                     daily_gains["Agriculture"] += survivor.agriculture
@@ -1158,12 +1089,12 @@ class Managment(object):
         # Assign each survivor to the job corresponding to their profession's preferred stat
         profession_to_job = {
             'Doctor': 'Hospital',
-            'Therapist': 'Clown School', 
+            'Therapist': 'Social Center', 
             'Farmer': 'Farm',
             'Technician': 'Engineering Lab',
             'Officer': 'Defense',
             'Fireman': 'Hospital',  # Medical focus
-            'Performer': 'Clown School',  # Morale focus
+            'Performer': 'Social Center',  # Morale focus
             'Scientist': 'Engineering Lab',  # Technology focus
             'Repairman': 'Engineering Lab',  # Technology focus
             'Boxer': 'Defense'  # Defense focus
@@ -1181,7 +1112,7 @@ class Managment(object):
                 }
                 stat_to_job = {
                     'medicine': 'Hospital',
-                    'morale': 'Clown School',
+                    'morale': 'Social Center',
                     'agriculture': 'Farm',
                     'technology': 'Engineering Lab',
                     'defense': 'Defense'
@@ -1210,7 +1141,6 @@ class Managment(object):
         global_actions_frame.pack(fill="x", pady=(0, 15), padx=20)
         ttk.Button(global_actions_frame, text="Feed All", command=self.feed_all_survivors, style="TButton").pack(side="left", padx=(0, 10))
         ttk.Button(global_actions_frame, text="Auto Assign Idle Roles", command=self.auto_assign_idle_roles, style="TButton").pack(side="left", padx=(0, 10))
-        ttk.Button(global_actions_frame, text="TEST: Add Stats", command=self.test_add_stats, style="TButton").pack(side="left")
         
         # Survivor list with actions - centered
         survivors_canvas = tk.Canvas(self.survivor_actions_frame, bg="#0d0d0d", highlightthickness=0)
@@ -1281,7 +1211,7 @@ class Managment(object):
             fed_status = "[FED]" if getattr(survivor, 'fed_today', False) else "[UNFED]"
             name_label = tk.Label(info_container, text=f"{survivor.name}{profession_text} {fed_status}", font=("Segoe UI", 12, "bold"), bg="#1a1a1a", fg="#ffffff", wraplength=300)
             name_label.pack(anchor="w", pady=1)
-            role_options = ['Idle', 'Hospital', 'Farm', 'Engineering Lab', 'Defense', 'Clown School']
+            role_options = ['Idle', 'Hospital', 'Farm', 'Engineering Lab', 'Defense', 'Social Center']
             role_var = tk.StringVar(value=survivor.position)
             def on_role_change(event=None, s=survivor, v=role_var):
                 s.position = v.get()
@@ -1520,12 +1450,12 @@ class Managment(object):
             
         profession_to_job = {
             'Doctor': 'Hospital',
-            'Therapist': 'Clown School', 
+            'Therapist': 'Social Center', 
             'Farmer': 'Farm',
             'Technician': 'Engineering Lab',
             'Officer': 'Defense',
             'Fireman': 'Hospital',  # Medical focus
-            'Performer': 'Clown School',  # Morale focus
+            'Performer': 'Social Center',  # Morale focus
             'Scientist': 'Engineering Lab',  # Technology focus
             'Repairman': 'Engineering Lab',  # Technology focus
             'Boxer': 'Defense'  # Defense focus
@@ -1543,7 +1473,7 @@ class Managment(object):
                 }
                 stat_to_job = {
                     'medicine': 'Hospital',
-                    'morale': 'Clown School',
+                    'morale': 'Social Center',
                     'agriculture': 'Farm',
                     'technology': 'Engineering Lab',
                     'defense': 'Defense'
@@ -1680,12 +1610,6 @@ class Managment(object):
                         unlocked_color = "#6a306a"  # even brighter blackish magenta
                     elif category == "Morale":
                         unlocked_color = "#30306a"  # even brighter blackish yellow
-                    elif category == "Combination":
-                        unlocked_color = "#6a4030"  # brighter orange-brown
-                    elif category == "Legendary":
-                        unlocked_color = "#7a6a30"  # brighter golden yellow
-                    elif category == "GOD":
-                        unlocked_color = "#9a9a9a"  # brighter divine silver/white
                     else:
                         unlocked_color = "#333333"
                     
@@ -1768,7 +1692,7 @@ class Managment(object):
         return {
             "Total Survivors": len(all_survivors),
             "Engineering Lab": sum(1 for s in all_survivors if s.position == "Engineering Lab"),
-            "Clowns": sum(1 for s in all_survivors if s.position == "Clown School"),
+            "Clowns": sum(1 for s in all_survivors if s.position == "Social Center"),
             "Farmers": sum(1 for s in all_survivors if s.position == "Farm"),
             "Hospital": sum(1 for s in all_survivors if s.position == "Hospital"),
             "Security": sum(1 for s in all_survivors if s.position == "Defense"),
@@ -1779,7 +1703,7 @@ class Managment(object):
         all_survivors = self.get_all_survivors()
         return {
             "Medicine": sum(s.medicine for s in all_survivors if s.position == "Hospital"),
-            "Morale": sum(s.morale for s in all_survivors if s.position == "Clown School"),
+            "Morale": sum(s.morale for s in all_survivors if s.position == "Social Center"),
             "Agriculture": sum(s.agriculture for s in all_survivors if s.position == "Farm"),
             "Technology": sum(s.technology for s in all_survivors if s.position == "Engineering Lab"),
             "Defense": sum(s.defense for s in all_survivors if s.position == "Defense"),
@@ -1816,7 +1740,7 @@ class Managment(object):
         return {s.name: s.position for s in survivor_list if s.position == "Defense"}
 
     def get_preffered_roles_by_clown_school_survivors(self):
-        return {s.name: s.position for s in survivor_list if s.position == "Clown School"}
+        return {s.name: s.position for s in survivor_list if s.position == "Social Center"}
 
     def get_preffered_roles_by_lab_survivors(self):
         return {s.name: s.position for s in survivor_list if s.position == "Engineering Lab"}
@@ -1900,7 +1824,7 @@ class Managment(object):
         return {s.name: s.profession for s in survivor_list if s.position == "Defense"}
 
     def get_professions_by_clown_school_survivors(self):
-        return {s.name: s.profession for s in survivor_list if s.position == "Clown School"}
+        return {s.name: s.profession for s in survivor_list if s.position == "Social Center"}
 
     def get_professions_by_lab_survivors(self):
         return {s.name: s.profession for s in survivor_list if s.position == "Engineering Lab"}
@@ -1909,7 +1833,7 @@ class Managment(object):
         stat_names = ["Medicine", "Morale", "Agriculture", "Technology", "Defense"]
         daily_gains = {
             "Medicine": sum(1 for s in survivor_list if s.position == "Hospital"),
-            "Morale": sum(1 for s in survivor_list if s.position == "Clown School"),
+            "Morale": sum(1 for s in survivor_list if s.position == "Social Center"),
             "Agriculture": sum(1 for s in survivor_list if s.position == "Farm"),
             "Technology": sum(1 for s in survivor_list if s.position == "Engineering Lab"),
             "Defense": sum(1 for s in survivor_list if s.position == "Defense")
@@ -1917,7 +1841,7 @@ class Managment(object):
         for survivor in survivor_list:
             if survivor.position == "Hospital":
                 daily_gains["Medicine"] += survivor.medicine
-            elif survivor.position == "Clown School":
+            elif survivor.position == "Social Center":
                 daily_gains["Morale"] += survivor.morale
             elif survivor.position == "Farm":
                 daily_gains["Agriculture"] += survivor.agriculture
@@ -1961,7 +1885,6 @@ class Managment(object):
             ("solar_charging", lambda: getattr(self, '_solar_charging', False), "Gain +2 food and +1 medicine per day."),
             ("sustainable_farming", lambda: getattr(self, 'food_per_agriculture', 1) > 1, f"Each agriculture stat gives {self.food_per_agriculture}x food."),
             ("tactical_medicine", lambda: getattr(self, 'tactical_medicine', False), "Half of defense stat is added to medicine for event checks."),
-            ("become_god", lambda: getattr(self, '_is_god', False), "All negative events are ignored.")
         ]
         for skill_id, cond, desc in skill_buff_map:
             if skill_id in getattr(self, 'unlocked_skills', set()):
@@ -2051,7 +1974,7 @@ class Managment(object):
         # Calculate daily gains FIRST (including morale gains)
         daily_gains = {
             "Medicine": sum(1 for s in survivor_list if s.position == "Hospital"),
-            "Morale": sum(1 for s in survivor_list if s.position == "Clown School"),
+            "Morale": sum(1 for s in survivor_list if s.position == "Social Center"),
             "Agriculture": sum(1 for s in survivor_list if s.position == "Farm"),
             "Technology": sum(1 for s in survivor_list if s.position == "Engineering Lab"),
             "Defense": sum(1 for s in survivor_list if s.position == "Defense")
@@ -2059,7 +1982,7 @@ class Managment(object):
         for survivor in survivor_list:
             if survivor.position == "Hospital":
                 daily_gains["Medicine"] += survivor.medicine
-            elif survivor.position == "Clown School":
+            elif survivor.position == "Social Center":
                 daily_gains["Morale"] += survivor.morale
             elif survivor.position == "Farm":
                 daily_gains["Agriculture"] += survivor.agriculture
@@ -2216,12 +2139,6 @@ class Managment(object):
                         unlocked_color = "#6a306a"  # even brighter blackish magenta
                     elif category == "Morale":
                         unlocked_color = "#30306a"  # even brighter blackish yellow
-                    elif category == "Combination":
-                        unlocked_color = "#6a4030"  # brighter orange-brown
-                    elif category == "Legendary":
-                        unlocked_color = "#7a6a30"  # brighter golden yellow
-                    elif category == "GOD":
-                        unlocked_color = "#9a9a9a"  # brighter divine silver/white
                     else:
                         unlocked_color = "#333333"
                     widget["status_label"].config(text="UNLOCKED", fg="#00ff00", font=("Segoe UI", 10, "bold"))
@@ -2306,7 +2223,7 @@ class Managment(object):
 
     def randomly_assign_roles(self):
         survivors = self.get_all_survivors()
-        possible_roles = ["Farm", "Hospital", "Defense", "Engineering Lab", "Clown School"]
+        possible_roles = ["Farm", "Hospital", "Defense", "Engineering Lab", "Social Center"]
         for s in survivors:
             s.position = random.choice(possible_roles)
         self._random_roles_assigned = True

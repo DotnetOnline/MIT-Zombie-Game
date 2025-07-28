@@ -19,7 +19,7 @@ class ColonyStats(object):
             "MOR": "#0000FF",
             "AGR": "#00FF00",
             "TEC": "#FFFF00",
-            "DEF": "#00FFFF"
+            "DEF": "#FF00FF"
         }
         self.num_stats = len(self.stats)
         self.angle = 360 / self.num_stats
