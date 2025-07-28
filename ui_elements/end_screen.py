@@ -14,6 +14,10 @@ class EndScreen:
         total_stats = sum(stats_dict.values())
         total_skills = len(stats_dict)  # Number of skills
         total_score = survivors + (total_stats * 0.05) + (food * 0.05) + (morale * 0.05) + (total_skills * 0.5)
+        
+        # Log final score to scorekeeper for Firebase data
+        if self.scorekeeper:
+            self.scorekeeper.log_final_score(survivors, food, morale, stats_dict)
 
         tk.Label(self.root, text="Game Over!", font=("Segoe UI", 18, "bold"), bg="#181818", fg="#ff4444").pack(pady=(20, 8))
         

@@ -674,6 +674,12 @@ class SimpleRecruitmentEnvironment(gym.Env):
         summary.append(f"Total decisions: {self.ai_decisions['total_decisions']}")
         
         return summary
+    
+    def get_total_ai_decisions(self):
+        """Get total number of decisions made by AI"""
+        return (len(self.ai_decisions['saved']) + 
+                len(self.ai_decisions['squished']) + 
+                len(self.ai_decisions['skipped']))
 
 # Train the model
 if __name__ == "__main__":

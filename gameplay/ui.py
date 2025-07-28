@@ -295,9 +295,14 @@ class UI(object):
                 print(f"AI: Transferred {len(final_van)} survivors to colony")
                 print(f"AI: Colony now has {len(survivor_list)} total survivors")
                 
-                # Get AI summary and show notification
+                # Get AI summary and decision count
                 ai_summary = env.get_ai_summary()
                 summary_text = "\n".join(ai_summary)
+                
+                # Log AI decision count
+                if hasattr(env, 'get_total_ai_decisions'):
+                    ai_decision_count = env.get_total_ai_decisions()
+                    scorekeeper.log_ai_decision_count(ai_decision_count)
                 
                 # Show detailed AI report
                 import tkinter.messagebox as messagebox

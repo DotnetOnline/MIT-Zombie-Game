@@ -39,6 +39,8 @@ class ScoreKeeper(object):
         self.data_daily_management_time = []  # (10) Time spent in management each day
         self.data_daily_recruitment_time = []  # (11) Time spent recruiting each day
         self.data_daily_skips_and_saves = []  # (12) Strategic skips and saves each day
+        self.data_ai_decision_counts = []  # (13) Number of decisions AI made each time it was used
+        self.data_final_score = None  # (14) Final calculated game score
         
         # Internal timing tracking (not exported, just for calculations)
         self._game_start_time = None
@@ -269,6 +271,20 @@ class ScoreKeeper(object):
         """Log how many survivors AI saved during takeover"""
         self.data_ai_survivors_saved += count
     
+    def log_ai_decision_count(self, count):
+        """Log how many decisions AI made during takeover"""
+        self.data_ai_decision_counts.append({
+            'day': self.day + 1,  # 1-indexed
+            'decision_count': count
+        })
+    
+    def log_final_score(self, survivors, food, morale, stats_dict):
+        """Log final game score using same calculation as end screen"""
+        total_stats = sum(stats_dict.values())
+        total_skills = len(stats_dict)
+        final_score = survivors + (total_stats * 0.05) + (food * 0.05) + (morale * 0.05) + (total_skills * 0.5)
+        self.data_final_score = round(final_score, 1)
+    
     def log_daily_stats(self, stats_dict):
         """Log stats at end of day (all 7 days using global day counter, 1-indexed)"""
         # Capture current survivor list for data logging (non-invasive)
@@ -411,7 +427,9 @@ class ScoreKeeper(object):
             "ai_button_hover_count": self.data_ai_button_hover_count,
             "daily_management_time": self.data_daily_management_time,
             "daily_recruitment_time": self.data_daily_recruitment_time,
-            "daily_skips_and_saves": self.data_daily_skips_and_saves
+            "daily_skips_and_saves": self.data_daily_skips_and_saves,
+            "ai_decision_counts": self.data_ai_decision_counts,
+            "final_score": self.data_final_score
         }
     
     def save_data_log(self, filename="game_data_log.json"):
