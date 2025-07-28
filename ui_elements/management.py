@@ -64,7 +64,7 @@ def morale_desertion(self):
             self.survivor_count_label.config(text=str(len(survivor_list)))
 
 def morale_minimum(self):
-    self.morale = min(self.morale, 10)
+    self.morale = min(self.morale, 70)
     if hasattr(self, 'morale_label'):
         self.morale_label.config(text=str(self.morale))
     if hasattr(self, 'management_frame') and self.management_frame:
