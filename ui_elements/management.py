@@ -68,7 +68,7 @@ def morale_minimum(self):
     if hasattr(self, 'morale_label'):
         self.morale_label.config(text=str(self.morale))
     if hasattr(self, 'management_frame') and self.management_frame:
-        messagebox.showinfo("Morale Event", "Rumors spread! Morale set to minimum (10) for today.")
+        messagebox.showinfo("Morale Event", "Rumors spread! Morale set to minimum (70) for today.")
 
 def agriculture_reduce_gain(self):
     self._agriculture_reduce_gain = 0.25
@@ -173,7 +173,7 @@ medical_events = [
 morale_events = [
     ("Panic! Morale drop is doubled today.", morale_double_drop),
     ("Desertion! 1 survivor leaves the colony.", morale_desertion),
-    ("Rumors spread! Morale set to minimum (10) for today.", morale_minimum),
+    ("Rumors spread! Morale set to minimum (70) for today.", morale_minimum),
 ]
 agriculture_events = [
     ("Crop blight! Food gain reduced by 75% today.", agriculture_reduce_gain),
