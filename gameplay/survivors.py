@@ -6,7 +6,7 @@ import os
 class Survivor():
     def __init__(self, profession, medicine, morale, agriculture, technology, defense, icon_path=None, position="Idle"):
         self.profession = profession  # Doctor, Officer, etc.
-        self.position = position      # Idle, Clown School, etc.
+        self.position = position      # Idle, Social Center, etc.
         self.medicine = medicine
         self.morale = morale
         self.agriculture = agriculture
