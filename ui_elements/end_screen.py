@@ -1,6 +1,9 @@
 import tkinter as tk
 from tkinter import ttk
 import sys
+import json
+import datetime
+import os
 
 class EndScreen:
     def __init__(self, survivors, food, morale, stats_dict, scorekeeper=None):
@@ -46,6 +49,9 @@ class EndScreen:
         # Submit data automatically and show status
         self.submit_session_data()
         
+        # Save data to local results file
+        self.save_local_results(survivors, food, morale, stats_dict, total_score)
+        
         tk.Button(self.root, text="EXIT GAME", font=("Segoe UI", 12, "bold"), bg="#aa2222", fg="#ffffff", command=self.exit_game).pack(pady=15)
         self.root.protocol("WM_DELETE_WINDOW", self.exit_game)
         self.root.mainloop()
@@ -53,6 +59,53 @@ class EndScreen:
     def exit_game(self):
         self.root.destroy()
         sys.exit(0)
+    
+    def save_local_results(self, survivors, food, morale, stats_dict, total_score):
+        """Save game results to local results.txt file"""
+        try:
+            # Get all logged data from scorekeeper
+            if self.scorekeeper:
+                game_data = self.scorekeeper.get_all_logged_data()
+            else:
+                game_data = {}
+            
+            # Create result entry
+            result_entry = {
+                "timestamp": datetime.datetime.now().isoformat(),
+                "game_results": {
+                    "final_score": total_score,
+                    "survivors_remaining": survivors,
+                    "food_remaining": food,
+                    "morale": morale,
+                    "stats": stats_dict
+                },
+                "firebase_data": game_data
+            }
+            
+            # Check if results.txt exists and load existing data
+            results_file = "results.txt"
+            all_results = []
+            
+            if os.path.exists(results_file):
+                try:
+                    with open(results_file, 'r') as f:
+                        content = f.read().strip()
+                        if content:
+                            all_results = json.loads(content)
+                except (json.JSONDecodeError, FileNotFoundError):
+                    all_results = []
+            
+            # Append new result
+            all_results.append(result_entry)
+            
+            # Save updated results
+            with open(results_file, 'w') as f:
+                json.dump(all_results, f, indent=2)
+            
+            print(f"[LOCAL] Game results saved to {results_file}")
+            
+        except Exception as e:
+            print(f"[ERROR] Failed to save local results: {e}")
     
     def submit_session_data(self):
         """Submit session data to remote server"""
