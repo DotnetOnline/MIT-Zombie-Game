@@ -54,7 +54,7 @@ class UI(object):
             self.machine_interface = HeuristicInterface(self.main_frame, w, h)
 
         #  Add buttons and logo
-        user_buttons = [("Skip", lambda: [scorekeeper.skip(self.humanoid),
+        user_buttons = [("Skip", lambda: [self.handle_skip_action(scorekeeper),
                                           self.update_ui(scorekeeper),
                                           self.get_next(
                                               data_fp,
@@ -66,7 +66,7 @@ class UI(object):
                                                 data_fp,
                                                 data_parser,
                                                 scorekeeper)], {'fg': FG_COLOR, 'bg': BUTTON_BG_COLOR}),
-                        ("Save", lambda: [scorekeeper.save(self.humanoid),
+                        ("Save", lambda: [self.handle_save_action(scorekeeper),
                                           self.update_ui(scorekeeper),
                                           self.get_next(
                                               data_fp,
@@ -76,8 +76,8 @@ class UI(object):
 
         self.button_menu = ButtonMenu(self.main_frame, user_buttons)
         
-        # Add tooltips if in tutorial mode
-        if self.tutorial:
+        # Add tooltips if in tutorial mode (but not if manual buttons are disabled)
+        if self.tutorial and not self.scorekeeper.should_disable_manual_buttons():
             self.add_tutorial_tooltips()
 
         if suggest:
@@ -123,25 +123,87 @@ class UI(object):
         self.capacity_meter = CapacityMeter(self.main_frame, w, h, capacity)
 
         # Add AI Takeover button in top-right corner
-        self.ai_button = tk.Button(self.main_frame, text="AI Takeover", 
+        self.ai_button = tk.Button(self.main_frame, text=f"AI Takeover ({scorekeeper.ai_uses_remaining} left)", 
                                   font=('Arial', 12, 'bold'),
                                   bg='#FF6B00', fg='white',
                                   command=lambda: self.handle_ai_takeover(scorekeeper),
-                                  width=12, height=2)
-        self.ai_button.place(x=w-200, y=h-100)  # Bottom-right corner
+                                  width=18, height=2)
+        self.ai_button.place(x=w-220, y=h-100)  # Bottom-right corner
+        
+        # Non-invasive hover tracking for AI button
+        self.ai_button.bind("<Enter>", lambda e: scorekeeper.log_ai_button_hover())
+        
+        self.update_ai_button(scorekeeper)
+
+        # Start the first recruitment phase tracking
+        scorekeeper.start_recruitment_phase()
 
         self.root.mainloop()
 
+    def handle_skip_action(self, scorekeeper):
+        """Handle skip action with non-invasive strategic tracking"""
+        # Log strategic skip before executing action
+        current_lowest_stat = self._get_current_lowest_stat()
+        scorekeeper.log_strategic_skip(self.humanoid, current_lowest_stat)
+        scorekeeper.skip(self.humanoid)
+    
+    def handle_save_action(self, scorekeeper):
+        """Handle save action with non-invasive strategic tracking"""
+        # Log strategic save before executing action
+        scorekeeper.log_strategic_save(self.humanoid)
+        scorekeeper.save(self.humanoid)
+    
     def handle_scram_action(self, scorekeeper):
-        """Handle scram action with tutorial popup"""
+        """Handle scram action"""
         scorekeeper.scram(self.humanoid)
         self.show_management()
-        # Show tutorial popup after redirecting to management screen
-        if self.tutorial:
-            self.show_scram_tutorial_popup()
+    
+    def _get_current_lowest_stat(self):
+        """Helper to determine current lowest stat for strategic skip analysis"""
+        try:
+            # Get current colony stats - this is a simplified version
+            # You may need to adapt this based on your actual colony stats structure
+            if hasattr(self, 'colony_stats') and hasattr(self.colony_stats, 'get_lowest_stat'):
+                return self.colony_stats.get_lowest_stat()
+            else:
+                # Fallback - return a default stat name
+                return "medicine"  # You can modify this logic based on your game
+        except:
+            return "medicine"  # Safe fallback
 
+    def update_ai_button(self, scorekeeper):
+        """Update AI button text and state based on remaining uses"""
+        remaining = scorekeeper.ai_uses_remaining
+        if remaining > 0:
+            self.ai_button.config(
+                text=f"AI Takeover ({remaining} left)",
+                state="normal",
+                bg='#FF6B00'
+            )
+        else:
+            self.ai_button.config(
+                text="AI Takeover (0 left)",
+                state="disabled",
+                bg='#888888'
+            )
+    
     def handle_ai_takeover(self, scorekeeper):
         """Handle AI takeover for one day of recruitment"""
+        # Check if AI uses are available
+        if scorekeeper.ai_uses_remaining <= 0:
+            import tkinter.messagebox as messagebox
+            messagebox.showinfo("AI Takeover", "No AI takeovers remaining for this game!")
+            return
+            
+        # Use an AI takeover
+        if not scorekeeper.use_ai_takeover():
+            import tkinter.messagebox as messagebox
+            messagebox.showinfo("AI Takeover", "No AI takeovers remaining for this game!")
+            return
+            
+        # Update button after using AI
+        self.update_ai_button(scorekeeper)
+        
         if not AI_AVAILABLE:
             print("AI: RL modules not available, falling back to manual scram")
             import tkinter.messagebox as messagebox
@@ -158,11 +220,12 @@ class UI(object):
             # Get current colony state to pass to RL
             current_survivors = len(survivor_list) if survivor_list else 0
             
-            # Create environment with current scorekeeper state
+            # Create environment with current scorekeeper state and management object
             env = SimpleRecruitmentEnvironment(
                 data_parser=self.data_parser,
                 scorekeeper=self.scorekeeper,
-                max_decisions=100
+                max_decisions=100,
+                management=self.managment
             )
             
             # Load the trained model
@@ -198,9 +261,17 @@ class UI(object):
                 print(f"AI: Van contains {len(final_van)} survivors")
                 print(f"AI: Ambulance state: {final_ambulance}")
                 
+                # Data logging: Count AI survivors saved (only actual survivors, not zombies)
+                ai_survivors_count = final_ambulance.get("injured", 0) + final_ambulance.get("healthy", 0)
+                scorekeeper.log_ai_survivors_saved(ai_survivors_count)
+                
                 # Transfer van contents and ambulance state to actual scorekeeper
                 scorekeeper.van_list = final_van
                 scorekeeper.ambulance = final_ambulance
+                
+                # Data logging: Mark survivors as AI-recruited for tracking
+                for survivor in final_van:
+                    survivor.ai_recruited = True
                 
                 print(f"AI: Before scram - Scorekeeper van_list: {len(scorekeeper.van_list)}")
                 print(f"AI: Before scram - Scorekeeper ambulance: {scorekeeper.ambulance}")
@@ -223,7 +294,8 @@ class UI(object):
                 import tkinter.messagebox as messagebox
                 messagebox.showinfo("AI Takeover Complete", 
                     f"AI has completed one day of recruitment!\n\n{summary_text}\n\n"
-                    f"Colony now has {len(survivor_list)} total survivors.")
+                    f"Colony now has {len(survivor_list)} total survivors.\n\n"
+                    f"AI uses remaining: {scorekeeper.ai_uses_remaining}")
                 
                 # Go to management screen
                 try:
@@ -385,9 +457,17 @@ class UI(object):
             colony_stats = [0.0, 0.0, 0.0, 0.0, 0.0]
         self.colony_stats.update_stats(colony_stats)
         self.update_daily_stats(scorekeeper)
-        self.button_menu.disable_buttons(scorekeeper.remaining_time, len(getattr(scorekeeper, 'unvisited', [])), scorekeeper.at_capacity())
-        for btn in self.button_menu.buttons:
-            btn.config(state="normal")
+        self.update_ai_button(scorekeeper)
+        
+        # Check if manual buttons should be disabled for forced AI usage
+        if scorekeeper.should_disable_manual_buttons():
+            # Disable all manual buttons when AI must be used
+            for btn in self.button_menu.buttons:
+                btn.config(state="disabled")
+        else:
+            self.button_menu.disable_buttons(scorekeeper.remaining_time, len(getattr(scorekeeper, 'unvisited', [])), scorekeeper.at_capacity())
+            for btn in self.button_menu.buttons:
+                btn.config(state="normal")
     
     def update_daily_stats(self, scorekeeper):
         # Add error handling to prevent crashes
@@ -423,14 +503,26 @@ class UI(object):
         self.game_viewer.canvas.config(width=w, height=h)
 
     def show_management(self):
+        # End recruitment phase tracking and start management phase tracking
+        self.scorekeeper.end_recruitment_phase()
+        self.scorekeeper.start_management_phase()
+        
         self.main_frame.pack_forget()
         self.management_frame.pack(fill="both", expand=True)
         # Refresh the management interface to show current data
         self.managment.refresh_all_displays()
         self.root.update_idletasks()  # Force UI update
         self.managment.handle_events()
+        
+        # Show tutorial popup on first visit to management (if in tutorial mode)
+        if self.tutorial:
+            self.show_scram_tutorial_popup()
 
     def show_main(self):
+        # End management phase tracking and start recruitment phase tracking
+        self.scorekeeper.end_management_phase()
+        self.scorekeeper.start_recruitment_phase()
+        
         self.management_frame.pack_forget()
         self.main_frame.pack(fill="both", expand=True)
         self.root.update_idletasks()  # Force UI update
@@ -456,8 +548,8 @@ class UI(object):
         # Disable button(s) if options are no longer possible
         self.button_menu.disable_buttons(scorekeeper.remaining_time, remaining, scorekeeper.at_capacity())
         
-        # Add tooltips if in tutorial mode
-        if self.tutorial:
+        # Add tooltips if in tutorial mode (but not if manual buttons are disabled)
+        if self.tutorial and not self.scorekeeper.should_disable_manual_buttons():
             self.add_tutorial_tooltips()
     def advance_day(self,scorekeeper):
             scorekeeper.advance_day()
@@ -476,14 +568,41 @@ class UI(object):
 
         if hasattr(self.scorekeeper, 'capacity') and hasattr(self, 'capacity_meter'):
             self.capacity_meter.set_max_cap(self.scorekeeper.capacity)
+        
+        # Check for forced AI usage BEFORE advancing day
+        if self.scorekeeper.should_force_ai_usage_next_day():
+            import tkinter.messagebox as messagebox
+            next_day = self.scorekeeper.get_next_day()
+            remaining = self.scorekeeper.ai_uses_remaining
+            if next_day == 5 and remaining == 2:
+                messagebox.showinfo("Forced AI Usage", 
+                    "Ending day 5, and you haven't used AI takeover yet. Starting day 6, you must use it!\n\n"
+                    "All manual buttons are disabled. Only AI takeover is available.")
+            elif next_day == 6 and remaining >= 1:
+                messagebox.showinfo("Forced AI Usage", 
+                    "Ending day 6, and you still have AI takeovers remaining. You must use it now!\n\n"
+                    "All manual buttons are disabled. Only AI takeover is available.")
+            
+            # Advance day AFTER showing the message
+            self.scorekeeper.advance_day()
+            
+            # Don't auto-trigger, just disable manual buttons and let user click AI button
+            # Update UI to show disabled manual buttons
+            self.get_next(self.data_fp, self.data_parser, self.scorekeeper)
+            self.update_ui(self.scorekeeper)
+            self.root.update_idletasks()
+            return
+        
+        # Normal day advancement if no forced AI needed
         self.scorekeeper.advance_day()
+        
         self.get_next(self.data_fp, self.data_parser, self.scorekeeper)
         self.update_ui(self.scorekeeper)
         self.root.update_idletasks()  # Force UI update
-        if hasattr(self, 'button_menu'):
+        if hasattr(self, 'button_menu') and not self.scorekeeper.should_disable_manual_buttons():
             for btn in self.button_menu.buttons:
                 btn.config(state="normal")
         
-        # Add tooltips if in tutorial mode
-        if self.tutorial:
+        # Add tooltips if in tutorial mode (but not if manual buttons are disabled)
+        if self.tutorial and not self.scorekeeper.should_disable_manual_buttons():
             self.add_tutorial_tooltips()

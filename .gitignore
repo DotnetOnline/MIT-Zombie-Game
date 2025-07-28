@@ -225,3 +225,6 @@ large_data_files
 .ipynb_checkpoints
 Team-Why.sublime-workspace
 Team-Why.sublime-project
+
+# Claude AI files
+.claude/

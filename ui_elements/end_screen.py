@@ -2,10 +2,11 @@ import tkinter as tk
 from tkinter import ttk
 
 class EndScreen:
-    def __init__(self, survivors, food, morale, stats_dict):
+    def __init__(self, survivors, food, morale, stats_dict, scorekeeper=None):
+        self.scorekeeper = scorekeeper
         self.root = tk.Tk()
         self.root.title("Game Over - Final Score")
-        self.root.geometry("500x400")
+        self.root.geometry("800x700")
         self.root.configure(bg="#181818")
 
         tk.Label(self.root, text="Game Over!", font=("Segoe UI", 22, "bold"), bg="#181818", fg="#ff4444").pack(pady=(30, 10))
@@ -15,5 +16,81 @@ class EndScreen:
         tk.Label(self.root, text="Total Stats:", font=("Segoe UI", 16, "bold"), bg="#181818", fg="#ffcc00").pack(pady=(20, 5))
         for stat, value in stats_dict.items():
             tk.Label(self.root, text=f"{stat}: {value}", font=("Segoe UI", 14), bg="#181818", fg="#cccccc").pack(pady=2)
-        ttk.Button(self.root, text="Exit", command=self.root.destroy).pack(pady=30)
-        self.root.mainloop() 
+        
+        # Data submission section
+        self.status_label = tk.Label(self.root, text="", font=("Segoe UI", 12), bg="#181818", fg="#00ff00")
+        self.status_label.pack(pady=(20, 5))
+        
+        # Submit data automatically and show status
+        self.submit_session_data()
+        
+        ttk.Button(self.root, text="Exit", command=self.root.destroy).pack(pady=20)
+        self.root.mainloop()
+    
+    def submit_session_data(self):
+        """Submit session data to remote server"""
+        if self.scorekeeper is None:
+            self.status_label.config(text="[WARNING] No game data available to submit", fg="#ffaa00")
+            return
+        
+        try:
+            # End non-invasive game duration tracking
+            self.scorekeeper.end_game_timer()
+            
+            self.status_label.config(text="[UPLOADING] Submitting game data to server...", fg="#00aaff")
+            self.root.update()  # Force UI update
+            
+            session_id = self.scorekeeper.submit_session_data()
+            
+            if session_id:
+                self.status_label.config(
+                    text=f"[SUCCESS] Game data submitted successfully!\n\nYour Session ID (for survey):", 
+                    fg="#00ff00"
+                )
+                
+                # Add selectable session ID text widget
+                session_id_text = tk.Text(
+                    self.root,
+                    height=1,
+                    width=50,
+                    font=("Courier New", 12, "bold"),
+                    bg="#333333",
+                    fg="#00ff00",
+                    relief="sunken",
+                    bd=2,
+                    wrap=tk.NONE
+                )
+                session_id_text.insert("1.0", session_id)
+                session_id_text.config(state="disabled")  # Make read-only but still selectable
+                session_id_text.pack(pady=(5, 10))
+                
+                # Show data summary
+                data = self.scorekeeper.get_all_logged_data()
+                summary_text = (
+                    f"Data Summary:\n"
+                    f"• AI used on days: {data.get('ai_takeover_days', [])}\n"
+                    f"• Player saved: {data.get('player_survivors_saved', 0)} survivors\n"
+                    f"• AI saved: {data.get('ai_survivors_saved', 0)} survivors\n"
+                    f"• Accurate zombie squishes: {data.get('zombies_squished_accurately', 0)}"
+                )
+                
+                summary_label = tk.Label(
+                    self.root, 
+                    text=summary_text, 
+                    font=("Segoe UI", 10), 
+                    bg="#181818", 
+                    fg="#cccccc",
+                    justify=tk.LEFT
+                )
+                summary_label.pack(pady=(5, 10))
+                
+            else:
+                self.status_label.config(
+                    text="[INFO] Data saved locally (remote storage not configured)\n\nTo enable remote storage, see README for setup instructions", 
+                    fg="#ffaa00"
+                )
+        except Exception as e:
+            self.status_label.config(
+                text=f"[ERROR] Error submitting data: {str(e)[:50]}...", 
+                fg="#ff6666"
+            ) 

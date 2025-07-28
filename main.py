@@ -124,6 +124,8 @@ class Main(object):
             print(self.scorekeeper.get_score())
             root.mainloop()
         else: # Launch UI gameplay
+            # Start non-invasive game duration tracking
+            self.scorekeeper.start_game_timer()
             self.ui = UI(self.data_parser, self.scorekeeper, self.data_fp, log=log, suggest=False, days=self.days, tutorial=tutorial)
 
 
@@ -146,12 +148,12 @@ if __name__ == "__main__":
             # Ask if user wants tutorial
             tutorial_root = tk.Tk()
             tutorial_root.title('Tutorial')
-            tutorial_root.geometry('400x200')
+            tutorial_root.geometry('600x400')
             tutorial_root.configure(bg=BG_COLOR)
             tutorial_root.resizable(False, False)
             
             # Center the window
-            tutorial_root.geometry("+%d+%d" % (tutorial_root.winfo_screenwidth()//2 - 200, tutorial_root.winfo_screenheight()//2 - 100))
+            tutorial_root.geometry("+%d+%d" % (tutorial_root.winfo_screenwidth()//2 - 300, tutorial_root.winfo_screenheight()//2 - 200))
             
             question_label = tk.Label(tutorial_root, text='Would you like to start with the tutorial?', 
                                     font=('Arial', 16, 'bold'), fg=FG_COLOR, bg=BG_COLOR)
