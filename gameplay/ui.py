@@ -31,7 +31,7 @@ class UI(object):
         capacity = scorekeeper.capacity
         w, h = 1280, 800
         self.root = tk.Tk()
-        self.root.title("Beaverworks SGAI 2025 - Dead or Alive")
+        self.root.title("Zombie Colony Management Simulator 2025")
         self.root.geometry(str(w) + 'x' + str(h))
         self.root.resizable(False, False)
         self.root.configure(bg=BG_COLOR)

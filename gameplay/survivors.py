@@ -14,6 +14,7 @@ class Survivor():
         self.defense = defense
         self.icon_path = icon_path
         self.name = Survivor.generate_name()
+        self.is_new_recruit = True  # Protects from events on first day
 
     def is_healthy(self):
         return self.profession not in ["Zombie", "Corpse"] and "injured" not in self.profession.lower()

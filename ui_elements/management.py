@@ -133,7 +133,8 @@ def defense_supplies_stolen(self):
 
 def defense_zombie_raid(self):
     global survivor_list
-    all_survivors = survivor_list.copy()
+    # Filter out new recruits - they're protected
+    eligible_survivors = [s for s in survivor_list if not getattr(s, 'is_new_recruit', False)]
     
     # Steal significant resources
     food_loss = min(50, self.total_food_storage)
@@ -143,22 +144,26 @@ def defense_zombie_raid(self):
     self.total_food_storage -= food_loss
     self.accumulated_stats["Medicine"] -= med_loss
     self.accumulated_stats["Technology"] -= tech_loss
-    self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
+    if hasattr(self, 'food_label'):
+        self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
     
-    # Take 2-3 survivors (or all if less than 3)
-    survivors_to_take = min(3, max(2, len(all_survivors)))
-    if all_survivors:
-        taken_survivors = random.sample(all_survivors, survivors_to_take)
+    # Take 2-3 survivors (or all if less than 3), but only from eligible survivors
+    if eligible_survivors:
+        survivors_to_take = min(3, max(2, len(eligible_survivors)))
+        taken_survivors = random.sample(eligible_survivors, survivors_to_take)
         for survivor in taken_survivors:
             if survivor in survivor_list:
                 survivor_list.remove(survivor)
             if hasattr(self, 'scorekeeper') and survivor in self.scorekeeper.van_list:
                 self.scorekeeper.van_list.remove(survivor)
+    else:
+        survivors_to_take = 0
     
     # Major morale hit
     self.morale = max(0, self.morale - 30)
     
-    messagebox.showerror("ZOMBIE RAID!", f"Zombies have raided your base!\n\nResources stolen:\n- {food_loss} food\n- {med_loss} medicine\n- {tech_loss} technology\n\nSurvivors taken: {survivors_to_take}\n\nMorale dropped by 30!")
+    if hasattr(self, 'management_frame') and self.management_frame:
+        messagebox.showerror("ZOMBIE RAID!", f"Zombies have raided your base!\n\nResources stolen:\n- {food_loss} food\n- {med_loss} medicine\n- {tech_loss} technology\n\nSurvivors taken: {survivors_to_take}\n\nMorale dropped by 30!")
 
 medical_events = [
     ("A deadly outbreak! 2 survivors die.", functools.partial(medical_kill_survivors, n=2)),
@@ -898,6 +903,10 @@ class Managment(object):
     def handle_events(self):
         if self.current_day <= 1: #just for debugging purposes change to 1 later
             return
+        
+        # Recovery mechanic: No events if no survivors the previous day
+        if not hasattr(self, '_had_survivors_previous_day') or not self._had_survivors_previous_day:
+            return
         event_switch = {
             "morale": morale_events,
             "technology": technology_events,
@@ -998,7 +1007,7 @@ class Managment(object):
         self.stats_page_frame = tk.Frame(parent, bg=BG_COLOR)
         self.stats_page_frame.pack(fill="both", expand=True)
         # --- Make main_container scrollable vertically ---
-        container_canvas = tk.Canvas(self.stats_page_frame, bg="#1a1a1a", highlightthickness=0, width=900, height=900)
+        container_canvas = tk.Canvas(self.stats_page_frame, bg="#1a1a1a", highlightthickness=0, width=850, height=900)
         container_scrollbar = tk.Scrollbar(self.stats_page_frame, orient="vertical", command=container_canvas.yview)
         scrollable_main_container = tk.Frame(container_canvas, bg="#1a1a1a", relief="raised", bd=2)
         scrollable_main_container.bind(
@@ -1111,7 +1120,7 @@ class Managment(object):
 
         # Probability boxes frame (right, in the empty area)
         self.prob_side_frame = tk.Frame(self.stats_page_frame, bg=BG_COLOR)
-        self.prob_side_frame.pack(side="left", fill="both", expand=True, padx=40, pady=10)  # Move up by reducing pady
+        self.prob_side_frame.pack(side="left", fill="both", expand=True, padx=20, pady=8)
         prob_center_frame = tk.Frame(self.prob_side_frame, bg=BG_COLOR)
         prob_center_frame.pack(expand=True, pady=(0, 0))  # Remove extra vertical padding
 
@@ -1140,10 +1149,10 @@ class Managment(object):
             print(stat,stat_val, event_threshold, prob)
             percent = int(prob * 100)
             box = tk.Frame(prob_center_frame, bg=color, bd=2, relief="groove")
-            box.pack(pady=6, fill="x", padx=10)
-            tk.Label(box, text=f"{stat.upper()} EVENT", font=("Segoe UI", 11, "bold"), bg=color, fg="#fffbe0").pack(pady=(4, 0))
-            tk.Label(box, text="Chance of Event", font=("Segoe UI", 9), bg=color, fg="#fffbe0").pack()
-            tk.Label(box, text=f"{percent}%", font=("Segoe UI", 18, "bold"), bg=color, fg="#fffbe0").pack(pady=(0, 4))
+            box.pack(pady=4, fill="x", padx=8)
+            tk.Label(box, text=f"{stat.upper()}", font=("Segoe UI", 10, "bold"), bg=color, fg="#fffbe0").pack(pady=(3, 0))
+            tk.Label(box, text="Event Chance", font=("Segoe UI", 8), bg=color, fg="#fffbe0").pack()
+            tk.Label(box, text=f"{percent}%", font=("Segoe UI", 16, "bold"), bg=color, fg="#fffbe0").pack(pady=(0, 3))
 
         # Initialize the dropdown values (if needed elsewhere)
         self.update_survivor_dropdown()
@@ -1571,7 +1580,7 @@ class Managment(object):
             if hasattr(self, 'morale_label'):
 
                 self.morale_label.config(text=str(self.morale))
-            messagebox.showinfo("Survivor Kicked", f"{survivor.name} has been kicked out of the base. Morale dropped by 10!")
+            messagebox.showinfo("Survivor Kicked", f"{survivor.name} has been kicked out of the base. Morale dropped by 5!")
             self.create_survivor_action_widgets()
             self.update_survivor_dropdown()
             self.update_base_stats()
@@ -1648,9 +1657,12 @@ class Managment(object):
                     survivor_list.remove(s)
             messagebox.showinfo("Unfed Survivors", f"The following survivors died because they were not fed: {names}")
         # Reset fed_today and is_new_today for all survivors for the next day
+        # Also remove new recruit protection after their first day
         for s in self.get_all_survivors():
             s.fed_today = False
             s.is_new_today = False
+            if getattr(s, 'is_new_recruit', False):
+                s.is_new_recruit = False
         food_needed = len(all_survivors) * self.food_cost_per_survivor
         survivors_fed = len(all_survivors)
         if self.total_food_storage < food_needed:
@@ -2114,6 +2126,10 @@ class Managment(object):
     # Remove all food deduction from advance_day (no double dipping)
     def advance_day(self):
         all_survivors = self.get_all_survivors()
+        
+        # Check if we had survivors the previous day (for event prevention)
+        had_survivors_previous_day = len(all_survivors) > 0
+        
         # Remove any survivor who is not fed, but first ask the player
         unfed_survivors = [s for s in all_survivors if not getattr(s, 'fed_today', False)]
         if unfed_survivors:
@@ -2127,34 +2143,35 @@ class Managment(object):
                 elif s in survivor_list:
                     survivor_list.remove(s)
             messagebox.showinfo("Unfed Survivors", f"The following survivors died because they were not fed: {names}")
+        
         # Reset fed_today and is_new_today for all survivors for the next day
+        # Also remove new recruit protection after their first day
         for s in self.get_all_survivors():
             s.fed_today = False
             s.is_new_today = False
+            if getattr(s, 'is_new_recruit', False):
+                s.is_new_recruit = False
+        
         completed_day = self.current_day  # Store current day before incrementing for popup
         self.current_day += 1
+        
+        # Recovery mechanic: Reset morale and food if no survivors left
+        current_survivors = self.get_all_survivors()
+        if len(current_survivors) == 0:
+            self.morale = 100  # Reset morale to full
+            self.total_food_storage = self.max_food_storage  # Reset food to full
+            if hasattr(self, 'food_label'):
+                self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
+            if hasattr(self, 'morale_label'):
+                self.morale_label.config(text=str(self.morale))
         # Solar charging effect
         if getattr(self, '_solar_charging', False):
             self.total_food_storage = min(self.total_food_storage + 2, self.max_food_storage)
             self.accumulated_stats["Medicine"] += 1
-        # Morale cost reduction
+        # Morale cost reduction (will be applied after gains)
         morale_decrease = 2 * len(self.get_all_survivors()) - getattr(self, '_morale_cost_reduction', 0)
         if getattr(self, '_morale_double_drop', False):
             morale_decrease *= 2
-        self.morale -= morale_decrease
-        if self.morale > 100:
-            self.morale = 100
-        if self.morale < 0:
-            self.morale = 0
-        removed = 0
-        while self.morale < 30 and len(survivor_list) > 0:
-            leave_chance = max(1, 10 - int(self.morale / 10))
-            if random.randint(1, 10) <= leave_chance:
-                s = random.choice(survivor_list)
-                survivor_list.remove(s)
-                removed += 1
-            else:
-                break
         daily_gains = {
             "Medicine": sum(1 for s in survivor_list if s.position == "Hospital"),
             "Morale": sum(1 for s in survivor_list if s.position == "Clown School"),
@@ -2195,9 +2212,52 @@ class Managment(object):
                 if stat == "Morale":
                     self.morale += gain
         
+        # Apply morale costs after gains
+        self.morale -= morale_decrease
+        if self.morale > 100:
+            self.morale = 100
+        if self.morale < 0:
+            self.morale = 0
+        
+        # Morale check for survivors leaving (after clown school gains)
+        removed = 0
+        while self.morale < 30 and len(survivor_list) > 0:
+            leave_chance = max(1, 10 - int(self.morale / 10))
+            if random.randint(1, 10) <= leave_chance:
+                s = random.choice(survivor_list)
+                survivor_list.remove(s)
+                removed += 1
+            else:
+                break
+        
         # Add food gain to the message if any was gained
         if food_gained > 0:
             gain_text.append(f"Food: +{food_gained}")
+        
+        # Apply food costs after gains
+        food_needed = len(self.get_all_survivors()) * self.food_cost_per_survivor
+        if self.total_food_storage >= food_needed:
+            self.total_food_storage -= food_needed
+        else:
+            # Not enough food - feed as many as possible
+            survivors_fed = self.total_food_storage // self.food_cost_per_survivor
+            self.total_food_storage -= survivors_fed * self.food_cost_per_survivor
+            # Kill unfed survivors
+            all_survivors = self.get_all_survivors()
+            survivors_unfed = all_survivors[survivors_fed:]
+            for s in survivors_unfed:
+                if hasattr(self, 'scorekeeper') and s in self.scorekeeper.van_list:
+                    self.scorekeeper.van_list.remove(s)
+                elif s in survivor_list:
+                    survivor_list.remove(s)
+                self.morale -= 10
+                if self.morale < 0:
+                    self.morale = 0
+        
+        # Update food label
+        if hasattr(self, 'food_label'):
+            self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
+        
         # Ensure morale stays within bounds
         if self.morale > 100:
             self.morale = 100
