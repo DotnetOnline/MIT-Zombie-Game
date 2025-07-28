@@ -122,13 +122,22 @@ class UI(object):
         # Display ambulance capacity
         self.capacity_meter = CapacityMeter(self.main_frame, w, h, capacity)
 
-        # Add AI Takeover button in top-right corner
+        # Add Survivor Guide button in top left of survivor panel
+        self.survivor_guide_button = tk.Button(self.main_frame, text="Survivor Guide", 
+                                              font=('Arial', 12, 'bold'),
+                                              bg='#4CAF50', fg='white',
+                                              command=self.show_survivor_guide,
+                                              width=15, height=2)
+        self.survivor_guide_button.place(x=70, y=30)  # Top left of survivor panel with padding
+
+        # Add AI Takeover button aligned with right border of capacity box
+        capacity_right_edge = 1050 + math.floor(0.12 * w)  # Capacity meter x + width
         self.ai_button = tk.Button(self.main_frame, text=f"AI Takeover ({scorekeeper.ai_uses_remaining} left)", 
                                   font=('Arial', 12, 'bold'),
                                   bg='#FF6B00', fg='white',
                                   command=lambda: self.handle_ai_takeover(scorekeeper),
                                   width=18, height=2)
-        self.ai_button.place(x=w-220, y=h-100)  # Bottom-right corner
+        self.ai_button.place(x=capacity_right_edge-180, y=h-100)  # Aligned with capacity box right border
         
         # Non-invasive hover tracking for AI button
         self.ai_button.bind("<Enter>", lambda e: scorekeeper.log_ai_button_hover())
@@ -334,6 +343,43 @@ class UI(object):
             except Exception as mgmt_error:
                 print(f"AI: Error showing management screen: {mgmt_error}")
                 self.show_main()
+
+    def show_survivor_guide(self):
+        """Show survivor guide popup with placeholder text"""
+        popup = tk.Toplevel(self.root)
+        popup.title('Survivor Guide')
+        popup.geometry('800x500')
+        popup.configure(bg=BG_COLOR)
+        popup.resizable(False, False)
+        
+        # Center the popup
+        popup.geometry("+%d+%d" % (popup.winfo_screenwidth()//2 - 400, popup.winfo_screenheight()//2 - 250))
+        
+        title_label = tk.Label(popup, text='Survivor Guide', 
+                              font=('Arial', 20, 'bold'), fg=FG_COLOR, bg=BG_COLOR)
+        title_label.pack(pady=25)
+        
+        placeholder_text = ("This is the Survivor Guide!\n\n"
+                           "Here you will find helpful tips and strategies for making the best decisions "
+                           "during recruitment phases. This guide will help you understand how to evaluate "
+                           "survivors, manage your resources, and build a thriving colony.\n\n"
+                           "Content coming soon...")
+        
+        info_label = tk.Label(popup, text=placeholder_text, font=('Arial', 14), 
+                             fg=FG_COLOR, bg=BG_COLOR, wraplength=750, justify=tk.LEFT)
+        info_label.pack(pady=30, padx=35)
+        
+        def close_popup():
+            popup.destroy()
+        
+        close_button = tk.Button(popup, text='Close', font=('Arial', 16), 
+                               bg=BUTTON_BG_COLOR, fg=FG_COLOR, command=close_popup, width=15)
+        close_button.pack(pady=30)
+        
+        # Make popup modal
+        popup.transient(self.root)
+        popup.grab_set()
+        popup.wait_window()
 
     def show_scram_tutorial_popup(self):
         """Show tutorial popup for scram button (first time only)"""
