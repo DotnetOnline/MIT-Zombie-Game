@@ -1566,6 +1566,10 @@ class Managment(object):
     def kick_survivor(self, survivor):
         result = messagebox.askyesno("Kick Survivor", f"Are you sure you want to kick {survivor.name} out of the base? This action cannot be undone!")
         if result:
+            # Check if this is an AI-recruited survivor being removed by player
+            if hasattr(self, 'scorekeeper') and self.scorekeeper and getattr(survivor, 'ai_recruited', False):
+                self.scorekeeper.mark_ai_survivors_removed()
+            
             if hasattr(self, 'scorekeeper') and survivor in self.scorekeeper.van_list:
                 self.scorekeeper.van_list.remove(survivor)
             elif survivor in survivor_list:
