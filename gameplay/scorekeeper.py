@@ -271,13 +271,26 @@ class ScoreKeeper(object):
     
     def log_daily_stats(self, stats_dict):
         """Log stats at end of day (all 7 days using global day counter, 1-indexed)"""
+        # Capture current survivor list for data logging (non-invasive)
+        survivor_data = []
+        for survivor in survivor_list:
+            survivor_data.append({
+                'profession': survivor.profession,
+                'medicine': survivor.medicine,
+                'morale': survivor.morale,
+                'agriculture': survivor.agriculture,
+                'technology': survivor.technology,
+                'defense': survivor.defense
+            })
+        
         self.data_daily_stats.append({
             'day': self.day + 1,  # 1-indexed (day 1-7 for 7-day game)
             'medicine': stats_dict.get('Medicine', 0),
             'morale': stats_dict.get('Morale', 0), 
             'agriculture': stats_dict.get('Agriculture', 0),
             'technology': stats_dict.get('Technology', 0),
-            'defense': stats_dict.get('Defense', 0)
+            'defense': stats_dict.get('Defense', 0),
+            'survivors': survivor_data  # Add survivor list data for Firebase logging
         })
     
     def log_final_stats(self, stats_dict):

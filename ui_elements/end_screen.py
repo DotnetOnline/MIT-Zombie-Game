@@ -1,12 +1,13 @@
 import tkinter as tk
 from tkinter import ttk
+import sys
 
 class EndScreen:
     def __init__(self, survivors, food, morale, stats_dict, scorekeeper=None):
         self.scorekeeper = scorekeeper
         self.root = tk.Tk()
         self.root.title("Game Over - Final Score")
-        self.root.geometry("800x700")
+        self.root.geometry("900x850")  # Made bigger to accommodate all content
         self.root.configure(bg="#181818")
 
         # Calculate total score
@@ -41,8 +42,13 @@ class EndScreen:
         # Submit data automatically and show status
         self.submit_session_data()
         
-        ttk.Button(self.root, text="Exit", command=self.root.destroy).pack(pady=20)
+        tk.Button(self.root, text="EXIT GAME", font=("Segoe UI", 14, "bold"), bg="#aa2222", fg="#ffffff", command=self.exit_game).pack(pady=20)
+        self.root.protocol("WM_DELETE_WINDOW", self.exit_game)
         self.root.mainloop()
+    
+    def exit_game(self):
+        self.root.destroy()
+        sys.exit(0)
     
     def submit_session_data(self):
         """Submit session data to remote server"""
