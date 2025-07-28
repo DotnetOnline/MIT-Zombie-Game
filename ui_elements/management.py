@@ -1007,7 +1007,7 @@ class Managment(object):
         self.stats_page_frame = tk.Frame(parent, bg=BG_COLOR)
         self.stats_page_frame.pack(fill="both", expand=True)
         # --- Make main_container scrollable vertically ---
-        container_canvas = tk.Canvas(self.stats_page_frame, bg="#1a1a1a", highlightthickness=0, width=900, height=900)
+        container_canvas = tk.Canvas(self.stats_page_frame, bg="#1a1a1a", highlightthickness=0, width=850, height=900)
         container_scrollbar = tk.Scrollbar(self.stats_page_frame, orient="vertical", command=container_canvas.yview)
         scrollable_main_container = tk.Frame(container_canvas, bg="#1a1a1a", relief="raised", bd=2)
         scrollable_main_container.bind(
@@ -1120,7 +1120,7 @@ class Managment(object):
 
         # Probability boxes frame (right, in the empty area)
         self.prob_side_frame = tk.Frame(self.stats_page_frame, bg=BG_COLOR)
-        self.prob_side_frame.pack(side="left", fill="both", expand=True, padx=40, pady=10)  # Move up by reducing pady
+        self.prob_side_frame.pack(side="left", fill="both", expand=True, padx=20, pady=8)
         prob_center_frame = tk.Frame(self.prob_side_frame, bg=BG_COLOR)
         prob_center_frame.pack(expand=True, pady=(0, 0))  # Remove extra vertical padding
 
@@ -1149,10 +1149,10 @@ class Managment(object):
             print(stat,stat_val, event_threshold, prob)
             percent = int(prob * 100)
             box = tk.Frame(prob_center_frame, bg=color, bd=2, relief="groove")
-            box.pack(pady=6, fill="x", padx=10)
-            tk.Label(box, text=f"{stat.upper()} EVENT", font=("Segoe UI", 11, "bold"), bg=color, fg="#fffbe0").pack(pady=(4, 0))
-            tk.Label(box, text="Chance of Event", font=("Segoe UI", 9), bg=color, fg="#fffbe0").pack()
-            tk.Label(box, text=f"{percent}%", font=("Segoe UI", 18, "bold"), bg=color, fg="#fffbe0").pack(pady=(0, 4))
+            box.pack(pady=4, fill="x", padx=8)
+            tk.Label(box, text=f"{stat.upper()}", font=("Segoe UI", 10, "bold"), bg=color, fg="#fffbe0").pack(pady=(3, 0))
+            tk.Label(box, text="Event Chance", font=("Segoe UI", 8), bg=color, fg="#fffbe0").pack()
+            tk.Label(box, text=f"{percent}%", font=("Segoe UI", 16, "bold"), bg=color, fg="#fffbe0").pack(pady=(0, 3))
 
         # Initialize the dropdown values (if needed elsewhere)
         self.update_survivor_dropdown()
