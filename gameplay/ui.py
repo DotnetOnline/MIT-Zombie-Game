@@ -304,7 +304,8 @@ class UI(object):
                 messagebox.showinfo("AI Takeover Complete", 
                     f"AI has completed one day of recruitment!\n\n{summary_text}\n\n"
                     f"Colony now has {len(survivor_list)} total survivors.\n\n"
-                    f"AI uses remaining: {scorekeeper.ai_uses_remaining}")
+                    f"AI uses remaining: {scorekeeper.ai_uses_remaining}\n\n"
+                    f"Note: Your orange-highlighted survivors in management are the AI-chosen ones.")
                 
                 # Go to management screen
                 try:

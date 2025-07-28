@@ -1235,8 +1235,14 @@ class Managment(object):
             row = i // columns
             col = i % columns
             fed = getattr(survivor, 'fed_today', False)
+            ai_recruited = getattr(survivor, 'ai_recruited', False)
             bg_color = "#204a20" if fed else "#2a1818"
-            survivor_frame = tk.Frame(self.survivors_scrollable_frame, bg=bg_color, relief="raised", bd=2, width=450)
+            
+            # Set frame border color - darker orange for AI-recruited survivors
+            if ai_recruited:
+                survivor_frame = tk.Frame(self.survivors_scrollable_frame, bg=bg_color, relief="raised", bd=3, width=450, highlightbackground="#CC6600", highlightthickness=2)
+            else:
+                survivor_frame = tk.Frame(self.survivors_scrollable_frame, bg=bg_color, relief="raised", bd=2, width=450)
             survivor_frame.grid(row=row, column=col, padx=10, pady=8, sticky="ew")
             survivor_frame.grid_propagate(False)
             main_container = tk.Frame(survivor_frame, bg=bg_color)
