@@ -2292,7 +2292,13 @@ class Managment(object):
     def show_buffs_debuffs_popup(self):
         popup = tk.Toplevel(self.root)
         popup.title("Current Buffs & Debuffs")
+        popup.geometry("600x500")
         popup.configure(bg=BG_COLOR)
+        popup.resizable(False, False)
+        
+        # Center the popup
+        popup.geometry("+%d+%d" % (popup.winfo_screenwidth()//2 - 300, popup.winfo_screenheight()//2 - 250))
+        
         frame = tk.Frame(popup, bg=BG_COLOR)
         frame.pack(fill="both", expand=True, padx=20, pady=20)
         buffs = []
@@ -2364,6 +2370,22 @@ class Managment(object):
                 tk.Label(frame, text=f"• {desc}", fg="#ffffff", bg=BG_COLOR, font=("Segoe UI", 10)).pack(anchor="w")
         if not buffs and not debuffs:
             tk.Label(frame, text="No active buffs or debuffs.", fg="#cccccc", bg=BG_COLOR, font=("Segoe UI", 10, "italic")).pack(anchor="w")
+        
+        # Add exit button
+        button_frame = tk.Frame(popup, bg=BG_COLOR)
+        button_frame.pack(fill=tk.X, pady=(10, 20))
+        
+        def close_popup():
+            popup.destroy()
+        
+        exit_button = tk.Button(button_frame, text="Close", font=("Segoe UI", 12), 
+                               bg="#444444", fg="#ffffff", command=close_popup, width=15)
+        exit_button.pack()
+        
+        # Make popup modal
+        popup.transient(self.root)
+        popup.grab_set()
+        popup.wait_window()
 
     def randomly_assign_roles(self):
         survivors = self.get_all_survivors()
