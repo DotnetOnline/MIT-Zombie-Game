@@ -133,7 +133,8 @@ def defense_supplies_stolen(self):
 
 def defense_zombie_raid(self):
     global survivor_list
-    all_survivors = survivor_list.copy()
+    # Filter out new recruits - they're protected
+    eligible_survivors = [s for s in survivor_list if not getattr(s, 'is_new_recruit', False)]
     
     # Steal significant resources
     food_loss = min(50, self.total_food_storage)
@@ -143,22 +144,26 @@ def defense_zombie_raid(self):
     self.total_food_storage -= food_loss
     self.accumulated_stats["Medicine"] -= med_loss
     self.accumulated_stats["Technology"] -= tech_loss
-    self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
+    if hasattr(self, 'food_label'):
+        self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
     
-    # Take 2-3 survivors (or all if less than 3)
-    survivors_to_take = min(3, max(2, len(all_survivors)))
-    if all_survivors:
-        taken_survivors = random.sample(all_survivors, survivors_to_take)
+    # Take 2-3 survivors (or all if less than 3), but only from eligible survivors
+    if eligible_survivors:
+        survivors_to_take = min(3, max(2, len(eligible_survivors)))
+        taken_survivors = random.sample(eligible_survivors, survivors_to_take)
         for survivor in taken_survivors:
             if survivor in survivor_list:
                 survivor_list.remove(survivor)
             if hasattr(self, 'scorekeeper') and survivor in self.scorekeeper.van_list:
                 self.scorekeeper.van_list.remove(survivor)
+    else:
+        survivors_to_take = 0
     
     # Major morale hit
     self.morale = max(0, self.morale - 30)
     
-    messagebox.showerror("ZOMBIE RAID!", f"Zombies have raided your base!\n\nResources stolen:\n- {food_loss} food\n- {med_loss} medicine\n- {tech_loss} technology\n\nSurvivors taken: {survivors_to_take}\n\nMorale dropped by 30!")
+    if hasattr(self, 'management_frame') and self.management_frame:
+        messagebox.showerror("ZOMBIE RAID!", f"Zombies have raided your base!\n\nResources stolen:\n- {food_loss} food\n- {med_loss} medicine\n- {tech_loss} technology\n\nSurvivors taken: {survivors_to_take}\n\nMorale dropped by 30!")
 
 medical_events = [
     ("A deadly outbreak! 2 survivors die.", functools.partial(medical_kill_survivors, n=2)),
@@ -897,6 +902,10 @@ class Managment(object):
 
     def handle_events(self):
         if self.current_day <= 1: #just for debugging purposes change to 1 later
+            return
+        
+        # Recovery mechanic: No events if no survivors the previous day
+        if not hasattr(self, '_had_survivors_previous_day') or not self._had_survivors_previous_day:
             return
         event_switch = {
             "morale": morale_events,
@@ -1642,9 +1651,12 @@ class Managment(object):
                     survivor_list.remove(s)
             messagebox.showinfo("Unfed Survivors", f"The following survivors died because they were not fed: {names}")
         # Reset fed_today and is_new_today for all survivors for the next day
+        # Also remove new recruit protection after their first day
         for s in self.get_all_survivors():
             s.fed_today = False
             s.is_new_today = False
+            if getattr(s, 'is_new_recruit', False):
+                s.is_new_recruit = False
         food_needed = len(all_survivors) * self.food_cost_per_survivor
         survivors_fed = len(all_survivors)
         if self.total_food_storage < food_needed:
@@ -2108,6 +2120,10 @@ class Managment(object):
     # Remove all food deduction from advance_day (no double dipping)
     def advance_day(self):
         all_survivors = self.get_all_survivors()
+        
+        # Check if we had survivors the previous day (for event prevention)
+        had_survivors_previous_day = len(all_survivors) > 0
+        
         # Remove any survivor who is not fed, but first ask the player
         unfed_survivors = [s for s in all_survivors if not getattr(s, 'fed_today', False)]
         if unfed_survivors:
@@ -2121,12 +2137,27 @@ class Managment(object):
                 elif s in survivor_list:
                     survivor_list.remove(s)
             messagebox.showinfo("Unfed Survivors", f"The following survivors died because they were not fed: {names}")
+        
         # Reset fed_today and is_new_today for all survivors for the next day
+        # Also remove new recruit protection after their first day
         for s in self.get_all_survivors():
             s.fed_today = False
             s.is_new_today = False
+            if getattr(s, 'is_new_recruit', False):
+                s.is_new_recruit = False
+        
         completed_day = self.current_day  # Store current day before incrementing for popup
         self.current_day += 1
+        
+        # Recovery mechanic: Reset morale and food if no survivors left
+        current_survivors = self.get_all_survivors()
+        if len(current_survivors) == 0:
+            self.morale = 100  # Reset morale to full
+            self.total_food_storage = self.max_food_storage  # Reset food to full
+            if hasattr(self, 'food_label'):
+                self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
+            if hasattr(self, 'morale_label'):
+                self.morale_label.config(text=str(self.morale))
         # Solar charging effect
         if getattr(self, '_solar_charging', False):
             self.total_food_storage = min(self.total_food_storage + 2, self.max_food_storage)
