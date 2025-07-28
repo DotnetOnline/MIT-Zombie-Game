@@ -904,9 +904,6 @@ class Managment(object):
         if self.current_day <= 1: #just for debugging purposes change to 1 later
             return
         
-        # Recovery mechanic: No events if no survivors the previous day
-        if not hasattr(self, '_had_survivors_previous_day') or not self._had_survivors_previous_day:
-            return
         event_switch = {
             "morale": morale_events,
             "technology": technology_events,
@@ -1244,8 +1241,13 @@ class Managment(object):
             row = i // columns
             col = i % columns
             fed = getattr(survivor, 'fed_today', False)
+            ai_recruited = getattr(survivor, 'ai_recruited', False)
             bg_color = "#204a20" if fed else "#2a1818"
-            survivor_frame = tk.Frame(self.survivors_scrollable_frame, bg=bg_color, relief="raised", bd=2, width=450)
+            
+            if ai_recruited:
+                survivor_frame = tk.Frame(self.survivors_scrollable_frame, bg=bg_color, relief="raised", bd=3, width=450, highlightbackground="#ff8800", highlightthickness=2)
+            else:
+                survivor_frame = tk.Frame(self.survivors_scrollable_frame, bg=bg_color, relief="raised", bd=2, width=450)
             survivor_frame.grid(row=row, column=col, padx=10, pady=8, sticky="ew")
             survivor_frame.grid_propagate(False)
             main_container = tk.Frame(survivor_frame, bg=bg_color)
@@ -1513,7 +1515,7 @@ class Managment(object):
     
     def auto_assign_idle_roles(self):
         if getattr(self, '_auto_assign_disabled', False):
-            messagebox.showwarning("Auto Assign Disabled", "You cannot auto-assign today because your technology stat is too low!")
+            messagebox.showwarning("Auto Assign Disabled", "You cannot auto-assign anyone because of an ongoing event!")
             return
             
         profession_to_job = {
@@ -1564,6 +1566,10 @@ class Managment(object):
     def kick_survivor(self, survivor):
         result = messagebox.askyesno("Kick Survivor", f"Are you sure you want to kick {survivor.name} out of the base? This action cannot be undone!")
         if result:
+            # Check if this is an AI-recruited survivor being removed by player
+            if hasattr(self, 'scorekeeper') and self.scorekeeper and getattr(survivor, 'ai_recruited', False):
+                self.scorekeeper.mark_ai_survivors_removed()
+            
             if hasattr(self, 'scorekeeper') and survivor in self.scorekeeper.van_list:
                 self.scorekeeper.van_list.remove(survivor)
             elif survivor in survivor_list:
