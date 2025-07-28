@@ -19,6 +19,9 @@ pyyaml>=5.4.0
 # HTTP requests (for remote data tracking)
 requests>=2.25.0
 
+# Firebase for remote data storage
+firebase-admin>=6.0.0
+
 # Image processing
 timm>=0.4.0
 
