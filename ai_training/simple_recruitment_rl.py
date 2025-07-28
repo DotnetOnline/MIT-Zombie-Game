@@ -45,12 +45,10 @@ class SimpleRecruitmentEnvironment(gym.Env):
         # [12]: van capacity remaining
         # [13]: time remaining (normalized 0-1)
         # [14-19]: colony stats (medicine, agriculture, tech, defense, morale, population)
-        # [20-24]: event probabilities (medicine, morale, agriculture, technology, defense)
-        # [25]: current food storage (normalized 0-1)
-        # [26]: current morale (normalized 0-1)
-        # [27]: predicted food cost for next day (normalized 0-1)
-        # [28]: predicted morale cost for next day (normalized 0-1)
-        # [29]: current day number (normalized)
+        # [20-22]: van composition (zombie, injured, healthy counts)
+        # [23-25]: action costs (save, squish, skip costs)
+        # [26-28]: decision history (last 3 actions)
+        # [29]: episode progress (decisions_made / max_decisions)
         self.observation_space = spaces.Box(
             low=0, high=1000, shape=(30,), dtype=np.float32
         )
@@ -73,6 +71,9 @@ class SimpleRecruitmentEnvironment(gym.Env):
             'total_decisions': 0
         }
         
+        # Track decision history for observation space
+        self.decision_history = [0, 0, 0]  # Last 3 actions (0=skip, 1=save, 2=squish, 3=scram)
+    
     def _generate_random_colony_stats(self):
         """Generate reasonable random colony stats for training"""
         return {
@@ -103,6 +104,8 @@ class SimpleRecruitmentEnvironment(gym.Env):
             'skipped': [],
             'total_decisions': 0
         }
+        # Reset decision history
+        self.decision_history = [0, 0, 0]
         # Get first humanoid
         self._get_next_humanoid()
         # Debug: Print initial state
@@ -243,6 +246,27 @@ class SimpleRecruitmentEnvironment(gym.Env):
             # Fallback values for training
             obs[25:30] = 0.5  # Default values
         
+        # Van composition (zombie, injured, healthy counts)
+        zombie_count = len([h for h in self.scorekeeper.van_list if h.is_zombie()])
+        injured_count = len([h for h in self.scorekeeper.van_list if h.is_injured()])
+        healthy_count = len([h for h in self.scorekeeper.van_list if h.is_healthy()])
+        obs[20] = zombie_count / self.scorekeeper.capacity
+        obs[21] = injured_count / self.scorekeeper.capacity
+        obs[22] = healthy_count / self.scorekeeper.capacity
+
+        # Action costs (save, squish, skip costs)
+        obs[23] = self.scorekeeper.save_cost
+        obs[24] = self.scorekeeper.squish_cost
+        obs[25] = self.scorekeeper.skip_cost
+
+        # Decision history (last 3 actions)
+        obs[26] = self.decision_history[0] # Last action (0=skip, 1=save, 2=squish, 3=scram)
+        obs[27] = self.decision_history[1] # Second last action
+        obs[28] = self.decision_history[2] # Third last action
+
+        # Episode progress
+        obs[29] = self.decisions_made / self.max_decisions
+        
         return obs
     
     def step(self, action):
@@ -255,11 +279,6 @@ class SimpleRecruitmentEnvironment(gym.Env):
             action = 3  # Force SCRAM if no more humanoids
             info['end_reason'] = 'no_more_humanoids'
 
-        # Force scram if van is full
-        if len(self.scorekeeper.van_list) >= self.scorekeeper.capacity:
-            action = 3
-            info['end_reason'] = 'van_full'
-        
         # Force scram if max decisions reached
         if self.decisions_made >= self.max_decisions:
             action = 3
@@ -276,16 +295,32 @@ class SimpleRecruitmentEnvironment(gym.Env):
                     'role': self.current_humanoid.role,
                     'status': self._get_humanoid_status(self.current_humanoid)
                 })
-        elif action == 1:  # save  
-            self.scorekeeper.map_do_action(0, self.current_humanoid)
-            reward = self._calculate_save_reward()
-            info['action'] = 'save'
-            # Track decision
-            if self.current_humanoid:
-                self.ai_decisions['saved'].append({
-                    'role': self.current_humanoid.role,
-                    'status': self._get_humanoid_status(self.current_humanoid)
-                })
+        elif action == 1:  # save
+            # Check if van has capacity before saving
+            if len(self.scorekeeper.van_list) >= self.scorekeeper.capacity:
+                # Van is full, force skip instead of save
+                action = 0
+                self.scorekeeper.map_do_action(2, self.current_humanoid)
+                reward = self._calculate_skip_reward()
+                info['action'] = 'skip (forced due to full van)'
+                # Track decision as skipped due to capacity
+                if self.current_humanoid:
+                    self.ai_decisions['skipped'].append({
+                        'role': self.current_humanoid.role,
+                        'status': self._get_humanoid_status(self.current_humanoid),
+                        'reason': 'van_full'
+                    })
+            else:
+                # Van has capacity, proceed with save
+                self.scorekeeper.map_do_action(0, self.current_humanoid)
+                reward = self._calculate_save_reward()
+                info['action'] = 'save'
+                # Track decision
+                if self.current_humanoid:
+                    self.ai_decisions['saved'].append({
+                        'role': self.current_humanoid.role,
+                        'status': self._get_humanoid_status(self.current_humanoid)
+                    })
         elif action == 2:  # squish
             self.scorekeeper.map_do_action(1, self.current_humanoid)
             reward = self._calculate_squish_reward()
@@ -301,8 +336,19 @@ class SimpleRecruitmentEnvironment(gym.Env):
             terminated = True
             info['action'] = 'scram'
             
-            # Process the van and update colony stats
-            self._process_scram()
+            # Don't process the van here - let the main game handle it
+            # self._process_scram()
+        
+        # Force scram if van is now full (after action execution)
+        if len(self.scorekeeper.van_list) >= self.scorekeeper.capacity and not terminated:
+            action = 3
+            reward = self._calculate_scram_reward()
+            terminated = True
+            info['action'] = 'scram'
+            info['end_reason'] = 'van_full'
+            
+            # Don't process the van here - let the main game handle it
+            # self._process_scram()
         
         self.decisions_made += 1
         self.ai_decisions['total_decisions'] += 1
@@ -311,11 +357,8 @@ class SimpleRecruitmentEnvironment(gym.Env):
         if not terminated:
             self._get_next_humanoid()
             
-            # Check if we should terminate
-            if self.current_humanoid is None or self.decisions_made >= self.max_decisions:
-                terminated = True
-                if not info.get('end_reason'):
-                    info['end_reason'] = 'episode_complete'
+        # Update decision history
+        self.decision_history = [action] + self.decision_history[:-1]
         
         return self._get_observation(), reward, terminated, False, info
     
@@ -550,6 +593,11 @@ class SimpleRecruitmentEnvironment(gym.Env):
             self.colony_stats[stat] = min(self.colony_stats[stat], 100)
         self.colony_stats['morale'] = min(self.colony_stats['morale'], 100)
         self.colony_stats['population'] = min(self.colony_stats['population'], 50)
+        
+        # Clear the van list after processing
+        self.scorekeeper.van_list.clear()
+        # Also clear ambulance counts
+        self.scorekeeper.ambulance = {"zombie": 0, "injured": 0, "healthy": 0}
     
     def get_colony_summary(self):
         """Get current colony state for debugging"""
@@ -591,6 +639,8 @@ class SimpleRecruitmentEnvironment(gym.Env):
         skipped_counts = {}
         for decision in self.ai_decisions['skipped']:
             key = f"{decision['role']} ({decision['status']})"
+            if 'reason' in decision:
+                key += f" ({decision['reason']})"
             skipped_counts[key] = skipped_counts.get(key, 0) + 1
         
         # Build summary text
