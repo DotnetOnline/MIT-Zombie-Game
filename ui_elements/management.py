@@ -1957,10 +1957,6 @@ class Managment(object):
                 self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
             if hasattr(self, 'morale_label'):
                 self.morale_label.config(text=str(self.morale))
-        # Solar charging effect
-        if getattr(self, '_solar_charging', False):
-            self.total_food_storage = min(self.total_food_storage + 2, self.max_food_storage)
-            self.accumulated_stats["Medicine"] += 1
         # Morale cost reduction
         morale_decrease = 2 * len(self.get_all_survivors()) - getattr(self, '_morale_cost_reduction', 0)
         if getattr(self, '_morale_double_drop', False):
@@ -2020,7 +2016,8 @@ class Managment(object):
             food_gained = 0
         self.total_food_storage = min(self.total_food_storage + food_gained, self.max_food_storage)
         self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
-
+        print(food_gained)
+        print(self.total_food_storage)
         gain_text = []
         for stat, gain in daily_gains.items():
             if gain > 0:
@@ -2030,27 +2027,17 @@ class Managment(object):
         # Add food gain to the message if any was gained
         if food_gained > 0:
             gain_text.append(f"Food: +{food_gained}")
-        
-        # Apply food costs after gains
-        food_needed = len(self.get_all_survivors()) * self.food_cost_per_survivor
-        if self.total_food_storage >= food_needed:
-            self.total_food_storage -= food_needed
-        else:
-            # Not enough food - feed as many as possible
-            survivors_fed = self.total_food_storage // self.food_cost_per_survivor
-            self.total_food_storage -= survivors_fed * self.food_cost_per_survivor
-            # Kill unfed survivors
-            all_survivors = self.get_all_survivors()
-            survivors_unfed = all_survivors[survivors_fed:]
-            for s in survivors_unfed:
-                if hasattr(self, 'scorekeeper') and s in self.scorekeeper.van_list:
-                    self.scorekeeper.van_list.remove(s)
-                elif s in survivor_list:
-                    survivor_list.remove(s)
-                self.morale -= 10
-                if self.morale < 0:
-                    self.morale = 0
-        
+
+        # Kill unfed survivors
+        for s in unfed_survivors:
+            if hasattr(self, 'scorekeeper') and s in self.scorekeeper.van_list:
+                self.scorekeeper.van_list.remove(s)
+            elif s in survivor_list:
+                survivor_list.remove(s)
+            self.morale -= 10
+            if self.morale < 0:
+                self.morale = 0
+        print(self.total_food_storage)
         # Update food label
         if hasattr(self, 'food_label'):
             self.food_label.config(text=f"{self.total_food_storage} / {self.max_food_storage}")
