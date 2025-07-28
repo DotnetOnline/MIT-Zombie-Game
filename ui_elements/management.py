@@ -2047,15 +2047,8 @@ class Managment(object):
             self.morale = 100
         if self.morale < 0:
             self.morale = 0
-        removed = 0
-        while self.morale < 30 and len(survivor_list) > 0:
-            leave_chance = max(1, 10 - int(self.morale / 10))
-            if random.randint(1, 10) <= leave_chance:
-                s = random.choice(survivor_list)
-                survivor_list.remove(s)
-                removed += 1
-            else:
-                break
+        
+        # Calculate daily gains FIRST (including morale gains)
         daily_gains = {
             "Medicine": sum(1 for s in survivor_list if s.position == "Hospital"),
             "Morale": sum(1 for s in survivor_list if s.position == "Clown School"),
@@ -2077,6 +2070,24 @@ class Managment(object):
         # Morale boost farming
         if getattr(self, 'morale_boost_farming', False):
             daily_gains["Morale"] += sum(1 for s in survivor_list if s.position == "Farm")
+        
+        # Apply morale gains BEFORE checking for survivors leaving
+        if daily_gains["Morale"] > 0:
+            self.morale += daily_gains["Morale"]
+            if self.morale > 100:
+                self.morale = 100
+        
+        # Now check for survivors leaving (with 0 threshold instead of 30)
+        removed = 0
+        while self.morale < 0 and len(survivor_list) > 0:
+            leave_chance = max(1, 10 - int(self.morale / 10))
+            if random.randint(1, 10) <= leave_chance:
+                s = random.choice(survivor_list)
+                survivor_list.remove(s)
+                removed += 1
+            else:
+                break
+        
         # Agriculture event effects
         total_agriculture = sum(s.agriculture for s in survivor_list)
         food_gained = int(total_agriculture * getattr(self, 'food_per_agriculture', 1))
@@ -2092,9 +2103,6 @@ class Managment(object):
             if gain > 0:
                 self.accumulated_stats[stat] += gain
                 gain_text.append(f"{stat}: +{gain}")
-                # Add morale gains to base morale
-                if stat == "Morale":
-                    self.morale += gain
         
         # Add food gain to the message if any was gained
         if food_gained > 0:
