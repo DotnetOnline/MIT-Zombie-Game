@@ -1,4 +1,6 @@
-# SGAI_2025
+# MIT BWSI SGAI_2025
+
+Link to our project's presentation: https://youtu.be/wi5XMJyoz6E
 
 Dependencies:
 - Pandas
